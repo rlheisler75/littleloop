@@ -341,7 +341,10 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
         .ll-footer-links { display: flex; gap: 24px; }
         .ll-footer-links a { font-size: 14px; font-weight: 700; color: rgba(255,255,255,.7); text-decoration: none; cursor: pointer; transition: color .2s; }
         .ll-footer-links a:hover { color: var(--gold); }
-        .ll-footer-copy { font-size: 12px; color: rgba(255,255,255,.45); }
+        .ll-footer-copy { font-size: 12px; color: rgba(255,255,255,.45); display: flex; flex-direction: column; gap: 8px; }
+        .ll-footer-company { display: inline-flex; align-items: center; gap: 8px; color: rgba(255,255,255,.7); font-weight: 700; text-decoration: none; transition: color .2s; }
+        .ll-footer-company:hover { color: #fff; }
+        .ll-footer-company img { display: block; }
 
         @media (max-width: 900px) {
           .ll-hero { grid-template-columns: 1fr; padding: 96px 20px 56px; min-height: auto; gap: 40px; }
@@ -360,6 +363,7 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
           .ll-plans.wide .ll-plan { min-width: calc(50% - 6px); }
           .ll-footer { flex-direction: column; padding: 32px 20px; text-align: center; }
           .ll-footer-links { flex-wrap: wrap; justify-content: center; }
+          .ll-footer-copy { align-items: center; }
           .ll-cta-band { padding: 64px 20px; }
           .ll-hero-title em { white-space: normal; }
           .ll-hero-frame { transform: none; }
@@ -747,7 +751,13 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
             <a href="/terms">Terms</a>
             <a href="mailto:littleloop@loopwaresolutions.com">Contact</a>
           </div>
-          <div className="ll-footer-copy">© 2026 Loopware Solutions LLC. All rights reserved. · littleloop is a product of Loopware Solutions LLC</div>
+          <div className="ll-footer-copy">
+            <a className="ll-footer-company" href="https://loopwaresolutions.com" target="_blank" rel="noopener noreferrer">
+              <img src="/loopware-mark-white.svg" alt="" width="26" height="18" />
+              <span>A Loopware Solutions product</span>
+            </a>
+            <span>© 2026 Loopware Solutions LLC. All rights reserved.</span>
+          </div>
         </footer>
       </div>
     </>
