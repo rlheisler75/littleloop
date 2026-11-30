@@ -7,6 +7,8 @@ import CareLogModal from './CareLogModal';
 import { loadCareLogs, summarize, clock } from './care';
 import { ageText, ratioCheck, startOfToday, timeText, dayText, latestByChild, errText } from './api';
 import { loadPhotoConsent, localDate } from './enrollment';
+import { useFieldTripDaycare } from '../../hooks/useFieldTrip';
+import { FieldTripBanner, StartTripModal } from './FieldTrips';
 
 // Today: each classroom's children (checked in or not), who's in the room, and whether
 // the room is within its staff ratio. Counts only this daycare's own check-ins.
@@ -24,6 +26,8 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
   const [logs,     setLogs]     = useState({});      // child_id -> today's care log entries
   const [logFor,   setLogFor]   = useState(null);    // { kids, editing, startKind } for the log modal
   const firstLoad = useRef(true);
+  const [tripRoom, setTripRoom] = useState(null);  // room the field-trip dialog is open for
+  const ft = useFieldTripDaycare(facilityId, userId);
 
   const load = useCallback(async () => {
     if (firstLoad.current) setLoading(true);
@@ -107,6 +111,8 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
 
   const today      = startOfToday();
   const isIn       = c => latest[c.id]?.status === 'in';
+  // A trip can only take children checked in within 48 hours (the server checks the same)
+  const recentIn   = c => isIn(c) && Date.now() - new Date(latest[c.id].checked_at).getTime() < 48 * 3600000;
   const staffById  = Object.fromEntries(staff.map(s => [s.id, s]));
   const myStaffId  = me.id;
   const myShift    = shifts.find(s => s.staff_id === myStaffId);
@@ -147,6 +153,8 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
         </span>
         {myShift && <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} disabled={busy[myShift.id]} onClick={() => leaveRoom(myShift.id)}>Leave room</button>}
       </div>
+
+      <FieldTripBanner ft={ft} kids={kids} rooms={rooms} userId={userId} manager={manager}/>
 
       {!kids.length && (
         <div className="al al-i">No children enrolled yet. {manager && <button className="bg" style={{ marginLeft: 8, fontSize: 12, padding: '4px 10px' }} onClick={() => onGoTo('families')}>Enroll a family</button>}</div>
@@ -202,7 +210,7 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
                 {roomKids.length === 0
                   ? <div style={{ fontSize: 12, color: 'var(--text-faint)', padding: '10px 6px', fontStyle: 'italic' }}>No children in this room.</div>
                   : roomKids.map(c => <ChildRow key={c.id} child={c} noPhoto={photoOk[c.family_id] === 'no'} last={latest[c.id]} today={today} busy={busy[c.id]} onToggle={() => toggleChild(c)} onInfo={() => setInfo(c)}
-                      logs={logs[c.id] || []} onLog={() => setLogFor({ kids: [c] })} onWake={wake} busyMap={busy}/>)}
+                      logs={logs[c.id] || []} onLog={() => setLogFor({ kids: [c] })} onWake={wake} busyMap={busy} trip={ft.onTrip[c.id]}/>)}
                 {roomKids.length > 0 && (
                   <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', padding: '6px 6px 0' }}>
                     <button onClick={() => setLogFor({ kids: roomKids.filter(isIn).length ? roomKids.filter(isIn) : roomKids })}
@@ -212,6 +220,10 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
                     <button onClick={() => printDietSheet(room, roomKids, photoOk)}
                       style={{ background: 'none', border: 'none', color: 'var(--text-faint)', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
                       🖨 Allergy & diet sheet
+                    </button>
+                    <button onClick={() => setTripRoom(room)}
+                      style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 11, fontWeight: 800, cursor: 'pointer', padding: 0 }}>
+                      🚌 Field trip
                     </button>
                   </div>
                 )}
@@ -225,7 +237,7 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
         <div className="card" style={{ padding: '14px 16px', marginTop: 16 }}>
           <SectionLabel>Not in a classroom yet</SectionLabel>
           {unassigned.map(c => <ChildRow key={c.id} child={c} noPhoto={photoOk[c.family_id] === 'no'} last={latest[c.id]} today={today} busy={busy[c.id]} onToggle={() => toggleChild(c)} onInfo={() => setInfo(c)}
-            logs={logs[c.id] || []} onLog={() => setLogFor({ kids: [c] })} onWake={wake} busyMap={busy}/>)}
+            logs={logs[c.id] || []} onLog={() => setLogFor({ kids: [c] })} onWake={wake} busyMap={busy} trip={ft.onTrip[c.id]}/>)}
           {manager && <button className="bg" style={{ fontSize: 12, padding: '5px 12px', marginTop: 6 }} onClick={() => onGoTo('families')}>Place them in a classroom</button>}
         </div>
       )}
@@ -233,6 +245,9 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
       <ChildInfoModal child={info} facilityId={facilityId} onClose={() => setInfo(null)}/>
       <CareLogModal open={!!logFor} facilityId={facilityId} day={localDate()} kids={logFor?.kids || []} editing={logFor?.editing || null}
         startKind={logFor?.startKind || null} onClose={() => setLogFor(null)} onSaved={load}/>
+      <StartTripModal open={!!tripRoom} room={tripRoom} ft={ft} onClose={() => setTripRoom(null)}
+        kids={tripRoom ? kids.filter(k => k.classroom_id === tripRoom.id && isIn(k) && !ft.onTrip[k.id] && recentIn(k)) : []}
+        stale={tripRoom ? kids.filter(k => k.classroom_id === tripRoom.id && isIn(k) && !ft.onTrip[k.id] && !recentIn(k)) : []}/>
     </div>
   );
 }
@@ -292,7 +307,7 @@ function printDietSheet(room, kids, photoOk) {
   w.onload = () => w.print();
 }
 
-function ChildRow({ child, noPhoto, last, today, busy, onToggle, onInfo, logs = [], onLog, onWake, busyMap = {} }) {
+function ChildRow({ child, noPhoto, last, today, busy, onToggle, onInfo, logs = [], onLog, onWake, busyMap = {}, trip }) {
   const isIn  = last?.status === 'in';
   const { chips, napping } = summarize(logs);
   const stale = isIn && new Date(last.checked_at) < today;
@@ -311,6 +326,7 @@ function ChildRow({ child, noPhoto, last, today, busy, onToggle, onInfo, logs = 
           </span>
           <span style={{ display: 'block', fontSize: 11, color: stale ? 'var(--warn-text)' : 'var(--text-faint)' }}>
             {status}{stale && ' · not checked out'}
+            {trip && <span style={{ color: 'var(--ok-text)', fontWeight: 800 }}> · 🚌 On field trip</span>}
             {allergies.length > 0 && <span style={{ color: 'var(--err-text)', fontWeight: child.allergy_severe ? 800 : 700 }}> · {child.allergy_severe ? '🚨 SEVERE ' : '⚠️ '}{allergies.join(', ')}</span>}
             {(child.diet_types || []).length > 0 && <span> · 🍽 {child.diet_types.join(', ')}</span>}
             {noPhoto && <span title="Family said no to photos"> · 📵 no photos</span>}

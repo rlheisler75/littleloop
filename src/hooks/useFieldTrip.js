@@ -87,6 +87,9 @@ export function useFieldTripSitter(sitterId, checkedInChildren = []) {
         .select('*')
         .eq('created_by', sitterId)
         .eq('is_active', true)
+        .is('facility_id', null)          // a daycare trip belongs to the daycare screen
+        .order('started_at', { ascending: false })
+        .limit(1)
         .maybeSingle();
       if (data) {
         setSession(data);
@@ -278,4 +281,84 @@ function getGpsErrorMessage(err) {
     case 3: return 'Location request timed out. Please try again.';
     default: return 'An unknown location error occurred.';
   }
+}
+
+// ─────────────────────────────────────────────
+// DAYCARE HOOK – every trip this daycare has out; GPS from the phone of whoever started it
+// ─────────────────────────────────────────────
+// Trips start and end through daycare_start_field_trip / daycare_end_field_trip, which check
+// that the caller is childcare staff and every child is enrolled and checked in.
+export function useFieldTripDaycare(facilityId, userId) {
+  const [trips,         setTrips]         = useState([]);   // active sessions + child ids
+  const [locationError, setLocationError] = useState(null);
+  const [lastPing,      setLastPing]      = useState(null);
+  const watchIdRef  = useRef(null);
+  const watchingRef = useRef(null);   // session id the GPS watch is sending for
+  const lastSentRef = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!facilityId) return;
+    const { data } = await supabase.from('field_trip_sessions')
+      .select('id, created_by, created_by_name, classroom_id, note, started_at, field_trip_children(child_id)')
+      .eq('facility_id', facilityId).eq('is_active', true)
+      .order('started_at', { ascending: true });
+    setTrips((data || []).map(t => ({ ...t, childIds: (t.field_trip_children || []).map(c => c.child_id) })));
+  }, [facilityId]);
+
+  useEffect(() => { load(); }, [load]);
+  // Other staff start and end trips too
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  const stopWatch = useCallback(() => {
+    if (watchIdRef.current !== null) navigator.geolocation?.clearWatch(watchIdRef.current);
+    watchIdRef.current = null; watchingRef.current = null; lastSentRef.current = 0;
+  }, []);
+
+  // Send GPS while I have a trip out (also after a reload: the trip picks back up)
+  const myTrip = trips.find(t => t.created_by === userId) || null;
+  const myTripId = myTrip?.id || null;
+  useEffect(() => {
+    if (!myTripId) { stopWatch(); setLastPing(null); return; }
+    if (watchingRef.current === myTripId) return;
+    stopWatch();
+    if (!navigator.geolocation) { setLocationError('Location is not available in this browser.'); return; }
+    watchingRef.current = myTripId;
+    watchIdRef.current = navigator.geolocation.watchPosition(async (pos) => {
+      const now = Date.now();
+      if (now - lastSentRef.current < PING_INTERVAL_MS) return;
+      lastSentRef.current = now;
+      const { latitude, longitude, accuracy } = pos.coords;
+      const { error } = await supabase.from('field_trip_locations').insert({ session_id: myTripId, latitude, longitude, accuracy });
+      if (!error) { setLastPing(new Date()); setLocationError(null); }
+      else console.warn('Location insert error:', error.message);
+    }, (err) => setLocationError(getGpsErrorMessage(err)), GPS_OPTIONS);
+  }, [myTripId, stopWatch]);
+  useEffect(() => () => stopWatch(), [stopWatch]);
+
+  const startTrip = useCallback(async ({ classroomId, childIds, note }) => {
+    setLocationError(null);
+    if (!navigator.geolocation) throw new Error('Location is not available in this browser, so parents couldn\'t follow the trip.');
+    const { data: id, error } = await supabase.rpc('daycare_start_field_trip', {
+      p_facility: facilityId, p_classroom: classroomId || null, p_children: childIds, p_note: note || null,
+    });
+    if (error) throw error;
+    invokeNotification({ type: 'field_trip', payload: { sessionId: id } });
+    await load();
+    return id;
+  }, [facilityId, load]);
+
+  const endTrip = useCallback(async (sessionId) => {
+    const { data: ended, error } = await supabase.rpc('daycare_end_field_trip', { p_session: sessionId });
+    if (error) throw error;
+    if (ended) invokeNotification({ type: 'field_trip_ended', payload: { sessionId } });
+    await load();
+  }, [load]);
+
+  const onTrip = {};   // child id -> trip
+  for (const t of trips) for (const c of t.childIds) onTrip[c] = t;
+
+  return { trips, myTrip, onTrip, locationError, lastPing, startTrip, endTrip, reload: load };
 }
