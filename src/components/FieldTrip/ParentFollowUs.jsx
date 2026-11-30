@@ -161,7 +161,7 @@ export default function ParentFollowUs({ familyId }) {
         )}
         {status === 'ended' && (
           <div style={{ marginTop: 6, padding: '8px 12px', background: 'var(--input-bg)', borderRadius: 8, fontSize: 12, color: 'var(--text-faint)', textAlign: 'center' }}>
-            {session?.facility_id ? "Everyone is back. The field trip is over." : "The babysitter has ended the field trip."}
+            Everyone is back. The field trip is over.
           </div>
         )}
       </div>

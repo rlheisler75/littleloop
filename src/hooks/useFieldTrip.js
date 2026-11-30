@@ -153,6 +153,8 @@ export function useFieldTripSitter(sitterId, checkedInChildren = []) {
       .eq('id', sessionRef.current.id);
 
     if (!error) {
+      // Tell the families everyone is back (server checks it's my trip and it just ended)
+      invokeNotification({ type: 'field_trip_ended', payload: { sessionId: sessionRef.current.id } });
       setSession(null);
       setIsTracking(false);
       setLastPing(null);

@@ -93,7 +93,7 @@ export default function SitterFieldTripPanel({ sitterId, checkedInChildren = [],
             disabled={loading}
             style={{ ...styles.btn, ...styles.btnStop }}
           >
-            {loading ? 'Stopping…' : '⏹ End Field Trip'}
+            {loading ? 'Ending…' : "🏠 We're back: end the trip"}
           </button>
         </div>
       ) : (

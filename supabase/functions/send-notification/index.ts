@@ -309,7 +309,7 @@ serve(async (req) => {
     // Each family hears only about its own children, and only families the sitter is
     // actively connected to (field_trip_children itself doesn't check that).
     // Daycare trips (facility_id set, 2026-11-29) go to that daycare's connected families, and
-    // "field_trip_ended" tells them everyone is back. Started by the teacher; ended by the
+    // "field_trip_ended" tells them everyone is back (sitter trips too). Started by the teacher; ended by the
     // teacher or a director/office (the end RPC already checked that before the caller got here).
     if (type === "field_trip" || type === "field_trip_ended") {
       const ended = type === "field_trip_ended";
@@ -327,7 +327,7 @@ serve(async (req) => {
             .eq("facility_id", sess.facility_id).eq("user_id", caller.id).eq("status", "active").maybeSingle();
           if (!ended || !st || !["director", "office"].includes(st.role)) return forbidden();
         }
-      } else if (ended || (!svc && sess.created_by !== caller.id)) return forbidden();
+      } else if (!svc && sess.created_by !== caller.id) return forbidden();
       if (ended ? sess.is_active || !sess.ended_at || Date.now() - new Date(sess.ended_at).getTime() > 10 * 60_000
                 : !sess.is_active) return reply({ sent: 0 });
       const { data: rows } = await supabase.from("field_trip_children")
@@ -356,9 +356,11 @@ serve(async (req) => {
       for (const [familyId, names] of byFamily) {
         const { userIds } = await familyRecipients(supabase, familyId);
         if (!userIds.length) continue;
-        const title = ended ? "🏫 Back from the field trip" : "📍 Field trip started";
+        const title = ended ? `${sess.facility_id ? "🏫" : "🏠"} Back from the field trip` : "📍 Field trip started";
         const body = ended
-          ? `${listNames(names)} ${names.length === 1 ? "is" : "are"} back at ${facilityName}.`
+          ? (sess.facility_id
+              ? `${listNames(names)} ${names.length === 1 ? "is" : "are"} back at ${facilityName}.`
+              : `${listNames(names)} ${names.length === 1 ? "is" : "are"} back with ${who}. The trip is over.`)
           : `${who} is out with ${listNames(names)}${note ? ` (${note})` : ""}. Tap to follow along live.`;
         for (const uid of userIds) await createNotification(supabase, uid, "field_trip", title, body, { familyId, sessionId });
         await sendPush(supabase, userIds, title, body, "field_trip", "/?portal=parent");
