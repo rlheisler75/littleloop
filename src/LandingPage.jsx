@@ -456,7 +456,7 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
           <div data-id="gps-label" className={reveal('gps-label')} style={{marginBottom:56}}>
             <div className="ll-section-label">🚌 Field Trip Tracker</div>
             <h2 className="ll-section-title">Park, library, zoo?<br/><em>Parents can follow along.</em></h2>
-            <p className="ll-section-desc">When you head out with the kids, parents see where you are on a live map, so they never have to text "where are you?"</p>
+            <p className="ll-section-desc">Whether you're a sitter at the park or a daycare class walking to the library, one tap starts the trip and parents follow along on a live map. No more "where are you?" texts.</p>
           </div>
 
           <div className="ll-gps-grid">
@@ -468,9 +468,9 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
               <div style={{display:'flex', flexDirection:'column', gap:24}}>
                 {[
                   { icon:'📍', title:'Real-time map', desc:'A live map that updates while you\'re out. No refreshing, no guessing.' },
-                  { icon:'👨‍👩‍👧', title:'Every family at once', desc:'Watching kids from more than one family? Each parent sees the same live trip.' },
+                  { icon:'👨‍👩‍👧', title:'Every family at once', desc:"Kids from several families, or a whole classroom? Each parent gets an alert with their own child's name and the same live trip." },
                   { icon:'✅', title:'Check-ins', desc:'Check kids in when they arrive. Parents see who\'s with you and since when.' },
-                  { icon:'🔔', title:'Trip alerts', desc:'Parents get a ping when the outing starts and when everyone is safely back.' },
+                  { icon:'🔔', title:'Trip alerts', desc:'Parents get a ping when the outing starts, and another when you tap “We’re back”.' },
                 ].map((f, i) => (
                   <div key={f.title} style={{display:'flex', gap:16, alignItems:'flex-start'}}>
                     <div className={`ll-tile ll-c${i}`}>{f.icon}</div>
@@ -545,12 +545,13 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
             {[
               { icon: '🏫', title: 'Today board with live ratios', desc: "Every classroom at a glance: who's checked in, which staff are in the room, and whether each room is in ratio." },
               { icon: '📒', title: 'Daily reports parents love', desc: "Log meals, bottles, naps, diapers and moods in a tap, for one child or the whole room. Parents see it live and get the day's report at pickup." },
+              { icon: '🚌', title: 'Field trips with a live map', desc: "Pick a room's kids and start the trip. Each family gets an alert, follows along on the map, and hears when you're back. The office sees every trip that's out." },
               { icon: '🩹', title: 'Incident reports, signed in the app', desc: 'Teachers write it up, the director reviews it, and parents read and sign on their phone. Nothing is lost or edited after the fact.' },
               { icon: '📋', title: 'Online enrollment packet', desc: "Forms families sign, immunization records and doctor's notes they upload, with reminders before anything expires." },
               { icon: '🍎', title: 'Allergies and diets up front', desc: 'Severe allergies flagged on every screen, diet sheets you can print for the kitchen, and photo consent respected automatically.' },
               { icon: '📚', title: 'Resources for families', desc: 'Share childcare assistance, scholarships, development guides and your newsletter where every parent can find them.' },
-            ].map((f, i) => (
-              <div key={f.title} className="ll-feature">
+            ].map((f, i, arr) => (
+              <div key={f.title} className="ll-feature" style={arr.length % 2 && i === arr.length - 1 ? { gridColumn: '1 / -1' } : undefined}>
                 <div className={`ll-tile ll-c${i % 4}`}>{f.icon}</div>
                 <div>
                   <div className="ll-feature-title">{f.title}</div>
