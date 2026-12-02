@@ -155,10 +155,17 @@ export function EmailPreferencesCard({ userId, isSitter }) {
 
 // ─── Push notification preferences ───────────────────────────────────────────
 
+// iPhone/iPad browsers have no Notification API unless littleloop was added to the Home Screen;
+// reading Notification.permission there threw and blanked the whole Profile tab.
+const pushSupported = () => typeof window !== 'undefined' && 'Notification' in window
+  && 'serviceWorker' in navigator && 'PushManager' in window;
+const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 export function PushPreferencesCard({ userId, isSitter }) {
   const PREFS = isSitter ? PUSH_PREFS_SITTER_FULL : PUSH_PREFS_PARENT;
   const [prefs,      setPrefs]      = useState({});
-  const [permission, setPermission] = useState(Notification.permission);
+  const [permission, setPermission] = useState(() => pushSupported() ? Notification.permission : 'unsupported');
   const [saved,      setSaved]      = useState(false);
   const [subbed,     setSubbed]     = useState(false);
 
@@ -175,6 +182,7 @@ export function PushPreferencesCard({ userId, isSitter }) {
   }, [userId]);
 
   async function requestAndSubscribe() {
+    if (!pushSupported()) { setPermission('unsupported'); return; }
     const perm = await Notification.requestPermission();
     setPermission(perm);
     if (perm === 'granted') { await subscribeToPush(userId); setSubbed(true); }
@@ -199,7 +207,13 @@ export function PushPreferencesCard({ userId, isSitter }) {
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 4 }}>🔔 Push Notifications</div>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16 }}>Get notified even when littleloop isn't open.</div>
 
-      {permission === 'denied' ? (
+      {permission === 'unsupported' ? (
+        <div className="al al-i" style={{ lineHeight: 1.6 }}>
+          {isIOS()
+            ? <>On iPhone and iPad, notifications work once littleloop is on your Home Screen: open littleloop.xyz in <strong>Safari</strong>, tap <strong>Share</strong> → <strong>Add to Home Screen</strong>, then open littleloop from that icon and come back here.</>
+            : <>This browser doesn't support push notifications. Try Chrome, Edge or Firefox, or add littleloop to your home screen.</>}
+        </div>
+      ) : permission === 'denied' ? (
         <div className="al al-e">Notifications are blocked in your browser. To enable, click the lock icon in your address bar and allow notifications for littleloop.xyz.</div>
       ) : !subbed ? (
         <div>
