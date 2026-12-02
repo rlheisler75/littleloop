@@ -126,7 +126,7 @@ export default function PublicSitterProfile({ username, session }) {
   async function load() {
     setLoading(true);
     const { data, error } = await supabase
-      .from('sitters')
+      .from('public_sitter_profiles')   // the sitters table isn't readable by visitors; this view is
       .select('*')
       .eq('username', username)
       .eq('public_profile', true)
