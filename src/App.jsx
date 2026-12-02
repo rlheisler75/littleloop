@@ -5,7 +5,7 @@ import { supabase } from './lib/supabase';
 import { applyTheme } from './lib/theme';
 import { CSS } from './styles/global';
 import { DEFAULT_THEME } from './styles/themes';
-import { getPortal, getInviteToken, getSitterParam, getBrowseParam, rememberRef } from './lib/utils';
+import { getPortal, getInviteToken, getSitterParam, getDaycareParam, getBrowseParam, rememberRef } from './lib/utils';
 import Bg from './components/ui/Bg';
 import Spinner from './components/ui/Spinner';
 import AuthForm from './components/auth/AuthForm';
@@ -16,6 +16,7 @@ import SitterDashboard from './SitterDashboard';
 import ParentDashboard from './ParentDashboard';
 import AdminApp from './admin/AdminApp';
 import DaycareDashboard from './features/daycare/DaycareDashboard';
+import PublicDaycareProfile from './features/daycare/PublicDaycareProfile';
 
 rememberRef(); // keep ?ref= from a referral link until signup
 import LandingPage from './LandingPage';
@@ -41,6 +42,7 @@ export default function App() {
   const portal      = getPortal();
   const inviteToken = getInviteToken();
   const sitterParam = getSitterParam();
+  const daycareParam = getDaycareParam();
   const browseParam = getBrowseParam();
 
   // Inject global CSS once
@@ -121,6 +123,7 @@ export default function App() {
 
   // ── Public routes — show even when logged in ─────────────────────────────────
   if (sitterParam) return <><Bg/><PublicSitterProfile username={sitterParam} session={session}/><Analytics /></>;
+  if (daycareParam) return <><Bg/><PublicDaycareProfile slug={daycareParam}/><Analytics /></>;
   if (browseParam) return <><Bg/><BrowseSitters session={session} familyId={null}/><Analytics /></>;
 
   // ── Invite welcome page ──────────────────────────────────────────────────────

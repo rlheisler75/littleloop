@@ -4,6 +4,7 @@ import { Modal, Confirm } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import SectionLabel from '../../components/ui/SectionLabel';
 import ChildInfoModal from './ChildInfoModal';
+import TourRequests from './TourRequests';
 import { ageText, errText, sendFacilityInvite } from './api';
 
 // Enrolled families, their children and classroom placement.
@@ -88,6 +89,8 @@ export default function DaycareFamilies({ facilityId, manager }) {
       </div>
 
       {alert && <div className={`al ${alert.ok ? 'al-s' : 'al-e'}`}>{alert.ok ? alert.m : alert}</div>}
+
+      {manager && <TourRequests facilityId={facilityId}/>}
 
       {links.length > 5 && (
         <input className="fi" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search families or children…"/>

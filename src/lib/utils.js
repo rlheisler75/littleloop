@@ -21,6 +21,11 @@ export function getSitterParam() {
   return new URLSearchParams(window.location.search).get('sitter') || null;
 }
 
+export function getDaycareParam() {
+  const s = new URLSearchParams(window.location.search).get("daycare");
+  return s && /^[a-z0-9-]{3,40}$/i.test(s) ? s.toLowerCase() : null;
+}
+
 export function getBrowseParam() {
   return new URLSearchParams(window.location.search).get('browse') !== null;
 }
