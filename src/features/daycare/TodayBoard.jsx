@@ -9,6 +9,7 @@ import { ageText, ratioCheck, startOfToday, timeText, dayText, latestByChild, er
 import { loadPhotoConsent, localDate } from './enrollment';
 import { useFieldTripDaycare } from '../../hooks/useFieldTrip';
 import { FieldTripBanner, StartTripModal } from './FieldTrips';
+import { loadCleaning, summarize as cleaningSummary } from './cleaning';
 
 // Today: each classroom's children (checked in or not), who's in the room, and whether
 // the room is within its staff ratio. Counts only this daycare's own check-ins.
@@ -155,6 +156,8 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
       </div>
 
       <FieldTripBanner ft={ft} kids={kids} rooms={rooms} userId={userId} manager={manager}/>
+
+      {manager && <CleaningLine facilityId={facilityId} onGoTo={onGoTo}/>}
 
       {!kids.length && (
         <div className="al al-i">No children enrolled yet. {manager && <button className="bg" style={{ marginLeft: 8, fontSize: 12, padding: '4px 10px' }} onClick={() => onGoTo('families')}>Enroll a family</button>}</div>
@@ -355,6 +358,31 @@ function ChildRow({ child, noPhoto, last, today, busy, onToggle, onInfo, logs = 
           background: isIn ? 'linear-gradient(135deg,#E05A5A,#B03030)' : 'linear-gradient(135deg,#3A9E7A,#2A7A5A)', opacity: busy ? .6 : 1 }}>
         {busy ? <Spinner size={10}/> : isIn ? 'Check out' : 'Check in'}
       </button>
+    </div>
+  );
+}
+
+// Director/office: how today's cleaning checklist is going (phase 5B).
+function CleaningLine({ facilityId, onGoTo }) {
+  const [s, setS] = useState(null);
+  useEffect(() => {
+    let live = true;
+    loadCleaning(facilityId).then(d => {
+      if (!live || !d.tasks.length) return;
+      setS(cleaningSummary(d.tasks, d.todayLogs, d.cycleLogs, d.weekends));
+    }).catch(e => console.error('cleaning summary:', e));
+    return () => { live = false; };
+  }, [facilityId]);
+  if (!s || (!s.due && !s.overdue)) return null;
+  const allDone = s.due > 0 && s.done === s.due;
+  return (
+    <div className="card" style={{ padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <span style={{ fontSize: 16 }}>🧽</span>
+      <span style={{ fontSize: 13, flex: 1, minWidth: 180, color: 'var(--text-dim)' }}>
+        Cleaning: {s.due > 0 && <strong style={{ color: allDone ? 'var(--ok-text)' : 'var(--text)' }}>{s.done} of {s.due} done today</strong>}
+        {s.overdue > 0 && <span style={{ color: 'var(--pend-text)' }}>{s.due > 0 ? ' · ' : ''}{s.overdue} overdue</span>}
+      </span>
+      <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => onGoTo('cleaning')}>Open checklist</button>
     </div>
   );
 }
