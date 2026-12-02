@@ -22,6 +22,7 @@ import OfficeTab from './OfficeTab';
 import TimeClockTab from './TimeClockTab';
 import KitchenTab from './KitchenTab';
 import CleaningTab from './CleaningTab';
+import ComplianceTab from './ComplianceTab';
 import DaycarePlanCard, { trialDaysLeft } from './DaycarePlanCard';
 import { loadFacilityPlan } from '../../lib/plan';
 import { isManagerRole, isChildcareRole, isKitchenRole, roleLabel } from './api';
@@ -75,6 +76,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
   const NAV = !isChildcareRole(me.role) ? [
     ...(isKitchenRole(me.role) ? [{ id: 'kitchen', icon: '🍎', label: 'Kitchen' }] : []),
     { id: 'cleaning',   icon: '🧽', label: 'Cleaning' },
+    { id: 'compliance', icon: '🛡️', label: 'Compliance' },
     { id: 'clock',      icon: '⏱️', label: 'Clock' },
     { id: 'center',     icon: '⚙️', label: 'Center' },
   ] : [
@@ -85,6 +87,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
     { id: 'learning',   icon: '🌱', label: 'Learning' },
     { id: 'kitchen',    icon: '🍎', label: 'Kitchen' },
     { id: 'cleaning',   icon: '🧽', label: 'Cleaning' },
+    { id: 'compliance', icon: '🛡️', label: 'Compliance' },
     { id: 'families',   icon: '👨‍👩‍👧', label: 'Families' },
     { id: 'feed',       icon: '🌸', label: 'Updates' },
     { id: 'resources',  icon: '📚', label: 'Resources' },
@@ -163,6 +166,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
           {activeTab === 'learning'   && <LearningTab {...props}/>}
           {activeTab === 'kitchen'    && <KitchenTab {...props}/>}
           {activeTab === 'cleaning'   && <CleaningTab {...props}/>}
+          {activeTab === 'compliance' && <ComplianceTab {...props} onGoTo={setTab}/>}
           {activeTab === 'resources'  && <ResourcesTab {...props}/>}
           {activeTab === 'families'   && <DaycareFamilies {...props}/>}
           {activeTab === 'feed'       && <DaycareFeed {...props}/>}

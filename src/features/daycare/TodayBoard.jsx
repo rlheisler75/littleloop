@@ -10,6 +10,7 @@ import { loadPhotoConsent, localDate } from './enrollment';
 import { useFieldTripDaycare } from '../../hooks/useFieldTrip';
 import { FieldTripBanner, StartTripModal } from './FieldTrips';
 import { loadCleaning, summarize as cleaningSummary } from './cleaning';
+import { loadStatus as loadCompliance, tally as complianceTally } from './compliance';
 
 // Today: each classroom's children (checked in or not), who's in the room, and whether
 // the room is within its staff ratio. Counts only this daycare's own check-ins.
@@ -158,6 +159,7 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
       <FieldTripBanner ft={ft} kids={kids} rooms={rooms} userId={userId} manager={manager}/>
 
       {manager && <CleaningLine facilityId={facilityId} onGoTo={onGoTo}/>}
+      {manager && <ComplianceLine facilityId={facilityId} onGoTo={onGoTo}/>}
 
       {!kids.length && (
         <div className="al al-i">No children enrolled yet. {manager && <button className="bg" style={{ marginLeft: 8, fontSize: 12, padding: '4px 10px' }} onClick={() => onGoTo('families')}>Enroll a family</button>}</div>
@@ -383,6 +385,37 @@ function CleaningLine({ facilityId, onGoTo }) {
         {s.overdue > 0 && <span style={{ color: 'var(--pend-text)' }}>{s.due > 0 ? ' · ' : ''}{s.overdue} overdue</span>}
       </span>
       <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => onGoTo('cleaning')}>Open checklist</button>
+    </div>
+  );
+}
+
+// Director/office: compliance items that need attention, and whether anyone clocked in holds current CPR.
+function ComplianceLine({ facilityId, onGoTo }) {
+  const [s, setS] = useState(null);
+  useEffect(() => {
+    let live = true;
+    Promise.all([
+      loadCompliance(facilityId),
+      supabase.rpc('daycare_cpr_on_site', { p_facility: facilityId }).then(r => r.data || null),
+    ]).then(([rows, cpr]) => { if (live) setS({ t: complianceTally(rows), cpr, any: rows.length > 0 }); })
+      .catch(e => console.error('compliance summary:', e));
+    return () => { live = false; };
+  }, [facilityId]);
+  if (!s || !s.any) return null;
+  const noCpr = s.cpr?.tracking && s.cpr.on_site > 0 && s.cpr.certified === 0;
+  if (!s.t.issues && !s.t.due && !noCpr) return null;
+  return (
+    <div className="card" style={{ padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
+      border: noCpr ? '1px solid #D8513C' : undefined }}>
+      <span style={{ fontSize: 16 }}>🛡️</span>
+      <span style={{ fontSize: 13, flex: 1, minWidth: 180, color: 'var(--text-dim)' }}>
+        {noCpr && <strong style={{ color: '#D8513C' }}>No one clocked in has current CPR and first aid. </strong>}
+        Compliance: {s.t.issues > 0 && <strong style={{ color: '#D8513C' }}>{s.t.issues} need attention</strong>}
+        {s.t.issues > 0 && s.t.due > 0 && ' · '}
+        {s.t.due > 0 && <span>{s.t.due} due in 60 days</span>}
+        {!s.t.issues && !s.t.due && 'all current'}
+      </span>
+      <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => onGoTo('compliance')}>Open</button>
     </div>
   );
 }
