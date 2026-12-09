@@ -29,6 +29,7 @@ import { ParentAgreementsCard } from './features/agreements/FamilyAgreements';
 import { FamilyCareInfoCard } from './features/agreements/FamilyInfo';
 import ParentDaycareCard from './features/daycare/ParentDaycareCard';
 import ErrorBoundary from './components/ErrorBoundary';
+import ChoresTab from './features/chores/ChoresTab';
 
 function NewFamilySetup({ session, onComplete, onSignOut }) {
   const [step,       setStep]       = useState(0);
@@ -250,6 +251,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
   const NAV = [
     { id: 'home',     icon: '&#x1F3E0;', label: 'Home',     badge: 0 },
     { id: 'feed',     icon: '&#x1F338;', label: 'Feed',     badge: unread.feed },
+    ...(family && (isAdmin || member?.role === 'member') ? [{ id: 'chores', icon: '&#x1F9F9;', label: 'Chores', badge: 0 }] : []),
     { id: 'invoices', icon: '&#x1F4B0;', label: 'Invoices', badge: unread.invoices },
     { id: 'messages', icon: '&#x1F4AC;', label: 'Messages', badge: unread.messages },
     { id: 'browse',   icon: '&#x1F50D;', label: 'Browse',   badge: 0 },
@@ -374,6 +376,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
         {tab === 'feed' && family && <FeedTab familyId={family.id} sitterId={null} memberId={member?.id} isSitter={false} children={children} unseenCount={0} onMarkSeen={null} sitterName={family.sitter_name || 'Sitter'} sitterNames={Object.fromEntries((family.sitters_list || []).map(s => [s.id, s.name]))} facilityNames={Object.fromEntries(daycares.map(d => [d.facility_id, d.facilities.name]))} currentUserName={name} currentUserAvatar={member?.avatar || '&#x1F464;'}/>}
         {tab === 'feed' && !family && <div className="es"><div className="ic">&#x1F338;</div><h3>Not connected</h3><p>No family connected yet.</p></div>}
         {tab === 'messages' && <MessagesTabWrapper currentUserId={session.user.id} member={member} family={family} memberName={name} memberAvatar={member?.avatar || '&#x1F464;'}/>}
+        {tab === 'chores' && family && (isAdmin || member?.role === 'member') && <ChoresTab familyId={family.id} children={children} members={members}/>}
         {tab === 'invoices' && family && <FamilyInvoicesTab familyId={family.id} currentUserId={session.user.id}/>}
         {tab === 'browse' && <BrowseSitters session={session} familyId={family?.id} familyName={family?.name} onConnected={load}/>}
         {tab === 'profile' && <MemberProfileTab memberId={member?.id} memberName={name} onNameChange={setName}/>}

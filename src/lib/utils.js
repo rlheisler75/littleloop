@@ -26,6 +26,12 @@ export function getDaycareParam() {
   return s && /^[a-z0-9-]{3,40}$/i.test(s) ? s.toLowerCase() : null;
 }
 
+// Private chore link: ?chores=<uuid>
+export function getChoresParam() {
+  const s = new URLSearchParams(window.location.search).get('chores');
+  return s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) ? s.toLowerCase() : null;
+}
+
 export function getBrowseParam() {
   return new URLSearchParams(window.location.search).get('browse') !== null;
 }
