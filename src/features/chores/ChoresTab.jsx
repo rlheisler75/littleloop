@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import Spinner from '../../components/ui/Spinner';
 import { Modal, Confirm } from '../../components/ui/Modal';
 import ChoreEditor from './ChoreEditor';
+import { StarsPanel, SeasonPrize, RewardsSetup } from './Rewards';
 import {
   COLORS, WEEKDAYS, WEEK_ORDER, board, tally, checkKey, checkSet, dayKey, today, addDays, monday,
   seasonOf, SEASONS, loadChores, errText, linkUrl, scheduleText,
@@ -51,7 +52,7 @@ export function ChoreRow({ item, person, done, onToggle, hidePerson }) {
 
 const fmtDay = d => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
-export default function ChoresTab({ familyId, children = [], members = [] }) {
+export default function ChoresTab({ familyId, familyName, children = [], members = [] }) {
   const [data, setData] = useState(null);
   const [view, setView] = useState('today');
   const [day, setDay] = useState(today());
@@ -106,7 +107,7 @@ export default function ChoresTab({ familyId, children = [], members = [] }) {
         ? <StartChart familyId={familyId} children={children} members={members} onDone={() => { load(); setView('setup'); }} onError={setErr}/>
         : view === 'today' ? <TodayView data={data} people={activePeople} day={day} setDay={setDay} who={who} setWho={setWho} done={done} onToggle={toggle}/>
         : view === 'week' ? <WeekView data={data} people={activePeople} day={day} setDay={setDay} done={done}/>
-        : <Setup familyId={familyId} data={data} children={children} members={members} reload={load} onError={setErr}/>}
+        : <Setup familyId={familyId} familyName={familyName} data={data} children={children} members={members} reload={load} onError={setErr}/>}
     </div>
   );
 }
@@ -156,6 +157,8 @@ function TodayView({ data, people, day, setDay, who, setWho, done, onToggle }) {
         {week.length ? week.map(it => <ChoreRow key={it.chore.id} item={it} person={P[it.who]} done={done} onToggle={onToggle} hidePerson={!!who}/>)
           : <Empty>No weekly chores this week.</Empty>}
       </Section>
+      <StarsPanel chores={data.chores} people={data.people} done={done} settings={data.settings} day={day}/>
+      <SeasonPrize chores={data.chores} people={data.people} done={done} settings={data.settings}/>
     </div>
   );
 }
@@ -256,7 +259,7 @@ function StartChart({ familyId, children, members, onDone, onError }) {
 }
 
 // ── Setup ─────────────────────────────────────────────────────────────────
-function Setup({ familyId, data, reload, onError }) {
+function Setup({ familyId, familyName, data, reload, onError }) {
   const [edit, setEdit] = useState(null);       // chore being edited, {} for new
   const [pinFor, setPinFor] = useState(null);
   const [linkFor, setLinkFor] = useState(null);
@@ -332,7 +335,9 @@ function Setup({ familyId, data, reload, onError }) {
         <button className="bp" style={{ alignSelf: 'flex-start' }} onClick={() => setEdit({})} disabled={!people.length}>+ Add a chore</button>
       </Section>
 
-      {edit && <ChoreEditor familyId={familyId} chore={edit.id ? edit : null} people={people.filter(p => p.active)} chores={data.chores}
+      <RewardsSetup key={JSON.stringify(data.settings || {})} familyId={familyId} familyName={familyName} data={data} reload={reload} onError={onError}/>
+
+      {edit && <ChoreEditor familyId={familyId} stickersOn={!!data.settings?.stickers_on} chore={edit.id ? edit : null} people={people.filter(p => p.active)} chores={data.chores}
         onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} onRemove={c => { setEdit(null); setRemoveChore(c); }}/>}
       <Confirm open={!!removeChore} title="Remove this chore?" danger
         message={`"${removeChore?.title}" comes off the chart. Check-offs already made stay in the history.`}

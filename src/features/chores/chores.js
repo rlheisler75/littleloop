@@ -145,18 +145,92 @@ export function scheduleText(c, people) {
   return { when, who };
 }
 
+// ── Stars & prizes ─────────────────────────────────────────────────────────
+// A season runs Dec–Feb, Mar–May, Jun–Aug or Sep–Nov. A week belongs to the season its Monday is in.
+export function seasonRange(d) {
+  const m = d.getMonth();
+  const sm = m === 11 ? 11 : m < 2 ? -1 : m < 5 ? 2 : m < 8 ? 5 : 8;
+  const start = new Date(d.getFullYear(), sm, 1, 12);
+  const end = new Date(start.getFullYear(), start.getMonth() + 3, 0, 12);
+  return { id: seasonOf(start), start, end };
+}
+export const prevSeason = d => seasonRange(addDays(seasonRange(d).start, -1));
+export const seasonLabel = id => SEASONS.find(s => s.id === id)?.label || '';
+
+// Stars each person could earn and did earn between two days (inclusive). Daily chores count on
+// each day; weekly and "turns" chores count once, in the week whose Monday falls in the range.
+// Only chores still on the chart count, so removing a chore never leaves stray stars behind.
+export function scoreRange(chores, people, from, to, done) {
+  const out = new Map(people.map(p => [p.id, { possible: 0, earned: 0 }]));
+  const add = it => {
+    const s = Number(it.chore.stars) || 0; const r = out.get(it.who);
+    if (!s || !r) return;
+    for (const sl of it.slots) { r.possible += s; if (done.has(checkKey(it.chore.id, it.period, sl))) r.earned += s; }
+  };
+  for (let d = noon(from); d <= to; d = addDays(d, 1)) {
+    const b = board(chores, people, d);
+    b.day.forEach(add);
+    if (d.getDay() === 1) b.week.forEach(add);
+  }
+  return out;
+}
+export const weekScores = (chores, people, d, done) => { const m = monday(d); return scoreRange(chores, people, m, addDays(m, 6), done); };
+export const pctOf = r => (r && r.possible ? Math.min(1, r.earned / r.possible) : 0);
+
+// Which reward tiers a share of stars has reached, and the next one to aim for.
+export function tierStatus(pct, tiers) {
+  const list = (tiers || []).filter(t => t && t.reward).map(t => ({ pct: Number(t.pct) || 0, reward: String(t.reward) })).sort((a, b) => a.pct - b.pct);
+  const p = Math.round(pct * 100);
+  return { reached: list.filter(t => p >= t.pct), next: list.find(t => p < t.pct) || null };
+}
+
+// Season standings for the people in the prize race (best share of their own stars wins).
+export function seasonStandings(chores, people, d, done) {
+  const r = seasonRange(d);
+  const t = today();
+  const to = r.end < t ? r.end : t;
+  const racers = people.filter(p => p.active && p.in_prize !== false);
+  const s = scoreRange(chores, people, r.start, to, done);
+  const rows = racers.map(p => ({ person: p, ...s.get(p.id), pct: pctOf(s.get(p.id)) })).filter(x => x.possible > 0).sort((a, b) => b.pct - a.pct || b.earned - a.earned);
+  const top = rows.length ? rows[0].pct : 0;
+  return { range: r, rows, leaders: rows.filter(x => x.pct === top && top > 0).map(x => x.person), daysLeft: Math.max(0, Math.round((r.end - t) / 864e5)) };
+}
+
 // ── Data ──────────────────────────────────────────────────────────────────
 export async function loadChores(familyId, around = today()) {
-  const from = dayKey(addDays(monday(around), -21)), to = dayKey(addDays(monday(around), 13));
-  const [p, c, k, pins] = await Promise.all([
-    supabase.from('family_chore_people').select('id, family_id, name, color, child_id, member_id, sort, active, link_token, created_at').eq('family_id', familyId).order('sort').order('created_at'),
+  const early = prevSeason(around < today() ? around : today()).start;
+  const from = dayKey(addDays(monday(around), -21) < early ? addDays(monday(around), -21) : early), to = dayKey(addDays(monday(around), 13));
+  const [p, c, k, pins, st] = await Promise.all([
+    supabase.from('family_chore_people').select('id, family_id, name, color, child_id, member_id, sort, active, link_token, created_at, in_prize, sticker_chart').eq('family_id', familyId).order('sort').order('created_at'),
     supabase.from('family_chores').select('*').eq('family_id', familyId).order('sort').order('created_at'),
-    supabase.from('family_chore_checks').select('chore_id, person_id, period_key, slot, via_link, done_at').eq('family_id', familyId).gte('period_key', from).lte('period_key', to),
+    allChecks(familyId, from, to),
     supabase.rpc('chore_pins_set', { p_family: familyId }),
+    supabase.from('family_chore_settings').select('*').eq('family_id', familyId).maybeSingle(),
   ]);
-  const error = p.error || c.error || k.error || pins.error;
-  return { error, people: p.data || [], chores: c.data || [], checks: k.data || [], pins: new Set((pins.data || []).map(r => (typeof r === 'string' ? r : Object.values(r)[0]))) };
+  const error = p.error || c.error || k.error || pins.error || st.error;
+  return { error, people: p.data || [], chores: c.data || [], checks: k.data || [], settings: st.data || null, pins: new Set((pins.data || []).map(r => (typeof r === 'string' ? r : Object.values(r)[0]))) };
 }
 
 export const errText = e => (e?.message || String(e || 'Something went wrong')).replace(/^.*?ERROR:\s*/, '');
 export const linkUrl = token => `${window.location.origin}/?chores=${token}`;
+
+// Check-offs for a date range, a page at a time (a busy family passes the 1,000-row page size in a season).
+async function allChecks(familyId, from, to) {
+  const rows = [];
+  for (let i = 0; i < 20; i++) {
+    const { data, error } = await supabase.from('family_chore_checks').select('chore_id, person_id, period_key, slot, via_link, done_at')
+      .eq('family_id', familyId).gte('period_key', from).lte('period_key', to).order('period_key').order('chore_id').order('slot').range(i * 1000, i * 1000 + 999);
+    if (error) return { error, data: rows };
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return { error: null, data: rows };
+}
+
+export const DEFAULT_SETTINGS = {
+  stars_on: false, season_prize_on: false, season_prize: 'Pick the family outing', stickers_on: false,
+  tiers: [{ pct: 70, reward: 'Pick the Saturday movie or game' }, { pct: 90, reward: 'Extra hour of screen time' }, { pct: 100, reward: 'A treat' }],
+};
+
+// Pictures for sticker charts (a 2-year-old can't read the chore name).
+export const ICONS = ['🧸','🧺','🦷','🛏️','👕','🧦','👢','🧤','🍽️','🥣','🧽','🧹','🗑️','♻️','🚽','🛁','✨','🚪','🧼','🐟','🐶','🐱','🌱','🌻','💧','🍂','❄️','⛄','🚗','📚','🎒','🧩','🥕','🛒','🍳','🧴'];

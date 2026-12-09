@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
+import { IconPicker } from './Rewards';
 import { SCHEDULES, SEASONS, WEEKDAYS, WEEK_ORDER, assignee, makeCtx, today, addDays, monday, errText } from './chores';
 
 const Chip = ({ on, children, onClick, color, label }) => (
@@ -24,10 +25,10 @@ const ASSIGN = [
   { id: 'weekday', label: 'Different by day' },
 ];
 
-export default function ChoreEditor({ familyId, chore, people, chores, onClose, onSaved, onRemove }) {
+export default function ChoreEditor({ familyId, chore, people, chores, onClose, onSaved, onRemove, stickersOn }) {
   const [f, setF] = useState(() => ({
     title: '', note: '', stars: 1, schedule: 'daily', days: [], every_months: 2, seasons: [],
-    assign: 'fixed', people: [], weekday_people: {}, rotate_offset: 0, not_same_as: null, twice_daily: false,
+    assign: 'fixed', people: [], weekday_people: {}, rotate_offset: 0, not_same_as: null, twice_daily: false, icon: null,
     ...(chore || {}),
   }));
   const [busy, setBusy] = useState(false);
@@ -81,7 +82,7 @@ export default function ChoreEditor({ familyId, chore, people, chores, onClose, 
       every_months: f.every_months, seasons: f.seasons.length === 4 ? [] : f.seasons, assign,
       people: assign === 'weekday' ? [] : f.people,
       weekday_people: assign === 'weekday' ? Object.fromEntries(Object.entries(f.weekday_people).filter(([, v]) => v.length)) : {},
-      rotate_offset: f.rotate_offset || 0, not_same_as: daily ? (f.not_same_as || null) : null, twice_daily: daily && f.twice_daily,
+      rotate_offset: f.rotate_offset || 0, not_same_as: daily ? (f.not_same_as || null) : null, twice_daily: daily && f.twice_daily, icon: f.icon || null,
     };
     const { error } = chore
       ? await supabase.from('family_chores').update(row).eq('id', chore.id)
@@ -161,6 +162,11 @@ export default function ChoreEditor({ familyId, chore, people, chores, onClose, 
         <input id="ch-stars" className="fi" type="number" min={0} max={20} value={f.stars} onChange={e => set({ stars: e.target.value })} style={{ width: 80, marginBottom: 0 }}/>
         <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>Bigger jobs can earn more.</span>
       </div>
+
+      {(stickersOn || f.icon) && <>
+        <Label hint="Shown on printed sticker charts, for kids who can't read yet.">Picture</Label>
+        <IconPicker value={f.icon} onChange={v => set({ icon: v })}/>
+      </>}
 
       {preview.length > 0 && (
         <div style={{ marginTop: 14, background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 12px' }}>

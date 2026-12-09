@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import LoopMark from '../../components/ui/LoopMark';
 import Spinner from '../../components/ui/Spinner';
 import { ChoreRow, Ring, Section, Empty } from './ChoresTab';
+import { StarsPanel, SeasonPrize } from './Rewards';
 import { board, tally, checkKey, checkSet, dayKey, today, addDays } from './chores';
 
 const MSG = {
@@ -110,6 +111,8 @@ export default function ChoreLinkPage({ token }) {
         })}
       </div>
     </Section>
+    <StarsPanel chores={data.chores} people={data.people} done={done} settings={data.settings} day={day} meId={me.id}/>
+    <SeasonPrize chores={data.chores} people={data.people} done={done} settings={data.settings}/>
     <div style={{ fontSize: 12, color: 'var(--text-faint)', textAlign: 'center' }}>Tip: add this page to your home screen so it's one tap away.</div>
   </>);
 }
