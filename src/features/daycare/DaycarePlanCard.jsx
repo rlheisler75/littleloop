@@ -80,7 +80,7 @@ export default function DaycarePlanCard({ session, facility, plan, onChanged }) 
             </button>
           )}
           <p style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'center', margin: '10px 0 0' }}>
-            Unlimited staff on every plan. Always free for parents. Secure checkout with Stripe; switching is prorated.
+            Unlimited rooms and staff on every plan. Always free for parents. Secure checkout with Stripe; switching is prorated.
           </p>
         </div>
       )}

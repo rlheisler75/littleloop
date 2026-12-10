@@ -563,7 +563,7 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
           <div className="ll-daycare-cta">
             <button className="ll-btn-primary" onClick={daycareSignup}>Try it free for {DAYCARE_TRIAL_DAYS} days →</button>
             <button className="ll-btn-secondary" onClick={() => { setPricingFor('daycare'); go('pricing'); }}>Daycare pricing</button>
-            <span>No card needed. Unlimited staff. Always free for parents.</span>
+            <span>No card needed. Unlimited rooms and staff. Always free for parents.</span>
           </div>
         </section>
 
@@ -610,7 +610,7 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
                       {i === 1 && <div className="ll-plan-tag">Most centers</div>}
                       <div className="ll-plan-name">{t.label}</div>
                       <div className="ll-plan-price">${t.monthly}<span>/mo</span></div>
-                      <div className="ll-plan-note">{t.children ? `Up to ${t.children} children` : 'Unlimited children'}<br/>Unlimited staff</div>
+                      <div className="ll-plan-note">{t.children ? `Up to ${t.children} children` : 'Unlimited children'}<br/>Unlimited rooms<br/>Unlimited staff</div>
                     </div>
                   ))}
                 </div>
