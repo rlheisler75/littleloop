@@ -27,6 +27,7 @@ import SitterAvatar from './components/ui/SitterAvatar';
 import ParentFollowUs from './components/FieldTrip/ParentFollowUs';
 import { ParentAgreementsCard } from './features/agreements/FamilyAgreements';
 import { FamilyCareInfoCard } from './features/agreements/FamilyInfo';
+import { HomePlanCard } from './features/agreements/HomePlan';
 import ParentDaycareCard from './features/daycare/ParentDaycareCard';
 import ErrorBoundary from './components/ErrorBoundary';
 import ChoresTab from './features/chores/ChoresTab';
@@ -315,6 +316,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
                   }
                 </Collapsible>
                 <FamilyCareInfoCard familyId={family.id} familyName={family.name} children={children} isAdmin={isAdmin}/>
+                <HomePlanCard familyId={family.id} familyName={family.name} isParent={isAdmin || member?.role === 'member'}/>
                 {(isAdmin || member?.role === 'member') && <OnMyWayButton familyId={family.id} memberId={member?.id} memberName={name}/>}
                 <Collapsible id="parent-sitters" title="Sitters" summary={(family.sitters_list || []).length ? `${family.sitters_list.length}` : null}
                   actions={isAdmin && <button className="bp" style={{ padding: '4px 10px', fontSize: 11 }} onClick={() => setShowFindSitter(true)}>+ Find Sitter</button>}>

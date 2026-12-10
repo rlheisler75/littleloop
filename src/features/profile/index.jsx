@@ -11,6 +11,7 @@ import { EmailPreferencesCard, PushPreferencesCard } from '../notifications/inde
 import SitterAvatar from '../../components/ui/SitterAvatar';
 import { DEFAULT_THEME } from '../../styles/themes';
 import CareAgreementEditor from '../agreements/AgreementEditor';
+import { SitterTrainingCard } from '../agreements/HomePlan';
 
 // ─── Version stamp ────────────────────────────────────────────────────────────
 // Bump this string every time you deploy a new version of this file.
@@ -371,6 +372,7 @@ export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
 
       <PublicProfileEditor sitterId={sitterId} sitterName={sitterName}/>
       <CareAgreementEditor sitterId={sitterId}/>
+      <SitterTrainingCard sitterId={sitterId}/>
       <EmailPreferencesCard userId={sitterId} isSitter={true}/>
       <PushPreferencesCard userId={sitterId} isSitter={true}/>
 

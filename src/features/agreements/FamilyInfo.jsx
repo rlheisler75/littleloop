@@ -6,6 +6,7 @@ import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import SectionLabel from '../../components/ui/SectionLabel';
 import Collapsible from '../../components/ui/Collapsible';
+import { loadHomePlan, HomePlanSection, homePlanPrintHtml } from './HomePlan';
 
 const KINDS = [
   { id: 'guardian',  label: 'Parents / Guardians',  icon: '👪', add: '+ Add parent/guardian', hint: 'Everyone with legal responsibility for the children.' },
@@ -142,9 +143,13 @@ export function FamilyInfoModal({ open, onClose, familyId, initial, onSaved }) {
 
 // ─── Emergency card (sitters + parents) ──────────────────────────────────────
 
-export function EmergencyCardModal({ open, onClose, familyId, familyName, children }) {
+export function EmergencyCardModal({ open, onClose, familyId, familyName, children, sitterView = false }) {
   const [data, setData] = useState(null);
-  useEffect(() => { if (open) { setData(null); loadFamilyInfo(familyId).then(setData); } }, [open, familyId]);
+  useEffect(() => {
+    if (!open) return;
+    setData(null);
+    Promise.all([loadFamilyInfo(familyId), loadHomePlan(familyId)]).then(([info, plan]) => setData({ ...info, plan }));
+  }, [open, familyId]);
 
   const by = k => (data?.contacts || []).filter(c => c.kind === k);
 
@@ -171,6 +176,7 @@ export function EmergencyCardModal({ open, onClose, familyId, familyName, childr
             </div>
           ))}
           {data.info?.home_address && <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>🏠 {data.info.home_address}</div>}
+          <HomePlanSection familyId={familyId} plan={data.plan} sitterView={sitterView}/>
         </div>
       )}
       <button className="bg" onClick={onClose} style={{ width: '100%', justifyContent: 'center', marginTop: 18 }}>Close</button>
@@ -225,7 +231,7 @@ table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ddd;paddin
 <div class="brand">${loopMarkSvg()}littleloop</div>
 <h1>Emergency card · ${esc(familyName)}</h1>${data.info?.home_address ? `<div>Home: ${esc(data.info.home_address)}</div>` : ''}
 <div style="margin-top:6px;font-weight:700;color:#C0392B">In a life-threatening emergency, call 911 first.</div>
-${kids}${people}
+${kids}${people}${homePlanPrintHtml(data.plan)}
 <div style="font-size:11px;color:#666;margin-top:16px">Printed ${esc(new Date().toLocaleDateString())}. Keep private; contains medical information.</div>
 <div class="no-print" style="text-align:center;margin:22px 0"><button onclick="window.print()" style="padding:12px 28px;background:#E8553F;color:#fff;border:none;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer">Print</button></div>
 </body></html>`;

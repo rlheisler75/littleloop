@@ -113,7 +113,7 @@ export function SitterAgreementPanel({ family, children, sitterId, sitterName })
         </div>
       </Modal>
       <SendAgreementModal open={sending} onClose={() => setSending(false)} family={family} children={children} sitterId={sitterId} sitterName={sitterName} previous={agreement} onSent={() => { setSending(false); setMsg({ t: 's', m: 'Agreement sent. The family will see it on their Home tab.' }); load(); }}/>
-      <EmergencyCardModal open={showEmerg} onClose={() => setShowEmerg(false)} familyId={family.id} familyName={family.name} children={children}/>
+      <EmergencyCardModal open={showEmerg} onClose={() => setShowEmerg(false)} familyId={family.id} familyName={family.name} children={children} sitterView/>
     </div>
   );
 }
