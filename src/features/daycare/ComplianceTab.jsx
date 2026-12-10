@@ -305,6 +305,9 @@ function Requirement({ type, staff, st, records, facilityId, manager, isSelf, on
           <label style={{ fontSize: 11 }}>Done <input className="fi" type="date" value={f.completed_on} onChange={e => setF(x => ({ ...x, completed_on: e.target.value }))} style={{ width: 'auto', marginBottom: 0, padding: '5px 8px' }}/></label>
           {showExpiry && <label style={{ fontSize: 11 }}>Expires <input className="fi" type="date" value={f.expires_on} onChange={e => setF(x => ({ ...x, expires_on: e.target.value }))} style={{ width: 'auto', marginBottom: 0, padding: '5px 8px' }}/></label>}
           <input className="fi" value={f.notes} maxLength={500} onChange={e => setF(x => ({ ...x, notes: e.target.value }))} placeholder="Note (optional)" style={{ flex: 1, minWidth: 140, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
+          <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }} title="Counts toward the Emergency tab's training requirement">
+            <input type="checkbox" checked={f.emergency} onChange={e => setF(x => ({ ...x, emergency: e.target.checked }))}/> Emergency preparedness
+          </label>
           <FilePick onPick={file => setF(x => ({ ...x, file }))} label={f.file ? `📎 ${f.file.name.slice(0, 20)}` : '📎 Attach file'}/>
           <button className="bp" type="submit" disabled={busy} style={small}>{busy ? <Spinner size={10}/> : 'Save'}</button>
           <button className="bg" type="button" onClick={() => setAdding(false)} style={small}>Cancel</button>
@@ -331,7 +334,7 @@ function ReqHead({ type, st }) {
 }
 
 function Training({ staff, st, entries, facilityId, manager, isSelf, onChanged }) {
-  const blank = { taken_on: localDate(), title: '', hours: '', approval_code: '', trainer: '', file: null };
+  const blank = { taken_on: localDate(), title: '', hours: '', approval_code: '', trainer: '', file: null, emergency: false };
   const [f, setF] = useState(blank);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -351,7 +354,7 @@ function Training({ staff, st, entries, facilityId, manager, isSelf, onChanged }
     }
     const { error } = await supabase.from('staff_training').insert({
       staff_id: staff.id, facility_id: facilityId, taken_on: f.taken_on, title: f.title.trim(), hours: Number(f.hours),
-      approval_code: f.approval_code.trim() || null, trainer: f.trainer.trim() || null, ...file,
+      approval_code: f.approval_code.trim() || null, trainer: f.trainer.trim() || null, emergency: f.emergency, ...file,
       verified_at: manager ? new Date().toISOString() : null,
     });
     setBusy(false);
@@ -379,7 +382,7 @@ function Training({ staff, st, entries, facilityId, manager, isSelf, onChanged }
       {thisYear.map(e => (
         <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '5px 0', flexWrap: 'wrap' }}>
           <span style={{ color: 'var(--text-faint)', minWidth: 90 }}>{fmtDay(e.taken_on)}</span>
-          <span style={{ flex: 1, minWidth: 140 }}>{e.title}{e.trainer ? ` · ${e.trainer}` : ''}{e.approval_code ? ` · #${e.approval_code}` : ''}</span>
+          <span style={{ flex: 1, minWidth: 140 }}>{e.emergency ? '🚨 ' : ''}{e.title}{e.trainer ? ` · ${e.trainer}` : ''}{e.approval_code ? ` · #${e.approval_code}` : ''}</span>
           <strong>{Number(e.hours)} h</strong>
           {e.file_path && <button className="bg" style={small} onClick={() => openFile(e.file_path)}>📄</button>}
           {e.verified_at ? <span style={{ color: 'var(--ok-text)' }}>✅</span>

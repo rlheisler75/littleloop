@@ -61,7 +61,7 @@ export function NotificationCenter({ userId }) {
     invoice_paid: '✅', checkin: '🟢', checkout: '🔴', field_trip: '📍',
     eta: '🚗', connection_request: '🤝', connection_accepted: '✅',
     invoice_reminder: '🔔', review: '⭐',
-    daycare_report: '📒', daycare_incident: '🩹', daycare_report_card: '🎓', daycare_statement: '🧾', daycare_payment: '💳', daycare_inquiry: '📅',
+    daycare_report: '📒', daycare_incident: '🩹', daycare_report_card: '🎓', daycare_emergency: '🚨', daycare_statement: '🧾', daycare_payment: '💳', daycare_inquiry: '📅',
   };
 
   return (
