@@ -11,6 +11,8 @@ import { useFieldTripDaycare } from '../../hooks/useFieldTrip';
 import { FieldTripBanner, StartTripModal } from './FieldTrips';
 import { loadCleaning, summarize as cleaningSummary } from './cleaning';
 import { loadStatus as loadCompliance, tally as complianceTally } from './compliance';
+import { loadCheckinSettings, SETTINGS_DEFAULTS, deviceText } from './attendance';
+import { CheckModal } from './AttendanceModals';
 
 // Today: each classroom's children (checked in or not), who's in the room, and whether
 // the room is within its staff ratio. Counts only this daycare's own check-ins.
@@ -30,6 +32,10 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
   const firstLoad = useRef(true);
   const [tripRoom, setTripRoom] = useState(null);  // room the field-trip dialog is open for
   const ft = useFieldTripDaycare(facilityId, userId);
+  const [rules,    setRules]    = useState(SETTINGS_DEFAULTS);
+  const [checking, setChecking] = useState(null);    // { child, status } for the check-in/out dialog
+
+  useEffect(() => { loadCheckinSettings(facilityId).then(setRules).catch(() => {}); }, [facilityId]);
 
   const load = useCallback(async () => {
     if (firstLoad.current) setLoading(true);
@@ -73,10 +79,13 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
   async function toggleChild(child) {
     const cur = latest[child.id];
     const status = cur?.status === 'in' ? 'out' : 'in';
+    // The daycare's rules: who's picking up, and a signature, go through the dialog
+    if ((status === 'out' && rules.require_pickup) || rules.require_signature) { setChecking({ child, status }); return; }
     setBusy(b => ({ ...b, [child.id]: true })); setAlert(null);
     const row = {
       child_id: child.id, family_id: child.family_id, status, facility_id: facilityId,
       checked_by: userId, checked_by_name: myName, checked_by_role: 'staff', checked_at: new Date().toISOString(),
+      method: 'staff', device: deviceText(),
     };
     const { data, error } = await supabase.from('checkins').insert(row).select('id, child_id, status, checked_at, checked_by_name').single();
     if (error) setAlert(errText(error));
@@ -248,6 +257,9 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
       )}
 
       <ChildInfoModal child={info} facilityId={facilityId} onClose={() => setInfo(null)}/>
+      <CheckModal open={!!checking} child={checking?.child} status={checking?.status} facilityId={facilityId} settings={rules}
+        userId={userId} myName={myName} onClose={() => setChecking(null)}
+        onDone={row => { setLatest(l => ({ ...l, [row.child_id]: row })); setChecking(null); }}/>
       <CareLogModal open={!!logFor} facilityId={facilityId} day={localDate()} kids={logFor?.kids || []} editing={logFor?.editing || null}
         startKind={logFor?.startKind || null} onClose={() => setLogFor(null)} onSaved={load}/>
       <StartTripModal open={!!tripRoom} room={tripRoom} ft={ft} onClose={() => setTripRoom(null)}

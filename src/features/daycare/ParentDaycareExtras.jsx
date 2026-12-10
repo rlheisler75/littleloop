@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
+import ParentCheckin, { useParentCheckinInfo } from './ParentCheckin';
 import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import DailyReportView from './DailyReportView';
@@ -22,6 +23,8 @@ import { MEALS, conflictsFor, dayLabel, weekDays } from './kitchen';
 // resources are for everyone in the family.
 export default function ParentDaycareExtras({ facility, kids, memberRole }) {
   const isParent = memberRole === 'admin' || memberRole === 'member';
+  const canPickup = isParent || memberRole === 'pickup';
+  const checkInfo = useParentCheckinInfo(facility.id, canPickup && kids.length > 0);
   const [counts, setCounts] = useState(null);   // { logs, sent, toSign, incidents, resources, rooms, plans, cards, unread }
   const [open,   setOpen]   = useState(null);   // 'daily' | 'incidents' | 'plans' | 'reports' | 'resources'
   const [payReturn] = useState(() => {          // back from paying on Stripe
@@ -71,6 +74,10 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
 
   if (!counts) return null;
   const rows = [
+    canPickup && kids.length > 0 && checkInfo && (checkInfo.enabled || (checkInfo.kiosk_on && isParent)) && {
+      id: 'checkin', icon: '🚪', title: checkInfo.enabled ? 'Check in / out' : 'Kiosk PIN', action: 'Open',
+      sub: checkInfo.enabled ? "From your phone when you're at the door" : 'Set the PIN you type on the tablet by the door',
+    },
     isParent && kids.length > 0 && {
       id: 'daily', icon: '📒', title: 'Daily report',
       sub: counts.sent ? `Today's report is in${kids.length > 1 ? ` for ${counts.sent} of ${kids.length}` : ''}` : counts.logs ? `${counts.logs} update${counts.logs === 1 ? '' : 's'} so far today` : 'Meals, naps and more, as the day goes',
@@ -117,6 +124,7 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>{r.action || (r.alert ? 'Sign' : 'Open')} →</span>
         </button>
       ))}
+      {open === 'checkin'   && <ParentCheckin facility={facility} kids={kids} info={checkInfo} isAdmin={memberRole === 'admin'} onClose={() => setOpen(null)}/>}
       {open === 'daily'     && <ParentDaily facility={facility} kids={kids} onClose={() => { setOpen(null); load(); }}/>}
       {open === 'incidents' && <ParentIncidents facility={facility} kids={kids} onClose={() => { setOpen(null); load(); }}/>}
       {open === 'resources' && <ParentResources facility={facility} onClose={() => setOpen(null)}/>}
