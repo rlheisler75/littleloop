@@ -206,7 +206,7 @@ function ParentDaily({ facility, kids, userId, onClose }) {
                   </span>
                 </div>
                 <DailyReportView logs={data.logs[k.id] || []} checkins={data.checks[k.id] || []} report={rep}/>
-                {rep?.sent_at && userId && <ReportResponse report={rep} userId={userId}/>}
+                {rep?.sent_at && userId && <ReportResponse report={rep} userId={userId} facilityId={facility.id} familyId={k.family_id} childName={k.preferred_name || k.name} day={day}/>}
               </div>
             );
           })}

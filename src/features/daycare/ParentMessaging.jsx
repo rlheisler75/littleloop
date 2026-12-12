@@ -6,7 +6,7 @@ import { Thread } from './MessagesTab';
 import { errText } from './api';
 import {
   loadAnnouncements, loadMyAnnouncementReads, markAnnouncementRead, loadReportReads, respondToReport,
-  REACTIONS, shortTime,
+  REACTIONS, shortTime, sendMessage, notifyMessage,
 } from './messaging';
 
 // Parent side of daycare messaging: unread counts for the daycare card, the conversation with the
@@ -80,7 +80,9 @@ export function ParentAnnouncements({ facility, onClose }) {
 }
 
 // Under a sent daily report, for the parent: marks it read, and lets them react or reply.
-export function ReportResponse({ report, userId }) {
+// A reply also goes into the family's conversation with the daycare, so staff see it
+// (and get the new-message alert) instead of it waiting on an old report.
+export function ReportResponse({ report, userId, facilityId, familyId, childName, day }) {
   const [mine,    setMine]    = useState(null);
   const [reply,   setReply]   = useState('');
   const [editing, setEditing] = useState(false);
@@ -103,6 +105,15 @@ export function ReportResponse({ report, userId }) {
     setErr(null);
     const { error } = await respondToReport(report.id, change);
     if (error) { setErr(errText(error)); return; }
+    const said = (change.comment || '').trim();
+    if (said && said !== (mine?.comment || '').trim() && facilityId && familyId) {
+      const when = day ? new Date(day + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+      const { data: id, error: mErr } = await sendMessage(facilityId, familyId,
+        `About ${childName || 'my child'}'s daily report${when ? ` (${when})` : ''}:
+${said}`.slice(0, 4000));
+      if (mErr) setErr('Your reply was saved on the report, but it could not be added to Messages: ' + errText(mErr));
+      else notifyMessage({ kind: 'message', messageId: id });
+    }
     setEditing(false);
     load();
   }
