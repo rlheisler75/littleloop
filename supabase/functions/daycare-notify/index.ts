@@ -12,8 +12,15 @@
 //                                         update must be from the last 15 minutes. Goes to the
 //                                         parents of every child enrolled there, in-app + push
 //                                         + email (families may not have push turned on).
-// Recipients are always the child's parents (members with role admin/member), looked up
-// here, never taken from the request. Messages carry no health details, only that
+//   { kind: "message", messageId } -> a new message in a daycare-family conversation. Caller:
+//                                         the sender, within 15 minutes. Staff messages go to the
+//                                         family's parents; family messages go to the daycare's
+//                                         director, office and teachers. Only "you have a message".
+//   { kind: "announcement", announcementId } -> a new announcement. Caller: whoever posted it,
+//                                         within 15 minutes. Goes to the parents of the families
+//                                         in its rooms (or the whole daycare).
+// Recipients (parents = members with role admin/member; staff = director/office/teacher)
+// are always looked up here, never taken from the request. Messages carry no health details, only that
 // something is waiting in the app.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -51,6 +58,8 @@ serve(async (req) => {
     let period = "";
 
     if (kind === "emergency") return await emergency(sb, user.id, body.messageId);
+    if (kind === "message") return await threadMessage(sb, user.id, body.messageId);
+    if (kind === "announcement") return await announcement(sb, user.id, body.announcementId);
 
     if (kind === "daily_report") {
       const { data: r } = await sb.from("daily_reports").select("id, facility_id, child_id, sent_at").eq("id", body.reportId).maybeSingle();
@@ -166,4 +175,62 @@ async function emergency(sb: any, callerId: string, messageId: unknown) {
     }
   }
   return reply({ sent: userIds.length, emailed });
+}
+
+// ── Shared helpers ───────────────────────────────────────────────────────────
+async function parentsOf(sb: any, familyIds: string[], exclude: string) {
+  if (!familyIds.length) return [];
+  const { data } = await sb.from("members").select("user_id")
+    .in("family_id", familyIds).eq("status", "active").in("role", ["admin", "member"]).not("user_id", "is", null);
+  return [...new Set((data || []).map((p: any) => p.user_id))].filter((id) => id !== exclude) as string[];
+}
+async function deliver(sb: any, userIds: string[], type: string, title: string, text: string, data: Record<string, unknown>) {
+  if (!userIds.length) return reply({ sent: 0 });
+  const { error } = await sb.from("notifications").insert(userIds.map((uid) => ({ user_id: uid, type, title, body: text, read: false, data })));
+  if (error) console.error("daycare-notify " + type + " notifications:", error.message);
+  await sb.functions.invoke("send-push", { body: { userIds, title, body: text, url: "/", tag: type } })
+    .catch((e: any) => console.error("daycare-notify " + type + " push:", e));
+  return reply({ sent: userIds.length });
+}
+
+// ── New message in a daycare-family conversation ─────────────────────────────
+async function threadMessage(sb: any, callerId: string, messageId: unknown) {
+  const { data: m } = await sb.from("daycare_thread_messages").select("id, thread_id, sender_id, from_side, created_at").eq("id", messageId).maybeSingle();
+  if (!m) return reply({ error: "Message not found" }, 404);
+  if (m.sender_id !== callerId) return reply({ error: "Forbidden" }, 403);
+  if (Date.now() - new Date(m.created_at).getTime() > 15 * 60 * 1000) return reply({ error: "This message was sent a while ago." }, 409);
+  const { data: t } = await sb.from("daycare_threads").select("facility_id, family_id").eq("id", m.thread_id).maybeSingle();
+  if (!t) return reply({ error: "Conversation not found" }, 404);
+  const [{ data: fac }, { data: fam }] = await Promise.all([
+    sb.from("facilities").select("name").eq("id", t.facility_id).maybeSingle(),
+    sb.from("families").select("name").eq("id", t.family_id).maybeSingle(),
+  ]);
+  const data = { facility_id: t.facility_id, family_id: t.family_id, thread_id: m.thread_id };
+  if (m.from_side === "staff") {
+    const userIds = await parentsOf(sb, [t.family_id], callerId);
+    return deliver(sb, userIds, "daycare_message", `New message from ${fac?.name || "your daycare"}`, "Open littleloop to read it.", data);
+  }
+  const { data: staff } = await sb.from("facility_staff").select("user_id")
+    .eq("facility_id", t.facility_id).eq("status", "active").in("role", ["director", "office", "teacher"]).not("user_id", "is", null);
+  const userIds = [...new Set((staff || []).map((s: any) => s.user_id))].filter((id) => id !== callerId) as string[];
+  const who = fam?.name ? `the ${String(fam.name).replace(/^the\s+/i, "")}` : "a family";
+  return deliver(sb, userIds, "daycare_message", `New message from ${who}`, "Open Messages in littleloop to read it.", data);
+}
+
+// ── New announcement ─────────────────────────────────────────────────────────
+async function announcement(sb: any, callerId: string, announcementId: unknown) {
+  const { data: a } = await sb.from("daycare_announcements")
+    .select("id, facility_id, classroom_ids, title, important, created_by, created_at").eq("id", announcementId).maybeSingle();
+  if (!a) return reply({ error: "Announcement not found" }, 404);
+  if (a.created_by !== callerId) return reply({ error: "Forbidden" }, 403);
+  if (Date.now() - new Date(a.created_at).getTime() > 15 * 60 * 1000) return reply({ error: "This announcement was posted a while ago." }, 409);
+  let q = sb.from("facility_enrollments").select("child_id").eq("facility_id", a.facility_id).eq("status", "active");
+  if (a.classroom_ids && a.classroom_ids.length) q = q.in("classroom_id", a.classroom_ids);
+  const [{ data: en }, { data: fac }] = await Promise.all([q, sb.from("facilities").select("name").eq("id", a.facility_id).maybeSingle()]);
+  const childIds = (en || []).map((e: any) => e.child_id);
+  if (!childIds.length) return reply({ sent: 0 });
+  const { data: kids } = await sb.from("children").select("family_id").in("id", childIds);
+  const userIds = await parentsOf(sb, [...new Set((kids || []).map((k: any) => k.family_id))] as string[], callerId);
+  const title = `${a.important ? "Important: " : ""}${fac?.name || "Your daycare"}`;
+  return deliver(sb, userIds, "daycare_announcement", title, String(a.title).slice(0, 120), { facility_id: a.facility_id, item_id: a.id });
 }

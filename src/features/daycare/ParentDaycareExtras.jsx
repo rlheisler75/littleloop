@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import ParentCheckin, { useParentCheckinInfo } from './ParentCheckin';
+import { useParentMessaging, ParentMessages, ParentAnnouncements, ReportResponse } from './ParentMessaging';
 import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import DailyReportView from './DailyReportView';
@@ -25,6 +26,7 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
   const isParent = memberRole === 'admin' || memberRole === 'member';
   const canPickup = isParent || memberRole === 'pickup';
   const checkInfo = useParentCheckinInfo(facility.id, canPickup && kids.length > 0);
+  const [msg, reloadMsg] = useParentMessaging(facility.id, kids[0]?.family_id, isParent && kids.length > 0);
   const [counts, setCounts] = useState(null);   // { logs, sent, toSign, incidents, resources, rooms, plans, cards, unread }
   const [open,   setOpen]   = useState(null);   // 'daily' | 'incidents' | 'plans' | 'reports' | 'resources'
   const [payReturn] = useState(() => {          // back from paying on Stripe
@@ -78,6 +80,14 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
       id: 'checkin', icon: '🚪', title: checkInfo.enabled ? 'Check in / out' : 'Kiosk PIN', action: 'Open',
       sub: checkInfo.enabled ? "From your phone when you're at the door" : 'Set the PIN you type on the tablet by the door',
     },
+    isParent && msg && {
+      id: 'messages', icon: '💬', title: 'Messages', alert: msg.unreadMsgs > 0, action: msg.unreadMsgs ? 'Read' : 'Open',
+      sub: msg.unreadMsgs ? `New message from ${facility.name}` : msg.hasThread ? 'Your conversation with the daycare' : `Send ${facility.name} a note`,
+    },
+    isParent && msg && msg.announcements > 0 && {
+      id: 'announce', icon: '📣', title: 'Announcements', alert: msg.unreadAnn > 0, action: msg.unreadAnn ? 'Read' : 'Open',
+      sub: msg.important.length ? `⚠️ ${msg.important[0].title}` : msg.unreadAnn ? `${msg.unreadAnn} new` : `${msg.announcements} from ${facility.name}`,
+    },
     isParent && kids.length > 0 && {
       id: 'daily', icon: '📒', title: 'Daily report',
       sub: counts.sent ? `Today's report is in${kids.length > 1 ? ` for ${counts.sent} of ${kids.length}` : ''}` : counts.logs ? `${counts.logs} update${counts.logs === 1 ? '' : 's'} so far today` : 'Meals, naps and more, as the day goes',
@@ -125,7 +135,9 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
         </button>
       ))}
       {open === 'checkin'   && <ParentCheckin facility={facility} kids={kids} info={checkInfo} isAdmin={memberRole === 'admin'} onClose={() => setOpen(null)}/>}
-      {open === 'daily'     && <ParentDaily facility={facility} kids={kids} onClose={() => { setOpen(null); load(); }}/>}
+      {open === 'messages'  && msg && <ParentMessages facility={facility} familyId={kids[0]?.family_id} userId={msg.userId} onClose={() => { setOpen(null); reloadMsg(); }}/>}
+      {open === 'announce'  && <ParentAnnouncements facility={facility} onClose={() => { setOpen(null); reloadMsg(); }}/>}
+      {open === 'daily'     && <ParentDaily facility={facility} kids={kids} userId={msg?.userId} onClose={() => { setOpen(null); load(); }}/>}
       {open === 'incidents' && <ParentIncidents facility={facility} kids={kids} onClose={() => { setOpen(null); load(); }}/>}
       {open === 'resources' && <ParentResources facility={facility} onClose={() => setOpen(null)}/>}
       {open === 'plans'     && <ParentLessonPlans rooms={counts.rooms} onClose={() => setOpen(null)}/>}
@@ -136,9 +148,11 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
   );
 }
 
-function ParentDaily({ facility, kids, onClose }) {
+function ParentDaily({ facility, kids, userId, onClose }) {
   const [day,     setDay]     = useState(localDate());
   const [data,    setData]    = useState(null);
+  const dayRef = useRef(day);
+  dayRef.current = day;
   const ids = kids.map(k => k.id);
 
   const load = useCallback(async () => {
@@ -152,10 +166,12 @@ function ParentDaily({ facility, kids, onClose }) {
     ]);
     const checks = {};
     for (const c of ci || []) (checks[c.child_id] ||= []).push(c);
-    setData({ logs, reports, checks });
+    if (dayRef.current === day) setData({ day, logs, reports, checks });   // ignore a slow load for a day already left
   }, [facility.id, day, ids.join(',')]);
 
-  useEffect(() => { setData(null); load(); }, [load]);
+  // Keep the last day on screen while the next one loads, so the window doesn't
+  // shrink under the arrows and a second tap lands outside it
+  useEffect(() => { load(); }, [load]);
   // The report fills in during the day: refresh every minute while it's open
   useEffect(() => {
     if (day !== localDate()) return;
@@ -177,7 +193,7 @@ function ParentDaily({ facility, kids, onClose }) {
         </div>
       </div>
       {!data ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div> : (
-        <div style={{ maxHeight: '62vh', overflowY: 'auto' }}>
+        <div style={{ maxHeight: '62vh', overflowY: 'auto', opacity: data.day === day ? 1 : 0.45, transition: 'opacity .15s' }}>
           {kids.map(k => {
             const rep = data.reports[k.id];
             return (
@@ -190,6 +206,7 @@ function ParentDaily({ facility, kids, onClose }) {
                   </span>
                 </div>
                 <DailyReportView logs={data.logs[k.id] || []} checkins={data.checks[k.id] || []} report={rep}/>
+                {rep?.sent_at && userId && <ReportResponse report={rep} userId={userId}/>}
               </div>
             );
           })}

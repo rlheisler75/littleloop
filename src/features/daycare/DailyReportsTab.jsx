@@ -4,6 +4,8 @@ import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import CareLogModal from './CareLogModal';
 import DailyReportView from './DailyReportView';
+import { ReportReadsSummary } from './ParentMessaging';
+import { loadReportReads } from './messaging';
 import { loadCareLogs, loadDailyReports, summarize, notifyParents, clock } from './care';
 import { localDate, addDays } from './enrollment';
 import { errText, latestByChild } from './api';
@@ -135,6 +137,8 @@ function ReportPanel({ child, facilityId, day, manager, logs, checkins, report, 
   const [sending, setSending] = useState(false);
   const [msg,     setMsg]     = useState(null);
   const [logFor,  setLogFor]  = useState(null);
+  const [reads,   setReads]   = useState(null);
+  useEffect(() => { if (report?.id && report.sent_at) loadReportReads([report.id]).then(r => setReads(r[report.id] || [])); }, [report?.id, report?.sent_at]);
   const locked = !!report?.sent_at && !manager;   // after sending, only the director/office edit entries
 
   async function send() {
@@ -161,6 +165,7 @@ function ReportPanel({ child, facilityId, day, manager, logs, checkins, report, 
       </div>
       {msg && <div className={`al ${msg.err ? 'al-e' : msg.warn ? 'al-w' : 'al-s'}`}>{msg.err || msg.warn || msg.ok}</div>}
 
+      {report?.sent_at && reads && <ReportReadsSummary reads={reads}/>}
       <div style={{ maxHeight: '42vh', overflowY: 'auto', margin: '8px 0 10px' }}>
         <DailyReportView logs={logs} checkins={checkins} onEdit={locked ? null : l => setLogFor({ editing: l })}/>
       </div>

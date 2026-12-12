@@ -25,6 +25,7 @@ import CleaningTab from './CleaningTab';
 import ComplianceTab from './ComplianceTab';
 import EmergencyTab from './EmergencyTab';
 import AttendanceTab from './AttendanceTab';
+import MessagesTab from './MessagesTab';
 import DaycarePlanCard, { trialDaysLeft } from './DaycarePlanCard';
 import { loadFacilityPlan } from '../../lib/plan';
 import { isManagerRole, isChildcareRole, isKitchenRole, roleLabel } from './api';
@@ -94,6 +95,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
     { id: 'emergency',  icon: '🚨', label: 'Emergency' },
     { id: 'families',   icon: '👨‍👩‍👧', label: 'Families' },
     { id: 'feed',       icon: '🌸', label: 'Updates' },
+    { id: 'messages',   icon: '💬', label: 'Messages' },
     { id: 'resources',  icon: '📚', label: 'Resources' },
     ...(manager ? [
       { id: 'billing',    icon: '💵', label: 'Billing' },
@@ -176,6 +178,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
           {activeTab === 'resources'  && <ResourcesTab {...props}/>}
           {activeTab === 'families'   && <DaycareFamilies {...props}/>}
           {activeTab === 'feed'       && <DaycareFeed {...props}/>}
+          {activeTab === 'messages'   && <MessagesTab {...props}/>}
           {activeTab === 'billing'    && <DaycareBillingTab {...props}/>}
           {activeTab === 'office'     && <OfficeTab {...props}/>}
           {activeTab === 'records'    && <RecordsTab {...props}/>}
