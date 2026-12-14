@@ -15,7 +15,7 @@ export function Modal({ open, onClose, children }) {
   );
 }
 
-export function Confirm({ open, title, message, onConfirm, onCancel, danger = false }) {
+export function Confirm({ open, title, message, onConfirm, onCancel, danger = false, confirmLabel = 'Confirm', cancelLabel = 'Cancel' }) {
   return (
     <Modal open={open} onClose={onCancel}>
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 8 }}>
@@ -30,9 +30,9 @@ export function Confirm({ open, title, message, onConfirm, onCancel, danger = fa
           style={danger ? { padding: '11px 20px' } : {}}
           onClick={onConfirm}
         >
-          Confirm
+          {confirmLabel}
         </button>
-        <button className="bg" onClick={onCancel}>Cancel</button>
+        <button className="bg" onClick={onCancel}>{cancelLabel}</button>
       </div>
     </Modal>
   );

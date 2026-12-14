@@ -106,12 +106,13 @@ export default function IncidentsTab({ facility, facilityId, manager, userId }) 
   );
 }
 
-export function StatusPill({ status }) {
+// t: pass the translator on the parent screens (lib/i18n.js); staff screens show English.
+export function StatusPill({ status, t = s => s }) {
   const st = STATUS[status] || STATUS.review;
   const c = { warn: ['rgba(224,160,60,.15)', 'var(--warn-text)', 'rgba(224,160,60,.35)'],
               info: ['color-mix(in srgb,var(--accent) 12%,transparent)', 'var(--accent)', 'color-mix(in srgb,var(--accent) 35%,transparent)'],
               ok:   ['rgba(58,158,122,.14)', 'var(--ok-text)', 'rgba(58,158,122,.3)'] }[st.tone];
-  return <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20, background: c[0], color: c[1], border: `1px solid ${c[2]}` }}>{st.label}</span>;
+  return <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20, background: c[0], color: c[1], border: `1px solid ${c[2]}` }}>{t(st.label)}</span>;
 }
 
 function IncidentForm({ facilityId, kids, report, onClose, onSaved }) {

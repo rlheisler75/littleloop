@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import Spinner from '../../components/ui/Spinner';
 import { Confirm } from '../../components/ui/Modal';
 import { errText } from './api';
+import { t as tr, useLang } from '../../lib/i18n';
 import {
   loadThreads, loadThreadMessages, loadMySeen, sendMessage, markThreadSeen, notifyMessage, shortTime,
   loadAnnouncements, loadAnnouncementStats, postAnnouncement, deleteAnnouncement,
@@ -118,11 +119,15 @@ export function Thread({ facilityId, family, userId, side, title, onBack }) {
     setSending(true); setErr(null);
     const { data: id, error } = await sendMessage(facilityId, family.id, text);
     setSending(false);
-    if (error) { setErr(errText(error)); return; }
+    if (error) { setErr(side === 'family' ? tr(errText(error)) : errText(error)); return; }
     setText('');
     notifyMessage({ kind: 'message', messageId: id });
     load();
   }
+
+  // The family's side can be in Spanish (lib/i18n.js); staff screens stay English.
+  useLang();
+  const tx = (s, v) => (side === 'family' ? tr(s, v) : s.replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)));
 
   // Read receipt: the other side's latest "seen" time
   const otherSeen = (data?.seen || []).filter(s => s.side !== side).map(s => s.last_seen_at).sort().pop();
@@ -131,13 +136,13 @@ export function Thread({ facilityId, family, userId, side, title, onBack }) {
   return (
     <div className="card" style={{ padding: 0, display: 'flex', flexDirection: 'column', maxHeight: '75vh' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: '1px solid var(--border)' }}>
-        {onBack && <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={onBack} aria-label="Back">‹</button>}
+        {onBack && <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={onBack} aria-label={tx('Back')}>‹</button>}
         <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600, flex: 1 }}>{title || family.name}</div>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '10px 12px', minHeight: 200 }}>
         {!data ? <div style={{ textAlign: 'center', padding: 20 }}><Spinner size={18}/></div>
           : data.msgs.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text-faint)', textAlign: 'center', padding: 20 }}>
-              {side === 'staff' ? `No messages yet. Anything you send here goes to ${family.name}'s parents.` : 'No messages yet. Send the daycare a note any time.'}
+              {side === 'staff' ? `No messages yet. Anything you send here goes to ${family.name}'s parents.` : tx('No messages yet. Send the daycare a note any time.')}
             </div>
           : data.msgs.map(m => {
             const mine = m.from_side === side;
@@ -145,14 +150,14 @@ export function Thread({ facilityId, family, userId, side, title, onBack }) {
               <div key={m.id} style={{ display: 'flex', justifyContent: mine ? 'flex-end' : 'flex-start', marginBottom: 8 }}>
                 <div style={{ maxWidth: '78%' }}>
                   <div style={{ fontSize: 10, color: 'var(--text-faint)', margin: '0 4px 2px', textAlign: mine ? 'right' : 'left' }}>
-                    {m.sender_id === userId ? 'You' : m.sender_name} · {shortTime(m.created_at)}
+                    {m.sender_id === userId ? tx('You') : m.sender_name} · {shortTime(m.created_at)}
                   </div>
                   <div style={{ padding: '8px 12px', borderRadius: 14, fontSize: 14, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
                     background: mine ? 'var(--accent)' : 'var(--input-bg)', color: mine ? '#fff' : 'var(--text)',
                     border: mine ? 'none' : '1px solid var(--border)' }}>{m.body}</div>
                   {lastMine?.id === m.id && otherSeen && otherSeen >= m.created_at && (
                     <div style={{ fontSize: 10, color: 'var(--text-faint)', textAlign: 'right', margin: '2px 4px 0' }}>
-                      Seen {side === 'staff' ? 'by the family' : 'by the daycare'} {shortTime(otherSeen)}
+                      {side === 'staff' ? 'Seen by the family' : tx('Seen by the daycare')} {shortTime(otherSeen)}
                     </div>
                   )}
                 </div>
@@ -163,10 +168,10 @@ export function Thread({ facilityId, family, userId, side, title, onBack }) {
       </div>
       {err && <div className="al al-e" style={{ margin: '0 12px 8px' }}>{err}</div>}
       <div style={{ display: 'flex', gap: 8, padding: 10, borderTop: '1px solid var(--border)' }}>
-        <textarea className="fi" rows={2} maxLength={4000} placeholder="Write a message" value={text}
+        <textarea className="fi" rows={2} maxLength={4000} placeholder={tx('Write a message')} value={text}
           onChange={e => setText(e.target.value)} style={{ flex: 1, resize: 'vertical', marginBottom: 0 }}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}/>
-        <button className="bp" style={{ alignSelf: 'flex-end' }} onClick={send} disabled={sending || !text.trim()}>{sending ? <Spinner/> : 'Send'}</button>
+        <button className="bp" style={{ alignSelf: 'flex-end' }} onClick={send} disabled={sending || !text.trim()}>{sending ? <Spinner/> : tx('Send')}</button>
       </div>
     </div>
   );

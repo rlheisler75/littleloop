@@ -39,11 +39,12 @@ export function shiftPeriod(start, cycle, dir) {
 }
 
 // How an entry reads in a ledger: charges add, payments and credits subtract
-export function entryLabel(e) {
-  if (e.kind === 'payment' && /^(pi|cs)_/.test(e.reference || '')) return e.description || 'Paid online';   // online payments carry Stripe's id
-  if (e.kind === 'payment') return `Payment${e.method ? ` · ${methodLabel(e.method)}` : ''}${e.reference ? ` #${e.reference}` : ''}`;
-  if (e.kind === 'credit') return e.description || 'Credit';
-  return e.description || chargeLabel(e.category);
+// t: the translator on the parent screens (lib/i18n.js); a description the daycare typed shows as typed.
+export function entryLabel(e, t = s => s) {
+  if (e.kind === 'payment' && /^(pi|cs)_/.test(e.reference || '')) return e.description || t('Paid online');   // online payments carry Stripe's id
+  if (e.kind === 'payment') return `${t('Payment')}${e.method ? ` · ${t(methodLabel(e.method))}` : ''}${e.reference ? ` #${e.reference}` : ''}`;
+  if (e.kind === 'credit') return e.description || t('Credit');
+  return e.description || t(chargeLabel(e.category));
 }
 export const signed = e => (e.kind === 'charge' ? 1 : -1) * Number(e.amount);
 

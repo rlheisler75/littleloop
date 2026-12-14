@@ -12,6 +12,7 @@ import { incidentKind, toldHowLabel, when, printIncident } from './incidents';
 import { loadResources } from './resources';
 import { localDate, addDays, fmtStamp } from './enrollment';
 import { errText } from './api';
+import { useT, t as tr, locale } from '../../lib/i18n';
 import { LessonPlanWeek } from './LessonPlans';
 import { ReportCardView } from './ReportCards';
 import { weekStart, weekText, childName, printReportCard } from './learning';
@@ -26,6 +27,7 @@ import { loadStandards, photoUrls, printPortfolio, printWeeklyOverview } from '.
 // week's lesson plan, report cards, and the daycare's resources. Daily reports and incidents are for parents (admin/member);
 // resources are for everyone in the family.
 export default function ParentDaycareExtras({ facility, kids, memberRole }) {
+  const t = useT();
   const isParent = memberRole === 'admin' || memberRole === 'member';
   const canPickup = isParent || memberRole === 'pickup';
   const checkInfo = useParentCheckinInfo(facility.id, canPickup && kids.length > 0);
@@ -82,56 +84,59 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
   useEffect(() => { load(); }, [load]);
 
   if (!counts) return null;
+  const n = (one, many, count, v = {}) => t(count === 1 ? one : many, { n: count, ...v });   // singular/plural
+  const fac = facility.name;
   const rows = [
     canPickup && kids.length > 0 && checkInfo && (checkInfo.enabled || (checkInfo.kiosk_on && isParent)) && {
-      id: 'checkin', icon: '🚪', title: checkInfo.enabled ? 'Check in / out' : 'Kiosk PIN', action: 'Open',
-      sub: checkInfo.enabled ? "From your phone when you're at the door" : 'Set the PIN you type on the tablet by the door',
+      id: 'checkin', icon: '🚪', title: checkInfo.enabled ? t('Check in / out') : t('Kiosk PIN'), action: t('Open'),
+      sub: checkInfo.enabled ? t("From your phone when you're at the door") : t('Set the PIN you type on the tablet by the door'),
     },
     isParent && msg && {
-      id: 'messages', icon: '💬', title: 'Messages', alert: msg.unreadMsgs > 0, action: msg.unreadMsgs ? 'Read' : 'Open',
-      sub: msg.unreadMsgs ? `New message from ${facility.name}` : msg.hasThread ? 'Your conversation with the daycare' : `Send ${facility.name} a note`,
+      id: 'messages', icon: '💬', title: t('Messages'), alert: msg.unreadMsgs > 0, action: msg.unreadMsgs ? t('Read') : t('Open'),
+      sub: msg.unreadMsgs ? t('New message from {daycare}', { daycare: fac }) : msg.hasThread ? t('Your conversation with the daycare') : t('Send {daycare} a note', { daycare: fac }),
     },
     isParent && msg && msg.announcements > 0 && {
-      id: 'announce', icon: '📣', title: 'Announcements', alert: msg.unreadAnn > 0, action: msg.unreadAnn ? 'Read' : 'Open',
-      sub: msg.important.length ? `⚠️ ${msg.important[0].title}` : msg.unreadAnn ? `${msg.unreadAnn} new` : `${msg.announcements} from ${facility.name}`,
+      id: 'announce', icon: '📣', title: t('Announcements'), alert: msg.unreadAnn > 0, action: msg.unreadAnn ? t('Read') : t('Open'),
+      sub: msg.important.length ? `⚠️ ${msg.important[0].title}` : msg.unreadAnn ? t('{n} new', { n: msg.unreadAnn }) : t('{n} from {daycare}', { n: msg.announcements, daycare: fac }),
     },
     isParent && kids.length > 0 && {
-      id: 'daily', icon: '📒', title: 'Daily report',
-      sub: counts.sent ? `Today's report is in${kids.length > 1 ? ` for ${counts.sent} of ${kids.length}` : ''}` : counts.logs ? `${counts.logs} update${counts.logs === 1 ? '' : 's'} so far today` : 'Meals, naps and more, as the day goes',
+      id: 'daily', icon: '📒', title: t('Daily report'),
+      sub: counts.sent ? (kids.length > 1 ? t("Today's report is in for {sent} of {total}", { sent: counts.sent, total: kids.length }) : t("Today's report is in"))
+         : counts.logs ? n('{n} update so far today', '{n} updates so far today', counts.logs) : t('Meals, naps and more, as the day goes'),
     },
     isParent && counts.incidents > 0 && {
-      id: 'incidents', icon: '🩹', title: 'Incident reports', alert: counts.toSign > 0,
-      sub: counts.toSign ? `${counts.toSign} waiting for your signature` : 'All signed',
+      id: 'incidents', icon: '🩹', title: t('Incident reports'), alert: counts.toSign > 0, action: counts.toSign > 0 ? t('Sign') : t('Open'),
+      sub: counts.toSign ? t('{n} waiting for your signature', { n: counts.toSign }) : t('All signed'),
     },
     counts.plans.length > 0 && {
-      id: 'plans', icon: '🗓️', title: "This week's lesson plan",
-      sub: counts.plans.map(p => p.theme).filter(Boolean).join(' · ') || `What ${counts.rooms.filter(r => counts.plans.some(p => p.classroom_id === r.id)).map(r => r.name).join(' and ')} is doing this week`,
+      id: 'plans', icon: '🗓️', title: t("This week's lesson plan"),
+      sub: counts.plans.map(p => p.theme).filter(Boolean).join(' · ') || t('What {rooms} is doing this week', { rooms: counts.rooms.filter(r => counts.plans.some(p => p.classroom_id === r.id)).map(r => r.name).join(` ${t('and')} `) }),
     },
     counts.menu && {
-      id: 'menu', icon: '🍽️', title: "This week's menu",
+      id: 'menu', icon: '🍽️', title: t("This week's menu"),
       sub: menuSub(counts.menu.today, kids),
     },
     isParent && counts.weeks > 0 && {
-      id: 'weekly', icon: '🗞️', title: 'Weekly overview', alert: counts.newWeeks > 0, action: counts.newWeeks ? 'Read' : 'Open',
-      sub: counts.newWeeks ? `${counts.newWeeks} new from ${facility.name}` : 'What your child did each week',
+      id: 'weekly', icon: '🗞️', title: t('Weekly overview'), alert: counts.newWeeks > 0, action: counts.newWeeks ? t('Read') : t('Open'),
+      sub: counts.newWeeks ? t('{n} new from {daycare}', { n: counts.newWeeks, daycare: fac }) : t('What your child did each week'),
     },
     isParent && counts.entries > 0 && {
-      id: 'portfolio', icon: '📸', title: 'Portfolio', action: 'Open',
-      sub: `${counts.entries} photo${counts.entries === 1 ? '' : 's'} and stories from the classroom`,
+      id: 'portfolio', icon: '📸', title: t('Portfolio'), action: t('Open'),
+      sub: n('{n} photo and stories from the classroom', '{n} photos and stories from the classroom', counts.entries),
     },
     isParent && counts.cards > 0 && {
-      id: 'reports', icon: '🎓', title: 'Report cards', alert: counts.unread > 0, action: counts.unread > 0 ? 'Read' : 'Open',
-      sub: counts.unread ? `${counts.unread} new report card${counts.unread === 1 ? '' : 's'} to read` : `${counts.cards} report card${counts.cards === 1 ? '' : 's'}`,
+      id: 'reports', icon: '🎓', title: t('Report cards'), alert: counts.unread > 0, action: counts.unread > 0 ? t('Read') : t('Open'),
+      sub: counts.unread ? n('{n} new report card to read', '{n} new report cards to read', counts.unread) : n('{n} report card', '{n} report cards', counts.cards),
     },
     isParent && counts.billing && {
-      id: 'billing', icon: '🧾', title: 'Billing', action: 'Open',
+      id: 'billing', icon: '🧾', title: t('Billing'), action: t('Open'),
       alert: counts.billing.balance > 0.004 && counts.billing.due && counts.billing.due < localDate(),
-      sub: counts.billing.balance > 0.004 ? `${money(counts.billing.balance)} due${counts.billing.due ? ` by ${longDate(counts.billing.due)}` : ''}`
-         : counts.billing.balance < -0.004 ? `${money(-counts.billing.balance)} credit` : 'Paid up. Thank you!',
+      sub: counts.billing.balance > 0.004 ? (counts.billing.due ? t('{amount} due by {date}', { amount: money(counts.billing.balance), date: longDate(counts.billing.due) }) : t('{amount} due', { amount: money(counts.billing.balance) }))
+         : counts.billing.balance < -0.004 ? t('{amount} credit', { amount: money(-counts.billing.balance) }) : t('Paid up. Thank you!'),
     },
     counts.resources > 0 && {
-      id: 'resources', icon: '📚', title: 'Resources',
-      sub: `${counts.resources} from ${facility.name}: financial help, child development and more`,
+      id: 'resources', icon: '📚', title: t('Resources'),
+      sub: t('{n} from {daycare}: financial help, child development and more', { n: counts.resources, daycare: fac }),
     },
   ].filter(Boolean);
 
@@ -146,7 +151,7 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
             <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{r.title}</span>
             <span style={{ display: 'block', fontSize: 11, color: r.alert ? 'var(--warn-text)' : 'var(--text-faint)' }}>{r.sub}</span>
           </span>
-          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>{r.action || (r.alert ? 'Sign' : 'Open')} →</span>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>{r.action || t('Open')} →</span>
         </button>
       ))}
       {open === 'checkin'   && <ParentCheckin facility={facility} kids={kids} info={checkInfo} isAdmin={memberRole === 'admin'} onClose={() => setOpen(null)}/>}
@@ -166,6 +171,7 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
 }
 
 function ParentDaily({ facility, kids, userId, onClose }) {
+  const t = useT();
   const [day,     setDay]     = useState(localDate());
   const [data,    setData]    = useState(null);
   const dayRef = useRef(day);
@@ -200,13 +206,13 @@ function ParentDaily({ facility, kids, userId, onClose }) {
   return (
     <Modal open onClose={onClose}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600 }}>📒 Daily report</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600 }}>📒 {t('Daily report')}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setDay(d => addDays(d, -1))} disabled={day <= addDays(localDate(), -14)} aria-label="Previous day">‹</button>
+          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setDay(d => addDays(d, -1))} disabled={day <= addDays(localDate(), -14)} aria-label={t('Previous day')}>‹</button>
           <span style={{ fontSize: 12, fontWeight: 700, minWidth: 92, textAlign: 'center' }}>
-            {isToday ? 'Today' : new Date(day + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
+            {isToday ? t('Today') : new Date(day + 'T12:00:00').toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' })}
           </span>
-          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setDay(d => addDays(d, 1))} disabled={isToday} aria-label="Next day">›</button>
+          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setDay(d => addDays(d, 1))} disabled={isToday} aria-label={t('Next day')}>›</button>
         </div>
       </div>
       {!data ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div> : (
@@ -219,7 +225,7 @@ function ParentDaily({ facility, kids, userId, onClose }) {
                   <span style={{ fontSize: 20 }}>{k.avatar || '🌟'}</span>
                   <span style={{ fontSize: 14, fontWeight: 700, flex: 1 }}>{k.preferred_name || k.name}</span>
                   <span style={{ fontSize: 11, color: rep?.sent_at ? 'var(--ok-text)' : 'var(--text-faint)', fontWeight: 700 }}>
-                    {rep?.sent_at ? `Sent ${clock(rep.sent_at)}` : isToday ? 'Updating live' : ''}
+                    {rep?.sent_at ? t('Sent {time}', { time: clock(rep.sent_at) }) : isToday ? t('Updating live') : ''}
                   </span>
                 </div>
                 <DailyReportView logs={data.logs[k.id] || []} checkins={data.checks[k.id] || []} report={rep}/>
@@ -229,12 +235,13 @@ function ParentDaily({ facility, kids, userId, onClose }) {
           })}
         </div>
       )}
-      <button className="bg full" style={{ marginTop: 6 }} onClick={onClose}>Close</button>
+      <button className="bg full" style={{ marginTop: 6 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
 
 function ParentIncidents({ facility, kids, onClose }) {
+  const t = useT();
   const [rows,   setRows]   = useState(null);
   const [openId, setOpenId] = useState(null);
   const load = useCallback(async () => {
@@ -250,7 +257,7 @@ function ParentIncidents({ facility, kids, onClose }) {
 
   return (
     <Modal open onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 10 }}>🩹 Incident reports</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 10 }}>🩹 {t('Incident reports')}</div>
       {!rows ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '60vh', overflowY: 'auto' }}>
           {rows.map(r => {
@@ -261,22 +268,23 @@ function ParentIncidents({ facility, kids, onClose }) {
                 style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', textAlign: 'left', color: 'var(--text)', width: '100%' }}>
                 <span style={{ fontSize: 20 }}>{k.icon}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{c?.preferred_name || c?.name} · {k.label}</span>
+                  <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{c?.preferred_name || c?.name} · {t(k.label)}</span>
                   <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>{when(r.occurred_at)}</span>
                 </span>
-                <StatusPill status={r.status}/>
+                <StatusPill status={r.status} t={t}/>
               </button>
             );
           })}
-          {rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>No incident reports.</div>}
+          {rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('No incident reports.')}</div>}
         </div>
       )}
-      <button className="bg full" style={{ marginTop: 12 }} onClick={onClose}>Close</button>
+      <button className="bg full" style={{ marginTop: 12 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
 
 function SignIncident({ report: r, child, facility, onBack }) {
+  const t = useT();
   const [name,    setName]    = useState('');
   const [comment, setComment] = useState('');
   const [agree,   setAgree]   = useState(false);
@@ -287,11 +295,11 @@ function SignIncident({ report: r, child, facility, onBack }) {
 
   async function sign(e) {
     e.preventDefault();
-    if (!agree) { setError('Tick the box to confirm you read the report.'); return; }
+    if (!agree) { setError(t('Tick the box to confirm you read the report.')); return; }
     setBusy(true); setError(null);
     const { error: err } = await supabase.rpc('sign_incident_report', { p_id: r.id, p_name: name, p_comment: comment });
     setBusy(false);
-    if (err) { setError(errText(err)); return; }
+    if (err) { setError(t(errText(err))); return; }
     setDone(true);
   }
 
@@ -306,58 +314,59 @@ function SignIncident({ report: r, child, facility, onBack }) {
     <Modal open onClose={() => !busy && onBack()}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
         <div>
-          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{k.icon} {child?.preferred_name || child?.name}: {k.label.toLowerCase()}</div>
+          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{k.icon} {child?.preferred_name || child?.name}: {t(k.label).toLowerCase()}</div>
           <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{facility.name} · {when(r.occurred_at)}</div>
         </div>
-        <StatusPill status={done ? 'signed' : r.status}/>
+        <StatusPill status={done ? 'signed' : r.status} t={t}/>
       </div>
       <div style={{ maxHeight: '40vh', overflowY: 'auto', marginBottom: 12 }}>
-        {line('Where', r.location)}
-        {line('What happened', r.description)}
-        {line('First aid or action taken', r.first_aid)}
-        {line('Witness', r.witness)}
-        {line('You were told', r.parent_told_at && `${when(r.parent_told_at)}${r.parent_told_how ? ` · ${toldHowLabel(r.parent_told_how)}` : ''}`)}
-        {line('Written by', r.reported_by_name)}
+        {line(t('Where'), r.location)}
+        {line(t('What happened'), r.description)}
+        {line(t('First aid or action taken'), r.first_aid)}
+        {line(t('Witness'), r.witness)}
+        {line(t('You were told'), r.parent_told_at && `${when(r.parent_told_at)}${r.parent_told_how ? ` · ${t(toldHowLabel(r.parent_told_how))}` : ''}`)}
+        {line(t('Written by'), r.reported_by_name)}
         {(r.corrections || []).map((c, i) => (
-          <div key={i} className="al al-w" style={{ marginTop: 8, fontSize: 12 }}><strong>Correction {when(c.at)}:</strong> {c.text}</div>
+          <div key={i} className="al al-w" style={{ marginTop: 8, fontSize: 12 }}><strong>{t('Correction {when}:', { when: when(c.at) })}</strong> {c.text}</div>
         ))}
-        {r.parent_signed_at && line('Signed', `${r.parent_signed_name} · ${when(r.parent_signed_at)}${r.parent_comment ? `\n${r.parent_comment}` : ''}`)}
+        {r.parent_signed_at && line(t('Signed'), `${r.parent_signed_name} · ${when(r.parent_signed_at)}${r.parent_comment ? `\n${r.parent_comment}` : ''}`)}
       </div>
 
-      {done && <div className="al al-s">Signed. Thank you. {facility.name} can see your signature now.</div>}
+      {done && <div className="al al-s">{t('Signed. Thank you. {daycare} can see your signature now.', { daycare: facility.name })}</div>}
       {r.status === 'sent' && !done && (
         <form onSubmit={sign}>
           {error && <div className="al al-e">{error}</div>}
-          <label className="fl">Comment for the daycare <span style={{ fontWeight: 400 }}>(optional)</span></label>
+          <label className="fl">{t('Comment for the daycare')} <span style={{ fontWeight: 400 }}>({t('optional')})</span></label>
           <textarea className="fi" rows={2} value={comment} onChange={e => setComment(e.target.value)} maxLength={1000}/>
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, marginBottom: 10, cursor: 'pointer' }}>
             <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ marginTop: 2 }}/>
-            I've read this report about my child.
+            {t("I've read this report about my child.")}
           </label>
-          <label className="fl">Type your full name to sign</label>
+          <label className="fl">{t('Type your full name to sign')}</label>
           <input className="fi" value={name} onChange={e => setName(e.target.value)} maxLength={120} autoComplete="name"/>
-          <button type="submit" className="bp full" disabled={busy || name.trim().length < 2}>{busy ? <Spinner/> : 'Sign the report'}</button>
+          <button type="submit" className="bp full" disabled={busy || name.trim().length < 2}>{busy ? <Spinner/> : t('Sign the report')}</button>
         </form>
       )}
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-        <button className="bg" onClick={() => printIncident(done ? { ...r, status: 'signed' } : r, child, facility.name)}>🖨 Print</button>
-        <button className="bg full" onClick={onBack} disabled={busy}>Back</button>
+        <button className="bg" onClick={() => printIncident(done ? { ...r, status: 'signed' } : r, child, facility.name)}>🖨 {t('Print')}</button>
+        <button className="bg full" onClick={onBack} disabled={busy}>{t('Back')}</button>
       </div>
     </Modal>
   );
 }
 
 function ParentResources({ facility, onClose }) {
+  const t = useT();
   const [items, setItems] = useState(null);
   useEffect(() => { loadResources(facility.id).then(setItems); }, [facility.id]);
   return (
     <Modal open onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 2 }}>📚 Resources</div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>Shared by {facility.name}</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 2 }}>📚 {t('Resources')}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>{t('Shared by {daycare}', { daycare: facility.name })}</div>
       <div style={{ maxHeight: '62vh', overflowY: 'auto' }}>
         {!items ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div> : <ResourceList items={items}/>}
       </div>
-      <button className="bg full" style={{ marginTop: 10 }} onClick={onClose}>Close</button>
+      <button className="bg full" style={{ marginTop: 10 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
@@ -365,13 +374,14 @@ function ParentResources({ facility, onClose }) {
 // The menu row's second line: a heads-up when today has something a child can't have, else today's lunch
 function menuSub(today, kids) {
   const flagged = kids.filter(k => today.some(m => conflictsFor(k, m.foods || []).length));
-  if (flagged.length) return `Today has something ${flagged.map(k => k.preferred_name || k.name).join(' and ')} can't have: see the substitute`;
+  if (flagged.length) return tr("Today has something {names} can't have: see the substitute", { names: flagged.map(k => k.preferred_name || k.name).join(` ${tr('and')} `) });
   const meal = today.find(m => m.meal === 'lunch') || today[0];
-  return meal?.foods?.length ? `Today: ${meal.foods.map(f => f.name).join(', ')}` : 'Meals and snacks for the week';
+  return meal?.foods?.length ? tr('Today: {foods}', { foods: meal.foods.map(f => f.name).join(', ') }) : tr('Meals and snacks for the week');
 }
 
 // The daycare's shared weekly menu, with what this family's children can't have and what they get instead
 function ParentMenu({ facility, kids, onClose }) {
+  const t = useT();
   const [week, setWeek] = useState(weekStart());
   const [data, setData] = useState(null);   // { shared, menus: {'day|meal': row}, subs: {'day|meal|child': text} }
   const kidIds = kids.map(k => k.id).join(',');
@@ -393,37 +403,37 @@ function ParentMenu({ facility, kids, onClose }) {
   return (
     <Modal open onClose={onClose}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600 }}>🍽️ Menu</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600 }}>🍽️ {t('Menu')}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setWeek(w => addDays(w, -7))} disabled={week <= addDays(thisWeek, -28)} aria-label="Previous week">‹</button>
-          <span style={{ fontSize: 12, fontWeight: 700, minWidth: 96, textAlign: 'center' }}>{week === thisWeek ? 'This week' : weekText(week)}</span>
-          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setWeek(w => addDays(w, 7))} disabled={week >= addDays(thisWeek, 7)} aria-label="Next week">›</button>
+          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setWeek(w => addDays(w, -7))} disabled={week <= addDays(thisWeek, -28)} aria-label={t('Previous week')}>‹</button>
+          <span style={{ fontSize: 12, fontWeight: 700, minWidth: 96, textAlign: 'center' }}>{week === thisWeek ? t('This week') : weekText(week)}</span>
+          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setWeek(w => addDays(w, 7))} disabled={week >= addDays(thisWeek, 7)} aria-label={t('Next week')}>›</button>
         </div>
       </div>
       <div style={{ maxHeight: '64vh', overflowY: 'auto' }}>
         {!data ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div>
-          : !data.shared ? <div style={{ fontSize: 13, color: 'var(--text-faint)', padding: '10px 0' }}>{facility.name} hasn't shared this week's menu yet.</div>
+          : !data.shared ? <div style={{ fontSize: 13, color: 'var(--text-faint)', padding: '10px 0' }}>{t("{daycare} hasn't shared this week's menu yet.", { daycare: facility.name })}</div>
           : weekDays(week, 7).map(day => {
             const meals = MEALS.filter(m => data.menus[`${day}|${m.id}`]?.foods?.length);
             if (!meals.length) return null;
             return (
               <div key={day} style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.6px', color: day === today ? 'var(--accent)' : 'var(--text-faint)', marginBottom: 4 }}>
-                  {dayLabel(day)}{day === today ? ' · today' : ''}
+                  {dayLabel(day)}{day === today ? ` · ${t('today')}` : ''}
                 </div>
                 {meals.map(m => {
                   const row = data.menus[`${day}|${m.id}`];
                   const flagged = kids.map(k => ({ k, hits: conflictsFor(k, row.foods) })).filter(x => x.hits.length);
                   return (
                     <div key={m.id} style={{ padding: '6px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                      <span style={{ fontWeight: 700 }}>{m.icon} {m.label}:</span> {row.foods.map(f => f.name).join(', ')}
+                      <span style={{ fontWeight: 700 }}>{m.icon} {t(m.label)}:</span> {row.foods.map(f => f.name).join(', ')}
                       {row.note && <span style={{ color: 'var(--text-faint)', fontStyle: 'italic' }}> · {row.note}</span>}
                       {flagged.map(({ k, hits }) => {
                         const sub = data.subs[`${day}|${m.id}|${k.id}`];
                         return (
                           <div key={k.id} style={{ fontSize: 12, color: 'var(--warn-text)', marginTop: 2 }}>
-                            ⚠️ {k.preferred_name || k.name} can't have {hits.map(h => h.food).join(', ')}.{' '}
-                            {sub ? <>Gets instead: <strong>{sub}</strong></> : 'The kitchen makes a substitute.'}
+                            ⚠️ {t("{name} can't have {foods}.", { name: k.preferred_name || k.name, foods: hits.map(h => h.food).join(', ') })}{' '}
+                            {sub ? <>{t('Gets instead:')} <strong>{sub}</strong></> : t('The kitchen makes a substitute.')}
                           </div>
                         );
                       })}
@@ -434,13 +444,14 @@ function ParentMenu({ facility, kids, onClose }) {
             );
           })}
       </div>
-      <button className="bg full" style={{ marginTop: 10 }} onClick={onClose}>Close</button>
+      <button className="bg full" style={{ marginTop: 10 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
 
 // The week's plan for each of the family's classrooms (shared plans only)
 function ParentLessonPlans({ facility, rooms, onClose }) {
+  const t = useT();
   const [week,  setWeek]  = useState(weekStart());
   const [plans, setPlans] = useState(null);
   const [stdMap, setStdMap] = useState({});
@@ -454,16 +465,16 @@ function ParentLessonPlans({ facility, rooms, onClose }) {
   return (
     <Modal open onClose={onClose}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600 }}>🗓️ Lesson plan</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600 }}>🗓️ {t('Lesson plan')}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setWeek(w => addDays(w, -7))} disabled={week <= addDays(thisWeek, -56)} aria-label="Previous week">‹</button>
-          <span style={{ fontSize: 12, fontWeight: 700, minWidth: 96, textAlign: 'center' }}>{week === thisWeek ? 'This week' : weekText(week)}</span>
-          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setWeek(w => addDays(w, 7))} disabled={week >= addDays(thisWeek, 7)} aria-label="Next week">›</button>
+          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setWeek(w => addDays(w, -7))} disabled={week <= addDays(thisWeek, -56)} aria-label={t('Previous week')}>‹</button>
+          <span style={{ fontSize: 12, fontWeight: 700, minWidth: 96, textAlign: 'center' }}>{week === thisWeek ? t('This week') : weekText(week)}</span>
+          <button className="bg" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setWeek(w => addDays(w, 7))} disabled={week >= addDays(thisWeek, 7)} aria-label={t('Next week')}>›</button>
         </div>
       </div>
       <div style={{ maxHeight: '64vh', overflowY: 'auto' }}>
         {!plans ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div>
-          : plans.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text-faint)', padding: '10px 0' }}>No plan shared for this week.</div>
+          : plans.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text-faint)', padding: '10px 0' }}>{t('No plan shared for this week.')}</div>
           : plans.map(p => (
             <div key={p.id} style={{ marginBottom: 14 }}>
               {rooms.length > 1 && <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.6px', color: 'var(--text-faint)', marginBottom: 4 }}>{rooms.find(r => r.id === p.classroom_id)?.name}</div>}
@@ -471,13 +482,14 @@ function ParentLessonPlans({ facility, rooms, onClose }) {
             </div>
           ))}
       </div>
-      <button className="bg full" style={{ marginTop: 10 }} onClick={onClose}>Close</button>
+      <button className="bg full" style={{ marginTop: 10 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
 
 // Weekly overviews the teachers sent, newest first
 function ParentWeekly({ facility, kids, rooms, onClose }) {
+  const t = useT();
   const [rows,   setRows]   = useState(null);
   const [openId, setOpenId] = useState(null);
   const kidIds = kids.map(k => k.id).join(',');
@@ -497,21 +509,21 @@ function ParentWeekly({ facility, kids, rooms, onClose }) {
     const c = kid(current.child_id), roomName = rooms.find(r => r.id === current.classroom_id)?.name || '';
     return (
       <Modal open onClose={() => { setOpenId(null); load(); }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{c?.avatar || '🗞️'} {childName(c)}'s week</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{c?.avatar || '🗞️'} {t("{name}'s week", { name: childName(c) })}</div>
         <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>
-          {[weekText(current.week_start), roomName, current.sent_by_name && `From ${current.sent_by_name}`].filter(Boolean).join(' · ')}
+          {[weekText(current.week_start), roomName, current.sent_by_name && t('From {name}', { name: current.sent_by_name })].filter(Boolean).join(' · ')}
         </div>
         <div style={{ maxHeight: '60vh', overflowY: 'auto' }}><WeeklyView ov={current}/></div>
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-          <button className="bg" onClick={() => printWeeklyOverview(current, c, facility.name, roomName)}>🖨 Print</button>
-          <button className="bg full" onClick={() => { setOpenId(null); load(); }}>Back</button>
+          <button className="bg" onClick={() => printWeeklyOverview(current, c, facility.name, roomName)}>🖨 {t('Print')}</button>
+          <button className="bg full" onClick={() => { setOpenId(null); load(); }}>{t('Back')}</button>
         </div>
       </Modal>
     );
   }
   return (
     <Modal open onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 10 }}>🗞️ Weekly overviews</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 10 }}>🗞️ {t('Weekly overviews')}</div>
       {!rows ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '60vh', overflowY: 'auto' }}>
           {rows.map(r => {
@@ -521,23 +533,24 @@ function ParentWeekly({ facility, kids, rooms, onClose }) {
                 style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', textAlign: 'left', color: 'var(--text)', width: '100%' }}>
                 <span style={{ fontSize: 20 }}>{c?.avatar || '🗞️'}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{childName(c)} · week of {weekText(r.week_start)}</span>
-                  <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>{r.snapshot?.theme ? `${r.snapshot.theme} · ` : ''}From {r.sent_by_name || facility.name}</span>
+                  <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{childName(c)} · {t('week of {week}', { week: weekText(r.week_start) })}</span>
+                  <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>{r.snapshot?.theme ? `${r.snapshot.theme} · ` : ''}{t('From {name}', { name: r.sent_by_name || facility.name })}</span>
                 </span>
-                {!r.parent_seen_at && <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20, background: 'rgba(224,160,60,.15)', color: 'var(--warn-text)' }}>New</span>}
+                {!r.parent_seen_at && <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20, background: 'rgba(224,160,60,.15)', color: 'var(--warn-text)' }}>{t('New')}</span>}
               </button>
             );
           })}
-          {rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>No weekly overviews yet.</div>}
+          {rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('No weekly overviews yet.')}</div>}
         </div>
       )}
-      <button className="bg full" style={{ marginTop: 12 }} onClick={onClose}>Close</button>
+      <button className="bg full" style={{ marginTop: 12 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
 
 // Shared portfolio entries for the family's children
 function ParentPortfolio({ facility, kids, onClose }) {
+  const t = useT();
   const [childId, setChildId] = useState(kids[0]?.id || null);
   const [rows, setRows] = useState(null);
   const [urls, setUrls] = useState({});
@@ -556,7 +569,7 @@ function ParentPortfolio({ facility, kids, onClose }) {
   const child = kids.find(k => k.id === childId);
   return (
     <Modal open onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 8 }}>📸 Portfolio</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 8 }}>📸 {t('Portfolio')}</div>
       {kids.length > 1 && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
           {kids.map(k => (
@@ -568,20 +581,21 @@ function ParentPortfolio({ facility, kids, onClose }) {
       )}
       <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
         {!rows ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div>
-          : !rows.length ? <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>Nothing shared for {childName(child)} yet.</div>
+          : !rows.length ? <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('Nothing shared for {name} yet.', { name: childName(child) })}</div>
           : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
               {rows.map(e => <div key={e.id} className="card" style={{ padding: 0, overflow: 'hidden' }}><EntryCard entry={e} urls={urls} stdMap={stdMap}/></div>)}
             </div>}
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-        {rows?.length > 0 && <button className="bg" onClick={() => printPortfolio({ child, entries: rows, urls, standards: Object.values(stdMap), skills: [], facilityName: facility.name })}>🖨 Print</button>}
-        <button className="bg full" onClick={onClose}>Close</button>
+        {rows?.length > 0 && <button className="bg" onClick={() => printPortfolio({ child, entries: rows, urls, standards: Object.values(stdMap), skills: [], facilityName: facility.name })}>🖨 {t('Print')}</button>}
+        <button className="bg full" onClick={onClose}>{t('Close')}</button>
       </div>
     </Modal>
   );
 }
 
 function ParentReportCards({ facility, kids, rooms, onClose }) {
+  const t = useT();
   const [rows,   setRows]   = useState(null);
   const [openId, setOpenId] = useState(null);
   const kidIds = kids.map(k => k.id).join(',');
@@ -599,7 +613,7 @@ function ParentReportCards({ facility, kids, rooms, onClose }) {
 
   return (
     <Modal open onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 10 }}>🎓 Report cards</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 10 }}>🎓 {t('Report cards')}</div>
       {!rows ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '60vh', overflowY: 'auto' }}>
           {rows.map(r => {
@@ -610,21 +624,22 @@ function ParentReportCards({ facility, kids, rooms, onClose }) {
                 <span style={{ fontSize: 20 }}>{c?.avatar || '🎓'}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{childName(c)} · {r.period}</span>
-                  <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>From {r.sent_by_name || facility.name}{r.sent_at ? ` · ${fmtStamp(r.sent_at)}` : ''}</span>
+                  <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>{t('From {name}', { name: r.sent_by_name || facility.name })}{r.sent_at ? ` · ${fmtStamp(r.sent_at)}` : ''}</span>
                 </span>
-                {!r.parent_seen_at && <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20, background: 'rgba(224,160,60,.15)', color: 'var(--warn-text)' }}>New</span>}
+                {!r.parent_seen_at && <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20, background: 'rgba(224,160,60,.15)', color: 'var(--warn-text)' }}>{t('New')}</span>}
               </button>
             );
           })}
-          {rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>No report cards yet.</div>}
+          {rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('No report cards yet.')}</div>}
         </div>
       )}
-      <button className="bg full" style={{ marginTop: 12 }} onClick={onClose}>Close</button>
+      <button className="bg full" style={{ marginTop: 12 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
 
 function ReadReportCard({ card, child, facility, roomName, onBack }) {
+  const t = useT();
   const [comment, setComment] = useState('');
   const [busy,    setBusy]    = useState(false);
   const [error,   setError]   = useState(null);
@@ -634,7 +649,7 @@ function ReadReportCard({ card, child, facility, roomName, onBack }) {
     setBusy(true); setError(null);
     const { error: err } = await supabase.rpc('acknowledge_report_card', { p_id: card.id, p_comment: comment });
     setBusy(false);
-    if (err) { setError(errText(err)); return; }
+    if (err) { setError(t(errText(err))); return; }
     setSeen({ at: new Date().toISOString(), comment: comment.trim() });
   }
 
@@ -643,25 +658,25 @@ function ReadReportCard({ card, child, facility, roomName, onBack }) {
     <Modal open onClose={() => !busy && onBack()}>
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{child?.avatar || '🎓'} {childName(child)}: {card.period}</div>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>
-        {[facility.name, roomName, card.created_by_name && `Teacher: ${card.created_by_name}`].filter(Boolean).join(' · ')}
+        {[facility.name, roomName, card.created_by_name && t('Teacher: {name}', { name: card.created_by_name })].filter(Boolean).join(' · ')}
       </div>
       <div style={{ maxHeight: '48vh', overflowY: 'auto', marginBottom: 12 }}><ReportCardView card={card}/></div>
       {done ? (
         <div className="al al-s" style={{ fontSize: 12 }}>
-          {seen ? `Thanks! ${facility.name} can see you've read it.` : `You marked this as read ${fmtStamp(card.parent_seen_at)}.`}
-          {(seen?.comment || card.parent_comment) && <><br/><strong>Your note:</strong> {seen?.comment || card.parent_comment}</>}
+          {seen ? t("Thanks! {daycare} can see you've read it.", { daycare: facility.name }) : t('You marked this as read {when}.', { when: fmtStamp(card.parent_seen_at) })}
+          {(seen?.comment || card.parent_comment) && <><br/><strong>{t('Your note:')}</strong> {seen?.comment || card.parent_comment}</>}
         </div>
       ) : (
         <>
           {error && <div className="al al-e">{error}</div>}
-          <label className="fl">Note for the teacher <span style={{ fontWeight: 400 }}>(optional)</span></label>
+          <label className="fl">{t('Note for the teacher')} <span style={{ fontWeight: 400 }}>({t('optional')})</span></label>
           <textarea className="fi" rows={2} value={comment} onChange={e => setComment(e.target.value)} maxLength={1000}/>
-          <button className="bp full" onClick={acknowledge} disabled={busy}>{busy ? <Spinner/> : "I've read it"}</button>
+          <button className="bp full" onClick={acknowledge} disabled={busy}>{busy ? <Spinner/> : t("I've read it")}</button>
         </>
       )}
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-        <button className="bg" onClick={() => printReportCard(seen ? { ...card, parent_seen_at: seen.at, parent_seen_name: 'you', parent_comment: seen.comment } : card, child, facility.name, roomName)}>🖨 Print</button>
-        <button className="bg full" onClick={onBack} disabled={busy}>Back</button>
+        <button className="bg" onClick={() => printReportCard(seen ? { ...card, parent_seen_at: seen.at, parent_seen_name: 'you', parent_comment: seen.comment } : card, child, facility.name, roomName)}>🖨 {t('Print')}</button>
+        <button className="bg full" onClick={onBack} disabled={busy}>{t('Back')}</button>
       </div>
     </Modal>
   );
@@ -670,6 +685,7 @@ function ReadReportCard({ card, child, facility, roomName, onBack }) {
 // The family's account with the daycare: balance, statements, payments, and the year-end
 // statement for taxes. Parents (admin/member) only; read-only.
 function ParentBilling({ facility, familyId, canPay, payReturn, onClose }) {
+  const t = useT();
   const [data, setData] = useState(null);
   const [year, setYear] = useState(new Date().getMonth() < 3 ? new Date().getFullYear() - 1 : new Date().getFullYear());
   const [error, setError] = useState(null);
@@ -690,19 +706,19 @@ function ParentBilling({ facility, familyId, canPay, payReturn, onClose }) {
   // Back from Stripe: check the payment and say what happened
   useEffect(() => {
     if (!payReturn) return;
-    if (payReturn.canceled) { setNotice({ ok: 'Payment canceled. Nothing was charged.' }); return; }
+    if (payReturn.canceled) { setNotice({ ok: tr('Payment canceled. Nothing was charged.') }); return; }
     if (!payReturn.paid) return;
     let stop = false, tries = 0;
     const check = async () => {
       try {
         const { payment } = await payCall('confirm', { paymentId: payReturn.paid });
         if (stop) return;
-        if (payment.status === 'paid') { setNotice({ ok: `Thank you! Your payment of ${money(payment.amount)} went through.` }); setReload(r => r + 1); }
-        else if (payment.status === 'processing') { setNotice({ ok: `Thanks! Your bank payment of ${money(payment.amount)} is on its way. It takes about 4 business days to clear and shows on your account when it does.` }); setReload(r => r + 1); }
-        else if (payment.status === 'failed') setNotice({ err: 'That payment didn’t go through. Nothing was charged.' });
+        if (payment.status === 'paid') { setNotice({ ok: tr('Thank you! Your payment of {amount} went through.', { amount: money(payment.amount) }) }); setReload(r => r + 1); }
+        else if (payment.status === 'processing') { setNotice({ ok: tr('Thanks! Your bank payment of {amount} is on its way. It takes about 4 business days to clear and shows on your account when it does.', { amount: money(payment.amount) }) }); setReload(r => r + 1); }
+        else if (payment.status === 'failed') setNotice({ err: tr('That payment didn’t go through. Nothing was charged.') });
         else if (++tries < 4) setTimeout(check, 2500);
-        else setNotice({ ok: 'Thanks! We’re waiting to hear back from Stripe. Your account updates in a few minutes.' });
-      } catch (e) { if (!stop) setNotice({ err: e.message }); }
+        else setNotice({ ok: tr('Thanks! We’re waiting to hear back from Stripe. Your account updates in a few minutes.') });
+      } catch (e) { if (!stop) setNotice({ err: tr(e.message) }); }
     };
     check();
     return () => { stop = true; };
@@ -714,9 +730,9 @@ function ParentBilling({ facility, familyId, canPay, payReturn, onClose }) {
   }
   async function printYear() {
     setError(null);
-    const { data: t, error: err } = await supabase.rpc('daycare_tax_statement', { p_facility: facility.id, p_family: familyId, p_year: year });
-    if (err) { setError(errText(err)); return; }
-    printTaxStatement(t);
+    const { data: ts, error: err } = await supabase.rpc('daycare_tax_statement', { p_facility: facility.id, p_family: familyId, p_year: year });
+    if (err) { setError(t(errText(err))); return; }
+    printTaxStatement(ts);
   }
 
   const live = (data?.entries || []).filter(e => !e.voided_at);
@@ -726,22 +742,22 @@ function ParentBilling({ facility, familyId, canPay, payReturn, onClose }) {
   const thisYear = new Date().getFullYear();
   return (
     <Modal open onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 2 }}>🧾 Billing</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 2 }}>🧾 {t('Billing')}</div>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>{facility.name}</div>
       {notice && <div className={`al ${notice.err ? 'al-e' : 'al-s'}`}>{notice.err || notice.ok}</div>}
       {!data ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div> : (
         <div style={{ maxHeight: '64vh', overflowY: 'auto' }}>
           <div className="card" style={{ padding: '12px 14px', marginBottom: 10 }}>
-            <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.6px', color: 'var(--text-faint)' }}>Balance</div>
-            <div style={{ fontSize: 26, fontWeight: 800 }}>{balance < -0.004 ? `${money(-balance)} credit` : money(balance)}</div>
-            {data.statements[0] && balance > 0.004 && <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>Due by {longDate(data.statements[0].due_date)}</div>}
-            {clearing.map(p => <div key={p.id} style={{ fontSize: 12, marginTop: 6, color: 'var(--text-dim)' }}>⏳ Bank payment of {money(p.amount)} clearing (started {longDate(localDate(new Date(p.created_at)))})</div>)}
-            {canPay && data.pay?.enabled && payable > 0.004 && <PayOnline facility={facility} familyId={familyId} payable={payable} pay={data.pay} onError={m => setNotice({ err: m })}/>}
-            {data.info?.payment_instructions && <div style={{ fontSize: 12, marginTop: 8, padding: '8px 10px', borderRadius: 10, background: 'var(--input-bg)' }}><strong>How to pay:</strong> {data.info.payment_instructions}</div>}
+            <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.6px', color: 'var(--text-faint)' }}>{t('Balance')}</div>
+            <div style={{ fontSize: 26, fontWeight: 800 }}>{balance < -0.004 ? t('{amount} credit', { amount: money(-balance) }) : money(balance)}</div>
+            {data.statements[0] && balance > 0.004 && <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>{t('Due by {date}', { date: longDate(data.statements[0].due_date) })}</div>}
+            {clearing.map(p => <div key={p.id} style={{ fontSize: 12, marginTop: 6, color: 'var(--text-dim)' }}>⏳ {t('Bank payment of {amount} clearing (started {date})', { amount: money(p.amount), date: longDate(localDate(new Date(p.created_at))) })}</div>)}
+            {canPay && data.pay?.enabled && payable > 0.004 && <PayOnline facility={facility} familyId={familyId} payable={payable} pay={data.pay} onError={m => setNotice({ err: t(m) })}/>}
+            {data.info?.payment_instructions && <div style={{ fontSize: 12, marginTop: 8, padding: '8px 10px', borderRadius: 10, background: 'var(--input-bg)' }}><strong>{t('How to pay:')}</strong> {data.info.payment_instructions}</div>}
           </div>
           {data.statements.length > 0 && (
             <>
-              <div style={{ fontSize: 12, fontWeight: 800, margin: '6px 0 4px' }}>Statements</div>
+              <div style={{ fontSize: 12, fontWeight: 800, margin: '6px 0 4px' }}>{t('Statements')}</div>
               {data.statements.map(s => (
                 <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, padding: '6px 0', borderTop: '1px solid var(--border)' }}>
                   <span style={{ flex: 1 }}>#{s.number} · {s.period_start ? periodText(s.period_start, s.period_end) : longDate(s.statement_date)}</span>
@@ -753,34 +769,35 @@ function ParentBilling({ facility, familyId, canPay, payReturn, onClose }) {
           )}
           {live.length > 0 && (
             <>
-              <div style={{ fontSize: 12, fontWeight: 800, margin: '12px 0 4px' }}>Recent activity</div>
+              <div style={{ fontSize: 12, fontWeight: 800, margin: '12px 0 4px' }}>{t('Recent activity')}</div>
               {live.slice(0, 20).map(e => (
                 <div key={e.id} style={{ display: 'flex', gap: 8, fontSize: 12, padding: '5px 0', borderTop: '1px solid var(--border)' }}>
                   <span style={{ minWidth: 80, color: 'var(--text-faint)' }}>{longDate(e.entry_date)}</span>
-                  <span style={{ flex: 1 }}>{entryLabel(e)}</span>
+                  <span style={{ flex: 1 }}>{entryLabel(e, t)}</span>
                   <span style={{ fontWeight: 700, color: e.kind === 'charge' ? 'var(--text)' : 'var(--ok-text)' }}>{e.kind === 'charge' ? '' : '−'}{money(e.amount)}</span>
                 </div>
               ))}
             </>
           )}
-          <div style={{ fontSize: 12, fontWeight: 800, margin: '14px 0 4px' }}>For your taxes</div>
+          <div style={{ fontSize: 12, fontWeight: 800, margin: '14px 0 4px' }}>{t('For your taxes')}</div>
           {error && <div className="al al-e">{error}</div>}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <select className="fi" value={year} onChange={e => setYear(Number(e.target.value))} style={{ width: 'auto', marginBottom: 0, padding: '6px 10px' }} aria-label="Year">
+            <select className="fi" value={year} onChange={e => setYear(Number(e.target.value))} style={{ width: 'auto', marginBottom: 0, padding: '6px 10px' }} aria-label={t('Year')}>
               {[thisYear, thisYear - 1, thisYear - 2].map(y => <option key={y} value={y}>{y}</option>)}
             </select>
-            <button className="bg" style={{ fontSize: 12 }} onClick={printYear}>🖨 Year-end statement</button>
+            <button className="bg" style={{ fontSize: 12 }} onClick={printYear}>🖨 {t('Year-end statement')}</button>
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 4 }}>What you paid that year, with the daycare's tax ID, for the child care credit or a dependent care FSA.</div>
+          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 4 }}>{t("What you paid that year, with the daycare's tax ID, for the child care credit or a dependent care FSA.")}</div>
         </div>
       )}
-      <button className="bg full" style={{ marginTop: 10 }} onClick={onClose}>Close</button>
+      <button className="bg full" style={{ marginTop: 10 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
 
 // Pay a daycare bill online: the amount (up to what's owed), then Stripe's secure page
 function PayOnline({ facility, familyId, payable, pay, onError }) {
+  const t = useT();
   const [amount, setAmount] = useState(payable.toFixed(2));
   useEffect(() => { setAmount(payable.toFixed(2)); }, [payable]);   // the new balance after a payment
   const [busy,   setBusy]   = useState(false);
@@ -793,17 +810,17 @@ function PayOnline({ facility, familyId, payable, pay, onError }) {
       window.location.href = url;
     } catch (e) { setBusy(false); onError(e.message); }
   }
-  const how = pay.card && pay.bank ? 'card or bank account' : pay.card ? 'card' : 'bank account';
+  const how = pay.card && pay.bank ? 'By card or bank account on Stripe’s secure page.' : pay.card ? 'By card on Stripe’s secure page.' : 'By bank account on Stripe’s secure page.';
   return (
     <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ fontSize: 13, fontWeight: 700 }}>$</span>
         <input className="fi" type="number" inputMode="decimal" min="1" step="0.01" max={payable} value={amount} onChange={e => setAmount(e.target.value)}
-          aria-label="Amount to pay" style={{ width: 110, marginBottom: 0, padding: '7px 10px' }}/>
-        <button className="bp" onClick={go} disabled={busy || !ok} style={{ padding: '8px 16px' }}>{busy ? <Spinner/> : ok ? `Pay ${money(value)} online` : 'Pay online'}</button>
+          aria-label={t('Amount to pay')} style={{ width: 110, marginBottom: 0, padding: '7px 10px' }}/>
+        <button className="bp" onClick={go} disabled={busy || !ok} style={{ padding: '8px 16px' }}>{busy ? <Spinner/> : ok ? t('Pay {amount} online', { amount: money(value) }) : t('Pay online')}</button>
       </div>
       <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 6, lineHeight: 1.5 }}>
-        By {how} on Stripe’s secure page. {pay.bank ? 'Bank payments take about 4 business days to clear. ' : ''}{pay.test_mode ? 'Test mode: no real money moves.' : ''}
+        {t(how)} {pay.bank ? `${t('Bank payments take about 4 business days to clear.')} ` : ''}{pay.test_mode ? t('Test mode: no real money moves.') : ''}
       </div>
     </div>
   );

@@ -178,7 +178,7 @@ export default function AuthForm({ portal, inviteData, initialMode = 'login', on
             </button>
             {mode === 'signup' && (
               <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', margin: '12px 0 0', lineHeight: 1.5 }}>
-                {t('By creating an account you agree to the')} <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Terms')}</a> {t('and')} <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Privacy Policy')}</a>.
+                {t('By creating an account you agree to the')} <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Terms')}</a> {t('and the')} <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Privacy Policy')}</a>.
               </p>
             )}
           </form>

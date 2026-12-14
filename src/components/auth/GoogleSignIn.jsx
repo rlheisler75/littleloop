@@ -93,7 +93,7 @@ export function FinishSignup({ session, onDone, onSignOut }) {
       </div>
       <button type="button" className="ll-auth-btn" disabled={!role || busy} onClick={() => finish(role, name)}>{busy ? <><Spinner/> {t('Please wait…')}</> : t('Continue')}</button>
       <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', margin: '12px 0 0', lineHeight: 1.5 }}>
-        {t('By continuing you agree to the')} <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Terms')}</a> {t('and')} <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Privacy Policy')}</a>.
+        {t('By continuing you agree to the')} <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Terms')}</a> {t('and the')} <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Privacy Policy')}</a>.
       </p>
       <div className="ll-auth-foot"><button className="ll-auth-link" onClick={onSignOut}>{t('Not you? Sign out')}</button></div>
     </AuthShell>

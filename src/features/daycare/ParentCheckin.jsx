@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import SignaturePad from '../../components/ui/SignaturePad';
+import { useT, t as tr } from '../../lib/i18n';
 import { errText } from './api';
 import { deviceText } from './attendance';
 
@@ -19,15 +20,16 @@ export function useParentCheckinInfo(facilityId, enabled) {
 
 function here() {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) { reject(new Error('This device can\'t share its location.')); return; }
+    if (!navigator.geolocation) { reject(new Error(tr("This device can't share its location."))); return; }
     navigator.geolocation.getCurrentPosition(
       p => resolve(p.coords),
-      e => reject(new Error(e.code === 1 ? 'Allow location for littleloop so the daycare can see you\'re at the door.' : 'Couldn\'t get your location. Try again.')),
+      e => reject(new Error(e.code === 1 ? tr("Allow location for littleloop so the daycare can see you're at the door.") : tr("Couldn't get your location. Try again."))),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   });
 }
 
 export default function ParentCheckin({ facility, kids, info, isAdmin, onClose }) {
+  const t = useT();
   const [status, setStatus] = useState({});       // child_id -> 'in' | 'out'
   const [picked, setPicked] = useState({});
   const [sig,    setSig]    = useState('');
@@ -60,15 +62,15 @@ export default function ParentCheckin({ facility, kids, info, isAdmin, onClose }
         p_lat: c.latitude, p_lng: c.longitude, p_accuracy: c.accuracy, p_signature: sig || null, p_device: deviceText(),
       });
       if (error) throw error;
-      setNote({ t: 's', m: a === 'in' ? 'Checked in. Have a great day!' : 'Checked out. See you next time!' });
+      setNote({ t: 's', m: a === 'in' ? t('Checked in. Have a great day!') : t('Checked out. See you next time!') });
       setSig(''); load();
-    } catch (e) { setNote({ t: 'e', m: errText(e, e.message) }); }
+    } catch (e) { setNote({ t: 'e', m: t(errText(e, e.message)) }); }
     setBusy(null);
   }
 
   return (
     <Modal open onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>Check in / out</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>{t('Check in / out')}</div>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>{facility.name}</div>
       {note && <div className={`al al-${note.t}`}>{note.m}</div>}
       {info?.enabled ? <>
@@ -78,25 +80,26 @@ export default function ParentCheckin({ facility, kids, info, isAdmin, onClose }
               <input type="checkbox" checked={!!picked[k.id]} onChange={e => setPicked(p => ({ ...p, [k.id]: e.target.checked }))}/>
               <span style={{ fontSize: 18 }}>{k.avatar || '🌟'}</span>
               <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{k.preferred_name || k.name}</span>
-              <span style={{ fontSize: 12, color: status[k.id] === 'in' ? 'var(--ok-text)' : 'var(--text-faint)' }}>{status[k.id] === 'in' ? 'Here now' : 'Not here'}</span>
+              <span style={{ fontSize: 12, color: status[k.id] === 'in' ? 'var(--ok-text)' : 'var(--text-faint)' }}>{status[k.id] === 'in' ? t('Here now') : t('Not here')}</span>
             </label>
           ))}
         </div>
-        {info.require_signature && <><label className="fl">Your signature</label><SignaturePad onChange={setSig}/></>}
+        {info.require_signature && <><label className="fl">{t('Your signature')}</label><SignaturePad onChange={setSig}/></>}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
-          <button className="bp" disabled={!toIn.length || !!busy || (info.require_signature && !sig)} onClick={() => go('in')}>{busy === 'in' ? <Spinner size={12}/> : `Check in${toIn.length ? ` (${toIn.length})` : ''}`}</button>
-          <button className="bd" disabled={!toOut.length || !!busy || (info.require_signature && !sig)} onClick={() => go('out')}>{busy === 'out' ? <Spinner size={12}/> : `Check out${toOut.length ? ` (${toOut.length})` : ''}`}</button>
+          <button className="bp" disabled={!toIn.length || !!busy || (info.require_signature && !sig)} onClick={() => go('in')}>{busy === 'in' ? <Spinner size={12}/> : `${t('Check in')}${toIn.length ? ` (${toIn.length})` : ''}`}</button>
+          <button className="bd" disabled={!toOut.length || !!busy || (info.require_signature && !sig)} onClick={() => go('out')}>{busy === 'out' ? <Spinner size={12}/> : `${t('Check out')}${toOut.length ? ` (${toOut.length})` : ''}`}</button>
         </div>
-        <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8 }}>Works only at the daycare: your phone shares its location once, when you tap.</div>
-      </> : <div style={{ fontSize: 13, color: 'var(--text-dim)', marginBottom: 10 }}>Staff check your children in and out at the door{info?.kiosk_on ? ', or use the kiosk with your PIN' : ''}.</div>}
+        <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8 }}>{t('Works only at the daycare: your phone shares its location once, when you tap.')}</div>
+      </> : <div style={{ fontSize: 13, color: 'var(--text-dim)', marginBottom: 10 }}>{info?.kiosk_on ? t('Staff check your children in and out at the door, or use the kiosk with your PIN.') : t('Staff check your children in and out at the door.')}</div>}
 
       {info?.kiosk_on && <KioskPins facility={facility} familyId={kids[0]?.family_id} isAdmin={isAdmin}/>}
-      <button className="bg" style={{ marginTop: 14, width: '100%' }} onClick={onClose}>Close</button>
+      <button className="bg" style={{ marginTop: 14, width: '100%' }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
 
 function KioskPins({ facility, familyId, isAdmin }) {
+  const t = useT();
   const [people, setPeople] = useState(null);
   const [me,     setMe]     = useState(null);
   const [edit,   setEdit]   = useState(null);
@@ -122,23 +125,23 @@ function KioskPins({ facility, familyId, isAdmin }) {
       p_facility: facility.id, p_family: familyId, p_member: p.kind === 'member' ? p.ref : null, p_contact: p.kind === 'contact' ? p.ref : null, p_pin: clear ? null : pin,
     });
     setBusy(false);
-    if (error) { setNote({ t: 'e', m: errText(error) }); return; }
-    setNote({ t: 's', m: clear ? 'PIN removed.' : mine(p) ? 'Your PIN is saved. Use it on the kiosk by the door.' : `Saved. Tell ${p.name} their PIN in person.` });
+    if (error) { setNote({ t: 'e', m: t(errText(error)) }); return; }
+    setNote({ t: 's', m: clear ? t('PIN removed.') : mine(p) ? t('Your PIN is saved. Use it on the kiosk by the door.') : t('Saved. Tell {name} their PIN in person.', { name: p.name }) });
     setEdit(null); setPin(''); load();
   }
   return (
     <div style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-      <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>Kiosk PINs</div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 8 }}>Type a PIN on the tablet by the door to check in or out. Nobody can look a PIN up later, so pick one you'll remember.</div>
+      <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>{t('Kiosk PINs')}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 8 }}>{t("Type a PIN on the tablet by the door to check in or out. Nobody can look a PIN up later, so pick one you'll remember.")}</div>
       {note && <div className={`al al-${note.t}`}>{note.m}</div>}
       {people.filter(canSet).map(p => (
         <div key={`${p.kind}:${p.ref}`} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', fontSize: 13, flexWrap: 'wrap' }}>
-          <span style={{ flex: 1 }}>{mine(p) ? 'You' : p.name} <span style={{ color: 'var(--text-faint)', fontSize: 11 }}>{p.has_pin ? '✓ PIN set' : 'No PIN'}</span></span>
+          <span style={{ flex: 1 }}>{mine(p) ? t('You') : p.name} <span style={{ color: 'var(--text-faint)', fontSize: 11 }}>{p.has_pin ? `✓ ${t('PIN set')}` : t('No PIN')}</span></span>
           {edit === p ? <>
-            <input className="fi" inputMode="numeric" maxLength={6} placeholder="4–6 digits" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} style={{ width: 110, marginBottom: 0 }}/>
-            <button className="bp" style={{ fontSize: 12, padding: '6px 12px' }} disabled={busy || pin.length < 4} onClick={() => save(false)}>Save</button>
-            {p.has_pin && <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} disabled={busy} onClick={() => save(true)}>Remove</button>}
-          </> : <button className="bg" style={{ fontSize: 12, padding: '5px 10px' }} onClick={() => { setEdit(p); setPin(''); }}>{p.has_pin ? 'Change' : 'Set PIN'}</button>}
+            <input className="fi" inputMode="numeric" maxLength={6} placeholder={t('4–6 digits')} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} style={{ width: 110, marginBottom: 0 }}/>
+            <button className="bp" style={{ fontSize: 12, padding: '6px 12px' }} disabled={busy || pin.length < 4} onClick={() => save(false)}>{t('Save')}</button>
+            {p.has_pin && <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} disabled={busy} onClick={() => save(true)}>{t('Remove')}</button>}
+          </> : <button className="bg" style={{ fontSize: 12, padding: '5px 10px' }} onClick={() => { setEdit(p); setPin(''); }}>{p.has_pin ? t('Change') : t('Set PIN')}</button>}
         </div>
       ))}
     </div>

@@ -1,16 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Confirm } from '../../components/ui/Modal';
-import SectionLabel from '../../components/ui/SectionLabel';
 import Collapsible from '../../components/ui/Collapsible';
 import Spinner from '../../components/ui/Spinner';
+import LangToggle from '../../components/ui/LangToggle';
+import { useT } from '../../lib/i18n';
 import EnrollmentPacket from './EnrollmentPacket';
 import ParentDaycareExtras from './ParentDaycareExtras';
 import { loadEnrollment, packetItems, loadContactCounts } from './enrollment';
 
 // Parent Home: the family's daycare(s). A daycare's request to connect is accepted here by
 // the family admin; once connected, each child's classroom shows, with the enrollment packet.
+// The daycare screens can be shown in Spanish (switch at the top; lib/i18n.js).
 export default function ParentDaycareCard({ familyId, links, children, isAdmin, memberRole, onChanged }) {
+  const t = useT();
   const [rooms,   setRooms]   = useState({});    // `${facility}:${child}` -> classroom
   const [packets, setPackets] = useState({});    // facility_id -> { done, total }
   const [packetFor, setPacketFor] = useState(null);
@@ -30,7 +33,7 @@ export default function ParentDaycareCard({ familyId, links, children, isAdmin, 
       supabase.from('children').select('*').eq('family_id', familyId),   // current health_confirmed_at
     ]);
     const enrolled = data || [];
-    setRooms(Object.fromEntries(enrolled.map(e => [`${e.facility_id}:${e.child_id}`, e.classrooms || { name: 'Enrolled' }])));
+    setRooms(Object.fromEntries(enrolled.map(e => [`${e.facility_id}:${e.child_id}`, e.classrooms || { name: null }])));
     const counts = (await loadContactCounts([familyId]))[familyId] || { emergency: 0, pickup: 0 };
     const out = {};
     for (const l of active) {
@@ -57,25 +60,26 @@ export default function ParentDaycareCard({ familyId, links, children, isAdmin, 
 
   return (
     <>
-      <Collapsible id="parent-daycare" title={links.length > 1 ? 'Daycares' : 'Daycare'} summary={names} forceOpen={payReturning}>
+      <Collapsible id="parent-daycare" title={links.length > 1 ? t('Daycares') : t('Daycare')} summary={names} forceOpen={payReturning}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}><LangToggle/></div>
       {error && <div className="al al-e">{error}</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {links.map(link => {
           const f = link.facilities || {};
           if (link.status === 'pending') return (
             <div key={link.facility_id} className="card" style={{ padding: '14px 16px', border: '1px solid color-mix(in srgb,var(--accent) 40%,transparent)' }}>
-              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>🏫 {f.name || 'A daycare'} wants to connect with your family</div>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>🏫 {t('{daycare} wants to connect with your family', { daycare: f.name || t('A daycare') })}</div>
               <p style={{ fontSize: 12, color: 'var(--text-dim)', lineHeight: 1.6, marginBottom: 12 }}>
-                If you accept, their staff will see your children's names, birthdays, allergies and health notes, your family members and your emergency and pickup contacts. They'll check your children in and out and post classroom updates to your feed.
+                {t("If you accept, their staff will see your children's names, birthdays, allergies and health notes, your family members and your emergency and pickup contacts. They'll check your children in and out and post classroom updates to your feed.")}
               </p>
               {isAdmin ? (
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button className="bp" style={{ fontSize: 13, padding: '8px 16px' }} disabled={busy === link.facility_id} onClick={() => respond(link, true)}>
-                    {busy === link.facility_id ? <Spinner/> : 'Accept'}
+                    {busy === link.facility_id ? <Spinner/> : t('Accept')}
                   </button>
-                  <button className="bg" disabled={busy === link.facility_id} onClick={() => respond(link, false)}>Decline</button>
+                  <button className="bg" disabled={busy === link.facility_id} onClick={() => respond(link, false)}>{t('Decline')}</button>
                 </div>
-              ) : <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>Your family's admin can accept this.</div>}
+              ) : <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t("Your family's admin can accept this.")}</div>}
             </div>
           );
           return (
@@ -88,7 +92,7 @@ export default function ParentDaycareCard({ familyId, links, children, isAdmin, 
                     {f.phone && <> {f.city || f.state ? '· ' : ''}<a href={`tel:${f.phone}`} style={{ color: 'var(--accent)' }}>{f.phone}</a></>}
                   </div>
                 </div>
-                {isAdmin && <button onClick={() => setLeaving(link)} style={{ background: 'none', border: 'none', color: 'var(--text-faint)', fontSize: 11, cursor: 'pointer', textDecoration: 'underline', flexShrink: 0 }}>Disconnect</button>}
+                {isAdmin && <button onClick={() => setLeaving(link)} style={{ background: 'none', border: 'none', color: 'var(--text-faint)', fontSize: 11, cursor: 'pointer', textDecoration: 'underline', flexShrink: 0 }}>{t('Disconnect')}</button>}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
                 {children.map(c => {
@@ -96,7 +100,7 @@ export default function ParentDaycareCard({ familyId, links, children, isAdmin, 
                   if (!room) return null;
                   return (
                     <span key={c.id} className="chip" style={{ fontSize: 11 }}>
-                      {c.avatar || '🌟'} {c.name} · <span style={{ width: 8, height: 8, borderRadius: '50%', background: room.color || '#8B78D4', display: 'inline-block' }}/> {room.name}
+                      {c.avatar || '🌟'} {c.name} · <span style={{ width: 8, height: 8, borderRadius: '50%', background: room.color || '#8B78D4', display: 'inline-block' }}/> {room.name || t('Enrolled')}
                     </span>
                   );
                 })}
@@ -111,12 +115,12 @@ export default function ParentDaycareCard({ familyId, links, children, isAdmin, 
                       background: complete ? 'rgba(58,158,122,.08)' : 'color-mix(in srgb,var(--accent) 8%,transparent)', color: 'var(--text)' }}>
                     <span style={{ fontSize: 20 }}>{complete ? '✅' : '📋'}</span>
                     <span style={{ flex: 1 }}>
-                      <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>Enrollment packet</span>
+                      <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{t('Enrollment packet')}</span>
                       <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>
-                        {complete ? 'Everything is done' : `${p.done} of ${p.total} done · forms, documents and health details`}
+                        {complete ? t('Everything is done') : t('{done} of {total} done · forms, documents and health details', { done: p.done, total: p.total })}
                       </span>
                     </span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>{complete ? 'View' : 'Finish'} →</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>{complete ? t('View') : t('Finish')} →</span>
                   </button>
                 );
               })()}
@@ -131,8 +135,9 @@ export default function ParentDaycareCard({ familyId, links, children, isAdmin, 
         <EnrollmentPacket open={!!packetFor} onClose={() => setPacketFor(null)} facility={{ id: packetFor.facility_id, ...packetFor.facilities }}
           familyId={familyId} memberRole={memberRole} onChanged={loadPackets}/>
       )}
-      <Confirm open={!!leaving} danger title={`Disconnect from ${leaving?.facilities?.name || 'this daycare'}?`}
-        message="Their staff will no longer see your family or post to your feed. Past check-ins and updates stay in your history."
+      <Confirm open={!!leaving} danger title={t('Disconnect from {daycare}?', { daycare: leaving?.facilities?.name || t('this daycare') })}
+        message={t('Their staff will no longer see your family or post to your feed. Past check-ins and updates stay in your history.')}
+        confirmLabel={t('Disconnect')} cancelLabel={t('Cancel')}
         onConfirm={() => { const l = leaving; setLeaving(null); respond(l, false); }} onCancel={() => setLeaving(null)}/>
     </>
   );

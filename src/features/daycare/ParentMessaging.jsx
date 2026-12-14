@@ -4,6 +4,7 @@ import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import { Thread } from './MessagesTab';
 import { errText } from './api';
+import { useT } from '../../lib/i18n';
 import {
   loadAnnouncements, loadMyAnnouncementReads, markAnnouncementRead, loadReportReads, respondToReport,
   REACTIONS, shortTime, sendMessage, notifyMessage,
@@ -37,19 +38,21 @@ export function useParentMessaging(facilityId, familyId, enabled) {
 }
 
 export function ParentMessages({ facility, familyId, userId, onClose }) {
+  const t = useT();
   return (
     <Modal open onClose={onClose}>
-      <Thread facilityId={facility.id} family={{ id: familyId, name: 'Your family' }} userId={userId} side="family"
+      <Thread facilityId={facility.id} family={{ id: familyId, name: t('Your family') }} userId={userId} side="family"
         title={`💬 ${facility.name}`}/>
       <div style={{ fontSize: 11, color: 'var(--text-faint)', margin: '8px 2px' }}>
-        Your messages go to {facility.name}'s director, office and teachers. For an emergency, call the daycare.
+        {t("Your messages go to {daycare}'s director, office and teachers. For an emergency, call the daycare.", { daycare: facility.name })}
       </div>
-      <button className="bg full" onClick={onClose}>Close</button>
+      <button className="bg full" onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
 
 export function ParentAnnouncements({ facility, onClose }) {
+  const t = useT();
   const [items, setItems] = useState(null);
   useEffect(() => {
     (async () => {
@@ -61,9 +64,9 @@ export function ParentAnnouncements({ facility, onClose }) {
   }, [facility.id]);
   return (
     <Modal open onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 10 }}>📣 Announcements</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 10 }}>📣 {t('Announcements')}</div>
       {!items ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div>
-        : items.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>Nothing yet.</div>
+        : items.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('Nothing yet.')}</div>
         : <div style={{ maxHeight: '62vh', overflowY: 'auto' }}>
             {items.map(a => (
               <div key={a.id} className="card" style={{ padding: '12px 14px', marginBottom: 10,
@@ -74,7 +77,7 @@ export function ParentAnnouncements({ facility, onClose }) {
               </div>
             ))}
           </div>}
-      <button className="bg full" style={{ marginTop: 6 }} onClick={onClose}>Close</button>
+      <button className="bg full" style={{ marginTop: 6 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
@@ -83,6 +86,7 @@ export function ParentAnnouncements({ facility, onClose }) {
 // A reply also goes into the family's conversation with the daycare, so staff see it
 // (and get the new-message alert) instead of it waiting on an old report.
 export function ReportResponse({ report, userId, facilityId, familyId, childName, day }) {
+  const t = useT();
   const [mine,    setMine]    = useState(null);
   const [reply,   setReply]   = useState('');
   const [editing, setEditing] = useState(false);
@@ -111,7 +115,7 @@ export function ReportResponse({ report, userId, facilityId, familyId, childName
       const { data: id, error: mErr } = await sendMessage(facilityId, familyId,
         `About ${childName || 'my child'}'s daily report${when ? ` (${when})` : ''}:
 ${said}`.slice(0, 4000));
-      if (mErr) setErr('Your reply was saved on the report, but it could not be added to Messages: ' + errText(mErr));
+      if (mErr) setErr(t('Your reply was saved on the report, but it could not be added to Messages:') + ' ' + t(errText(mErr)));
       else notifyMessage({ kind: 'message', messageId: id });
     }
     setEditing(false);
@@ -127,17 +131,17 @@ ${said}`.slice(0, 4000));
               border: `1px solid ${mine?.reaction === r ? 'var(--accent)' : 'var(--border)'}`,
               background: mine?.reaction === r ? 'color-mix(in srgb,var(--accent) 14%,transparent)' : 'var(--input-bg)' }}>{r}</button>
         ))}
-        {!editing && <button className="bg" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => setEditing(true)}>{mine?.comment ? 'Edit reply' : 'Reply'}</button>}
+        {!editing && <button className="bg" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => setEditing(true)}>{mine?.comment ? t('Edit reply') : t('Reply')}</button>}
       </div>
       {mine?.comment && !editing && (
-        <div style={{ fontSize: 12, marginTop: 6, color: 'var(--text-dim)' }}>You replied: <span style={{ whiteSpace: 'pre-wrap' }}>{mine.comment}</span></div>
+        <div style={{ fontSize: 12, marginTop: 6, color: 'var(--text-dim)' }}>{t('You replied:')} <span style={{ whiteSpace: 'pre-wrap' }}>{mine.comment}</span></div>
       )}
       {editing && (
         <div style={{ marginTop: 8 }}>
-          <textarea className="fi" rows={2} maxLength={1000} placeholder="Say thanks or ask a question" value={reply} onChange={e => setReply(e.target.value)}/>
+          <textarea className="fi" rows={2} maxLength={1000} placeholder={t('Say thanks or ask a question')} value={reply} onChange={e => setReply(e.target.value)}/>
           <div style={{ display: 'flex', gap: 6 }}>
-            <button className="bp" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => save({ comment: reply })}>Send reply</button>
-            <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => { setEditing(false); setReply(mine?.comment || ''); }}>Cancel</button>
+            <button className="bp" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => save({ comment: reply })}>{t('Send reply')}</button>
+            <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => { setEditing(false); setReply(mine?.comment || ''); }}>{t('Cancel')}</button>
           </div>
         </div>
       )}
