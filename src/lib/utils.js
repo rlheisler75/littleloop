@@ -32,6 +32,12 @@ export function getChoresParam() {
   return s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) ? s.toLowerCase() : null;
 }
 
+// Family home screen (TV): ?screen=<uuid>
+export function getScreenParam() {
+  const s = new URLSearchParams(window.location.search).get('screen');
+  return s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) ? s.toLowerCase() : null;
+}
+
 export function getBrowseParam() {
   return new URLSearchParams(window.location.search).get('browse') !== null;
 }

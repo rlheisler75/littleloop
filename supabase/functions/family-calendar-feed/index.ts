@@ -3,6 +3,8 @@
 // address is a secret, so it is read here and never sent back.
 //   POST { familyId, from: "YYYY-MM-DD", to: "YYYY-MM-DD" }  (caller: a parent/member of the family;
 //   the feeds are read with the caller's own sign-in, so row security decides)
+//   POST { screenToken, from, to }  (the family home screen: no sign-in; the screen's private token
+//   picks the family, and only an active screen works)
 //   -> { events: [{ feed_id, title, start, end, all_day, location }], errors: [{ feed_id, error }] }
 // Timed events come back as ISO times; all-day events as "YYYY-MM-DD" (end = the last day).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -11,6 +13,8 @@ import ICAL from "npm:ical.js@2.1.0";
 
 const SUPABASE_URL      = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -111,18 +115,31 @@ serve(async (req) => {
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
-  const { familyId, from, to } = body || {};
+  const { familyId, screenToken, from, to } = body || {};
   const re = /^\d{4}-\d{2}-\d{2}$/;
-  if (typeof familyId !== "string" || !re.test(from) || !re.test(to)) return json({ error: "Bad request." }, 400);
+  if (!re.test(from) || !re.test(to)) return json({ error: "Bad request." }, 400);
+  if (screenToken !== undefined ? !UUID.test(String(screenToken)) : typeof familyId !== "string") return json({ error: "Bad request." }, 400);
   const fromD = new Date(from + "T00:00:00Z"), toD = new Date(to + "T23:59:59Z");
   // The window is padded a day each side for time zones; at most about 3 months at a time.
   fromD.setUTCDate(fromD.getUTCDate() - 1); toD.setUTCDate(toD.getUTCDate() + 1);
   if (toD < fromD || toD.getTime() - fromD.getTime() > 100 * 864e5) return json({ error: "Pick a shorter range." }, 400);
 
-  // Read the feeds as the caller: row security returns rows only to the family's parents/members.
-  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { Authorization: auth } } });
-  const { data: feeds, error } = await sb.from("family_calendar_feeds").select("id, url").eq("family_id", familyId).eq("active", true);
-  if (error) return json({ error: "Couldn't read your calendars." }, 403);
+  let feeds: { id: string; url: string }[] | null = null;
+  if (screenToken !== undefined) {
+    // Home screen: the token must belong to an active screen; its family's feeds are read here.
+    const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { persistSession: false } });
+    const { data: scr } = await admin.from("family_screens").select("family_id").eq("token", String(screenToken).toLowerCase()).eq("active", true).maybeSingle();
+    if (!scr) return json({ error: "screen_not_found" }, 404);
+    const { data, error } = await admin.from("family_calendar_feeds").select("id, url").eq("family_id", scr.family_id).eq("active", true);
+    if (error) return json({ error: "Couldn't read the calendars." }, 500);
+    feeds = data;
+  } else {
+    // Read the feeds as the caller: row security returns rows only to the family's parents/members.
+    const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { Authorization: auth } } });
+    const { data, error } = await sb.from("family_calendar_feeds").select("id, url").eq("family_id", familyId).eq("active", true);
+    if (error) return json({ error: "Couldn't read your calendars." }, 403);
+    feeds = data;
+  }
 
   const events: Out[] = []; const errors: { feed_id: string; error: string }[] = [];
   await Promise.all((feeds || []).map(async (f: { id: string; url: string }) => {

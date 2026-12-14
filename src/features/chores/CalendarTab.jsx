@@ -7,6 +7,7 @@ import { Modal, Confirm } from '../../components/ui/Modal';
 import { Dot } from './ChoresTab';
 import { COLORS, WEEKDAYS, dayKey, parseKey, today, addDays, loadChores, errText } from './chores';
 import { REPEATS, timeLabel, loadCalendar, FEED_ERRORS } from './calendar';
+import ScreenSetup from './ScreenSetup';
 
 const fmt = (d, o) => d.toLocaleDateString(undefined, o);
 const monthStart = d => new Date(d.getFullYear(), d.getMonth(), 1, 12);
@@ -28,6 +29,7 @@ export default function CalendarTab({ familyId, sitters = NONE }) {
   const [cal, setCal] = useState(null);
   const [edit, setEdit] = useState(null);      // { event } or { date }
   const [feedsOpen, setFeedsOpen] = useState(false);
+  const [screenOpen, setScreenOpen] = useState(false);
   const [err, setErr] = useState(null);
 
   useEffect(() => { loadChores(familyId).then(d => setPeople(d.people.filter(p => p.active))); }, [familyId]);
@@ -61,6 +63,7 @@ export default function CalendarTab({ familyId, sitters = NONE }) {
               style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700, background: view === v.id ? 'var(--accent)' : undefined, color: view === v.id ? '#fff' : undefined }}>{v.label}</button>
           ))}
           <button className="bg" style={{ padding: '6px 11px', fontSize: 12 }} onClick={() => setFeedsOpen(true)}>Google Calendar</button>
+          <button className="bg" style={{ padding: '6px 11px', fontSize: 12 }} onClick={() => setScreenOpen(true)}>📺 Home screen</button>
           <button className="bp" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => setEdit({ date: view === 'month' ? sel : today() })}>+ Event</button>
         </div>
       </div>
@@ -108,6 +111,7 @@ export default function CalendarTab({ familyId, sitters = NONE }) {
 
       {edit && <EventModal familyId={familyId} people={people} event={edit.event} date={edit.date}
         onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }}/>}
+      {screenOpen && <ScreenSetup familyId={familyId} onClose={() => setScreenOpen(false)}/>}
       {feedsOpen && <FeedsModal familyId={familyId} people={people} feeds={cal.feeds} onClose={() => { setFeedsOpen(false); load(); }}/>}
     </div>
   );
