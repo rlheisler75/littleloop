@@ -24,6 +24,7 @@ import KitchenTab from './KitchenTab';
 import CleaningTab from './CleaningTab';
 import ComplianceTab from './ComplianceTab';
 import EmergencyTab from './EmergencyTab';
+import TrainingTab from './TrainingTab';
 import TransportTab from './TransportTab';
 import AttendanceTab from './AttendanceTab';
 import MessagesTab from './MessagesTab';
@@ -81,6 +82,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
     ...(isKitchenRole(me.role) ? [{ id: 'kitchen', icon: '🍎', label: 'Kitchen' }] : []),
     { id: 'cleaning',   icon: '🧽', label: 'Cleaning' },
     { id: 'compliance', icon: '🛡️', label: 'Compliance' },
+    { id: 'training',   icon: '🎓', label: 'Training' },
     { id: 'clock',      icon: '⏱️', label: 'Clock' },
     { id: 'center',     icon: '⚙️', label: 'Center' },
   ] : [
@@ -93,6 +95,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
     { id: 'kitchen',    icon: '🍎', label: 'Kitchen' },
     { id: 'cleaning',   icon: '🧽', label: 'Cleaning' },
     { id: 'compliance', icon: '🛡️', label: 'Compliance' },
+    { id: 'training',   icon: '🎓', label: 'Training' },
     { id: 'emergency',  icon: '🚨', label: 'Emergency' },
     { id: 'transport',  icon: '🚐', label: 'Transport' },
     { id: 'families',   icon: '👨‍👩‍👧', label: 'Families' },
@@ -176,6 +179,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
           {activeTab === 'cleaning'   && <CleaningTab {...props}/>}
           {activeTab === 'compliance' && <ComplianceTab {...props} onGoTo={setTab}/>}
           {activeTab === 'emergency' && <EmergencyTab {...props}/>}
+          {activeTab === 'training'   && <TrainingTab {...props}/>}
           {activeTab === 'transport'  && <TransportTab {...props}/>}
           {activeTab === 'attendance' && <AttendanceTab {...props}/>}
           {activeTab === 'resources'  && <ResourcesTab {...props}/>}
