@@ -5,6 +5,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { getStoredRef } from '../../lib/utils';
+import { useT, t, getLang } from '../../lib/i18n';
 import Spinner from '../ui/Spinner';
 import AuthShell from './AuthShell';
 
@@ -33,7 +34,7 @@ export function GoogleButton({ role, label = 'Continue with Google', onError }) 
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/`, queryParams: { prompt: 'select_account' } },
     });
-    if (error) { setBusy(false); onError?.(/provider is not enabled/i.test(error.message) ? 'Google sign-in isn\'t turned on yet.' : error.message); }
+    if (error) { setBusy(false); onError?.(/provider is not enabled/i.test(error.message) ? t("Google sign-in isn't turned on yet.") : error.message); }
   }
   return (
     <button type="button" className="ll-auth-google" onClick={go} disabled={busy}>
@@ -44,6 +45,7 @@ export function GoogleButton({ role, label = 'Continue with Google', onError }) 
 
 // Signed in through Google but no role yet: save the remembered one, or ask.
 export function FinishSignup({ session, onDone, onSignOut }) {
+  const t = useT();
   const meta = session.user.user_metadata || {};
   const [role, setRole] = useState(null);
   const [name, setName] = useState(meta.full_name || meta.name || '');
@@ -53,7 +55,7 @@ export function FinishSignup({ session, onDone, onSignOut }) {
 
   async function finish(r, n) {
     setBusy(true); setErr('');
-    const { error } = await supabase.auth.updateUser({ data: { role: r, name: (n || '').trim() || meta.full_name || session.user.email.split('@')[0] } });
+    const { error } = await supabase.auth.updateUser({ data: { role: r, lang: getLang(), name: (n || '').trim() || meta.full_name || session.user.email.split('@')[0] } });
     if (error) { setBusy(false); setErr(error.message); return; }
     const { error: e2 } = await supabase.rpc('finish_oauth_signup', { p_ref: getStoredRef() });
     if (e2) { setBusy(false); setErr(e2.message); return; }
@@ -70,30 +72,30 @@ export function FinishSignup({ session, onDone, onSignOut }) {
     else setAuto(false);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (auto === null || (auto && !err)) return <AuthShell><div className="ll-auth-center"><Spinner/> Setting up your account…</div></AuthShell>;
+  if (auto === null || (auto && !err)) return <AuthShell><div className="ll-auth-center"><Spinner/> {t('Setting up your account…')}</div></AuthShell>;
   return (
     <AuthShell>
-      <h1 className="ll-auth-title">Welcome to littleloop!</h1>
-      <p className="ll-auth-sub">You're signed in as <strong>{session.user.email}</strong>. Who are you?</p>
+      <h1 className="ll-auth-title">{t('Welcome to littleloop!')}</h1>
+      <p className="ll-auth-sub">{t("You're signed in as")} <strong>{session.user.email}</strong>. {t('Who are you?')}</p>
       {err && <div className="ll-auth-note e">{err}</div>}
       <div className="ll-auth-roles">
         {ROLES.map(([value, icon, title, sub]) => (
           <button key={value} type="button" aria-pressed={role === value} className={`ll-auth-role ${role === value ? 'on' : ''}`} onClick={() => setRole(value)}>
-            <div className="i">{icon}</div><div className="t">{title}</div><div className="s">{sub}</div>
+            <div className="i">{icon}</div><div className="t">{t(title)}</div><div className="s">{t(sub)}</div>
           </button>
         ))}
       </div>
-      {role === 'parent' && <div className="ll-auth-note i">💡 If a sitter or daycare invited you, they used an email address. If it isn't this one, sign out and sign in with that email so you're connected to your family.</div>}
-      {role === 'daycare' && <div className="ll-auth-note i">💡 Directors: you'll set up your daycare next. Staff: your director's invite has to be for {session.user.email}.</div>}
+      {role === 'parent' && <div className="ll-auth-note i">💡 {t("If a sitter or daycare invited you, they used an email address. If it isn't this one, sign out and sign in with that email so you're connected to your family.")}</div>}
+      {role === 'daycare' && <div className="ll-auth-note i">💡 {t("Directors: you'll set up your daycare next. Staff: your director's invite has to be for {email}.", { email: session.user.email })}</div>}
       <div className="ll-auth-field">
-        <label className="ll-auth-label" htmlFor="fs-name">Your name</label>
+        <label className="ll-auth-label" htmlFor="fs-name">{t('Your name')}</label>
         <input id="fs-name" className="ll-auth-input" value={name} maxLength={100} onChange={e => setName(e.target.value)} autoComplete="name"/>
       </div>
-      <button type="button" className="ll-auth-btn" disabled={!role || busy} onClick={() => finish(role, name)}>{busy ? <><Spinner/> Please wait…</> : 'Continue'}</button>
+      <button type="button" className="ll-auth-btn" disabled={!role || busy} onClick={() => finish(role, name)}>{busy ? <><Spinner/> {t('Please wait…')}</> : t('Continue')}</button>
       <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', margin: '12px 0 0', lineHeight: 1.5 }}>
-        By continuing you agree to the <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>Terms</a> and <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>Privacy Policy</a>.
+        {t('By continuing you agree to the')} <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Terms')}</a> {t('and')} <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Privacy Policy')}</a>.
       </p>
-      <div className="ll-auth-foot"><button className="ll-auth-link" onClick={onSignOut}>Not you? Sign out</button></div>
+      <div className="ll-auth-foot"><button className="ll-auth-link" onClick={onSignOut}>{t('Not you? Sign out')}</button></div>
     </AuthShell>
   );
 }

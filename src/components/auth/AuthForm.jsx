@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import Spinner from '../ui/Spinner';
 import { getStoredRef } from '../../lib/utils';
+import { useT, getLang } from '../../lib/i18n';
 import AuthShell from './AuthShell';
 import { GoogleButton } from './GoogleSignIn';
 
 
 export default function AuthForm({ portal, inviteData, initialMode = 'login', onBack }) {
+  const t = useT();
   // Role only matters when creating an account; sign-in is the same for everyone.
   const [role,     setRole]     = useState(inviteData || portal === 'parent' ? 'parent' : portal === 'daycare' ? 'daycare' : 'sitter');
   const isParent  = role === 'parent';
@@ -38,8 +40,8 @@ export default function AuthForm({ portal, inviteData, initialMode = 'login', on
     setAlert(null);
 
     if (mode === 'signup') {
-      if (password.length < 8) { setAlert({ t: 'e', m: 'Password must be at least 8 characters.' }); return; }
-      if (password !== confirm) { setAlert({ t: 'e', m: "Passwords don't match." }); return; }
+      if (password.length < 8) { setAlert({ t: 'e', m: t('Password must be at least 8 characters.') }); return; }
+      if (password !== confirm) { setAlert({ t: 'e', m: t("Passwords don't match.") }); return; }
     }
 
     setLoading(true);
@@ -49,10 +51,10 @@ export default function AuthForm({ portal, inviteData, initialMode = 'login', on
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { role, name, ...(ref ? { ref } : {}) } },
+          options: { data: { role, name, lang: getLang(), ...(ref ? { ref } : {}) } },
         });
         if (error) throw error;
-        setAlert({ t: 's', m: 'Account created! Check your email to confirm, then sign in.' });
+        setAlert({ t: 's', m: t('Account created! Check your email to confirm, then sign in.') });
         setTimeout(() => sw('login'), 3500);
 
       } else if (mode === 'login') {
@@ -64,14 +66,14 @@ export default function AuthForm({ portal, inviteData, initialMode = 'login', on
           redirectTo: 'https://littleloop.xyz/reset-password',
         });
         if (error) throw error;
-        setAlert({ t: 's', m: 'Reset link sent. Check your inbox.' });
+        setAlert({ t: 's', m: t('Reset link sent. Check your inbox.') });
       }
     } catch (err) {
       const m = err.message || '';
-      if (m.includes('Invalid login credentials'))  setAlert({ t: 'e', m: 'Incorrect email or password.' });
-      else if (m.includes('User already registered')) setAlert({ t: 'e', m: 'An account with that email already exists. Try signing in.' });
-      else if (m.includes('Email not confirmed'))     setAlert({ t: 'i', m: 'Please confirm your email first.' });
-      else setAlert({ t: 'e', m: m || 'Something went wrong.' });
+      if (m.includes('Invalid login credentials'))  setAlert({ t: 'e', m: t('Incorrect email or password.') });
+      else if (m.includes('User already registered')) setAlert({ t: 'e', m: t('An account with that email already exists. Try signing in.') });
+      else if (m.includes('Email not confirmed'))     setAlert({ t: 'i', m: t('Please confirm your email first.') });
+      else setAlert({ t: 'e', m: m || t('Something went wrong.') });
     } finally {
       setLoading(false);
     }
@@ -85,19 +87,21 @@ export default function AuthForm({ portal, inviteData, initialMode = 'login', on
   );
 
   const heading = mode === 'login'
-    ? ['Welcome back!', 'Sitters, parents and daycare staff all sign in here.']
+    ? [t('Welcome back!'), t('Sitters, parents and daycare staff all sign in here.')]
     : mode === 'forgot'
-      ? ['Reset your password', "We'll email you a link to choose a new one."]
+      ? [t('Reset your password'), t("We'll email you a link to choose a new one.")]
       : inviteData
-        ? ['Join your family', <>Creating your parent account for <strong>{inviteData.family_name}</strong>.</>]
-        : ['Create your account', 'First, tell us who you are.'];
+        ? [t('Join your family'), <>{t('Creating your parent account for')} <strong>{inviteData.family_name}</strong>.</>]
+        : [t('Create your account'), t('First, tell us who you are.')];
+
+  const roleWord = isParent ? 'parent' : isDaycare ? 'daycare' : 'sitter';
 
   return (
     <AuthShell onBack={onBack}>
           {mode !== 'forgot' && !inviteData && (
             <div className="ll-auth-tabs" role="tablist">
-              <button type="button" role="tab" aria-selected={mode === 'login'}  className={`ll-auth-tab ${mode === 'login' ? 'on' : ''}`}  onClick={() => sw('login')}>Sign in</button>
-              <button type="button" role="tab" aria-selected={mode === 'signup'} className={`ll-auth-tab ${mode === 'signup' ? 'on' : ''}`} onClick={() => sw('signup')}>Create account</button>
+              <button type="button" role="tab" aria-selected={mode === 'login'}  className={`ll-auth-tab ${mode === 'login' ? 'on' : ''}`}  onClick={() => sw('login')}>{t('Sign in')}</button>
+              <button type="button" role="tab" aria-selected={mode === 'signup'} className={`ll-auth-tab ${mode === 'signup' ? 'on' : ''}`} onClick={() => sw('signup')}>{t('Create account')}</button>
             </div>
           )}
 
@@ -114,8 +118,8 @@ export default function AuthForm({ portal, inviteData, initialMode = 'login', on
                 <button key={value} type="button" aria-pressed={role === value}
                   className={`ll-auth-role ${role === value ? 'on' : ''}`} onClick={() => setRole(value)}>
                   <div className="i">{icon}</div>
-                  <div className="t">{title}</div>
-                  <div className="s">{sub}</div>
+                  <div className="t">{t(title)}</div>
+                  <div className="s">{t(sub)}</div>
                 </button>
               ))}
             </div>
@@ -125,64 +129,64 @@ export default function AuthForm({ portal, inviteData, initialMode = 'login', on
 
           {mode === 'signup' && isParent && !inviteData && (
             <div className="ll-auth-note i">
-              💡 Use the email your sitter or daycare invited, and you'll be connected to your family automatically.
+              💡 {t("Use the email your sitter or daycare invited, and you'll be connected to your family automatically.")}
             </div>
           )}
           {mode === 'signup' && isDaycare && (
             <div className="ll-auth-note i">
-              💡 Directors: create your account, then set up your daycare. Staff: use the email your director invited.
+              💡 {t('Directors: create your account, then set up your daycare. Staff: use the email your director invited.')}
             </div>
           )}
           {inviteData && (
             <div className="ll-auth-note s">
-              Use <strong>{inviteData.admin_email}</strong> to connect automatically.
+              {t('Use {email} to connect automatically.', { email: inviteData.admin_email })}
             </div>
           )}
 
           {mode !== 'forgot' && <>
             <GoogleButton role={mode === 'signup' || inviteData ? role : null}
-              label={mode === 'signup' ? `Sign up with Google as a ${isParent ? 'parent' : isDaycare ? 'daycare' : 'sitter'}` : 'Continue with Google'}
+              label={mode === 'signup' ? t(`Sign up with Google as a ${roleWord}`) : t('Continue with Google')}
               onError={m => setAlert({ t: 'e', m })}/>
-            <div className="ll-auth-or">or with email</div>
+            <div className="ll-auth-or">{t('or with email')}</div>
           </>}
 
           <form onSubmit={submit}>
-            {mode === 'signup' && input('Your name', {
+            {mode === 'signup' && input(t('Your name'), {
               value: name, onChange: e => setName(e.target.value),
               placeholder: isParent ? 'Sarah Chen' : isDaycare ? 'Jenny Park' : 'Maya Rodriguez', autoComplete: 'name',
             })}
-            {input('Email address', {
+            {input(t('Email address'), {
               type: 'email', value: email, onChange: e => setEmail(e.target.value),
-              placeholder: 'you@example.com', autoComplete: 'email',
+              placeholder: t('you@example.com'), autoComplete: 'email',
             })}
-            {mode !== 'forgot' && input('Password', {
+            {mode !== 'forgot' && input(t('Password'), {
               type: 'password', value: password, onChange: e => setPassword(e.target.value),
-              placeholder: mode === 'signup' ? 'At least 8 characters' : '••••••••',
+              placeholder: mode === 'signup' ? t('At least 8 characters') : '••••••••',
               autoComplete: mode === 'login' ? 'current-password' : 'new-password',
             })}
-            {mode === 'signup' && input('Confirm password', {
+            {mode === 'signup' && input(t('Confirm password'), {
               type: 'password', value: confirm, onChange: e => setConfirm(e.target.value),
               placeholder: '••••••••', autoComplete: 'new-password',
             })}
 
             <button type="submit" className="ll-auth-btn" disabled={loading}>
               {loading
-                ? <><Spinner/> Please wait…</>
+                ? <><Spinner/> {t('Please wait…')}</>
                 : mode === 'signup'
-                  ? `Create ${isParent ? 'parent' : isDaycare ? 'daycare' : 'sitter'} account`
-                  : mode === 'forgot' ? 'Send reset link' : 'Sign in'}
+                  ? t(`Create ${roleWord} account`)
+                  : mode === 'forgot' ? t('Send reset link') : t('Sign in')}
             </button>
             {mode === 'signup' && (
               <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', margin: '12px 0 0', lineHeight: 1.5 }}>
-                By creating an account you agree to the <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>Terms</a> and <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>Privacy Policy</a>.
+                {t('By creating an account you agree to the')} <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Terms')}</a> {t('and')} <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--sky)', fontWeight: 700 }}>{t('Privacy Policy')}</a>.
               </p>
             )}
           </form>
 
           <div className="ll-auth-foot">
-            {mode === 'login'  && <button className="ll-auth-link" onClick={() => sw('forgot')}>Forgot your password?</button>}
-            {mode === 'forgot' && <button className="ll-auth-link" onClick={() => sw('login')}>← Back to sign in</button>}
-            {mode === 'signup' && !inviteData && <>Already have an account? <button className="ll-auth-link" onClick={() => sw('login')}>Sign in</button></>}
+            {mode === 'login'  && <button className="ll-auth-link" onClick={() => sw('forgot')}>{t('Forgot your password?')}</button>}
+            {mode === 'forgot' && <button className="ll-auth-link" onClick={() => sw('login')}>← {t('Back to sign in')}</button>}
+            {mode === 'signup' && !inviteData && <>{t('Already have an account?')} <button className="ll-auth-link" onClick={() => sw('login')}>{t('Sign in')}</button></>}
           </div>
     </AuthShell>
   );

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useT } from '../../lib/i18n';
 import Spinner from '../ui/Spinner';
 import SitterAvatar from '../ui/SitterAvatar';
 import AuthShell from './AuthShell';
@@ -12,10 +13,11 @@ const FEATURES = [
 ];
 
 export default function InviteWelcome({ token, onContinue }) {
+  const t = useT();
   const [invite,  setInvite]  = useState(null);
   const [sitter,  setSitter]  = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error,   setError]   = useState(null);
+  const [error,   setError]   = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -23,7 +25,7 @@ export default function InviteWelcome({ token, onContinue }) {
       const { data, error } = await supabase.rpc('get_invite', { p_token: token });
 
       if (error || !data) {
-        setError('This invite link has expired or already been used.');
+        setError(true);
         setLoading(false);
         return;
       }
@@ -44,15 +46,16 @@ export default function InviteWelcome({ token, onContinue }) {
     <AuthShell>
       <div className="ll-auth-center">
         <div style={{ fontSize: 44, marginBottom: 8 }}>😕</div>
-        <h1 className="ll-auth-title">Invite not found</h1>
-        <p className="ll-auth-sub">{error} Already have an account? Just sign in. Otherwise, ask your sitter to send a new invite.</p>
+        <h1 className="ll-auth-title">{t('Invite not found')}</h1>
+        <p className="ll-auth-sub">{t('This invite link has expired or already been used.')} {t('Already have an account? Just sign in. Otherwise, ask your sitter to send a new invite.')}</p>
         <button className="ll-auth-btn" onClick={() => { window.location.href = '/?portal=parent'; }}>
-          Go to sign in
+          {t('Go to sign in')}
         </button>
       </div>
     </AuthShell>
   );
 
+  const place = sitter?.city ? ` · ${sitter.city}${sitter.state ? ', ' + sitter.state : ''}` : '';
   return (
     <AuthShell>
       <div className="ll-auth-center">
@@ -61,10 +64,9 @@ export default function InviteWelcome({ token, onContinue }) {
             ? <SitterAvatar url={sitter.avatar_url} name={sitter.name} size={84} radius="0"/>
             : '🧸'}
         </div>
-        <h1 className="ll-auth-title">You're invited!</h1>
+        <h1 className="ll-auth-title">{t("You're invited!")}</h1>
         <p className="ll-auth-sub">
-          <strong>{sitter?.name || 'Your sitter'}</strong> has invited <strong>{invite.family_name}</strong> to join littleloop
-          {sitter?.city ? ` · ${sitter.city}${sitter.state ? ', ' + sitter.state : ''}` : ''}.
+          <strong>{sitter?.name || t('Your sitter')}</strong> {t('has invited')} <strong>{invite.family_name}</strong> {t('to join littleloop')}{place}.
         </p>
       </div>
 
@@ -73,20 +75,20 @@ export default function InviteWelcome({ token, onContinue }) {
           <div key={title} className="ll-auth-feat">
             <div className="i" style={{ background: bg }}>{icon}</div>
             <div>
-              <div className="t">{title}</div>
-              <div className="s">{desc}</div>
+              <div className="t">{t(title)}</div>
+              <div className="s">{t(desc)}</div>
             </div>
           </div>
         ))}
       </div>
 
       <button className="ll-auth-btn" onClick={() => onContinue(invite)}>
-        Create your account →
+        {t('Create your account')} →
       </button>
       <div className="ll-auth-foot">
-        Sign up with <strong>{invite.admin_email}</strong> to connect to {invite.family_name} automatically.
+        {t('Sign up with {email} to connect to {family} automatically.', { email: invite.admin_email, family: invite.family_name })}
         <div style={{ marginTop: 8 }}>
-          Already have an account? <button className="ll-auth-link" onClick={() => { window.location.href = '/?portal=parent'; }}>Sign in</button>
+          {t('Already have an account?')} <button className="ll-auth-link" onClick={() => { window.location.href = '/?portal=parent'; }}>{t('Sign in')}</button>
         </div>
       </div>
     </AuthShell>

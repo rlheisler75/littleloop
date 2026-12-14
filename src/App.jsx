@@ -21,6 +21,7 @@ import ChoreLinkPage from './features/chores/ChoreLinkPage';
 import HomeScreen from './features/chores/HomeScreen';
 import LobbyScreen from './features/daycare/LobbyScreen';
 import { FinishSignup } from './components/auth/GoogleSignIn';
+import { syncLangFromUser } from './lib/i18n';
 
 rememberRef(); // keep ?ref= from a referral link until signup
 import LandingPage from './LandingPage';
@@ -74,11 +75,13 @@ export default function App() {
     // No role = an account just made through Google: FinishSignup asks (every email account has one).
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session ?? null);
+      if (session) syncLangFromUser(session.user);
       if (session) setUserRole(session.user.user_metadata?.role || '__pick__');
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session ?? null);
+      if (session && event === 'SIGNED_IN') syncLangFromUser(session.user);
       // While FinishSignup is saving the role, it switches the app over itself once setup is done.
       if (session) setUserRole(prev => prev === '__pick__' && event === 'USER_UPDATED' ? prev : (session.user.user_metadata?.role || '__pick__'));
       if (event === 'PASSWORD_RECOVERY') setUserRole('__reset__');

@@ -1,4 +1,6 @@
 import LoopMark from '../ui/LoopMark';
+import LangToggle from '../ui/LangToggle';
+import { useT } from '../../lib/i18n';
 // Styled to match the landing page (coral / sun / sky / mint, Fredoka + Nunito).
 export const AUTH_STYLES = `
 @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap');
@@ -67,14 +69,18 @@ export const AUTH_STYLES = `
 
 // Shared page frame for sign-in, sign-up, invite and password reset.
 export default function AuthShell({ onBack, children }) {
+  const t = useT();
   return (
     <div className="ll-auth">
       <style>{AUTH_STYLES}</style>
       <div className="ll-auth-wrap">
-        {onBack && <button className="ll-auth-back" onClick={onBack}>← Back to littleloop</button>}
+        <div style={{ display: 'flex', justifyContent: onBack ? 'space-between' : 'flex-end', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+          {onBack && <button className="ll-auth-back" style={{ marginBottom: 0 }} onClick={onBack}>← {t('Back to littleloop')}</button>}
+          <LangToggle/>
+        </div>
         <div className="ll-auth-brand">
           <div className="ll-auth-logo"><LoopMark size={24} color="#E8553F"/> littleloop</div>
-          <div className="ll-auth-tag">Independent childcare, thoughtfully connected.</div>
+          <div className="ll-auth-tag">{t('Independent childcare, thoughtfully connected.')}</div>
         </div>
         <div className="ll-auth-card">{children}</div>
       </div>
