@@ -20,6 +20,7 @@ import PublicDaycareProfile from './features/daycare/PublicDaycareProfile';
 import ChoreLinkPage from './features/chores/ChoreLinkPage';
 import HomeScreen from './features/chores/HomeScreen';
 import LobbyScreen from './features/daycare/LobbyScreen';
+import { FinishSignup } from './components/auth/GoogleSignIn';
 
 rememberRef(); // keep ?ref= from a referral link until signup
 import LandingPage from './LandingPage';
@@ -70,14 +71,16 @@ export default function App() {
       return;
     }
 
+    // No role = an account just made through Google: FinishSignup asks (every email account has one).
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session ?? null);
-      if (session) setUserRole(session.user.user_metadata?.role || 'sitter');
+      if (session) setUserRole(session.user.user_metadata?.role || '__pick__');
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session ?? null);
-      if (session) setUserRole(session.user.user_metadata?.role || 'sitter');
+      // While FinishSignup is saving the role, it switches the app over itself once setup is done.
+      if (session) setUserRole(prev => prev === '__pick__' && event === 'USER_UPDATED' ? prev : (session.user.user_metadata?.role || '__pick__'));
       if (event === 'PASSWORD_RECOVERY') setUserRole('__reset__');
       if (event === 'TOKEN_REFRESHED' && !session) {
         Object.keys(localStorage).filter(k => k.startsWith('sb-') || k.startsWith('ll_')).forEach(k => localStorage.removeItem(k));
@@ -90,7 +93,7 @@ export default function App() {
   // Accept any daycare staff invites for this email and learn whether to offer the switch.
   const uid = session?.user?.id;
   useEffect(() => {
-    if (!uid || !userRole || userRole === 'daycare' || userRole === '__reset__') { setStaffCount(0); return; }
+    if (!uid || !userRole || userRole === 'daycare' || userRole === '__reset__' || userRole === '__pick__') { setStaffCount(0); return; }
     supabase.rpc('claim_staff_invites').then(({ data }) => setStaffCount(data || 0));
     try { setView(localStorage.getItem(`ll_view_${uid}`) === 'daycare' ? 'daycare' : 'home'); } catch {}
   }, [uid, userRole]);
@@ -161,6 +164,7 @@ export default function App() {
   );
 
   // ── Authenticated ────────────────────────────────────────────────────────────
+  if (userRole === '__pick__') return <><FinishSignup session={session} onDone={r => setUserRole(r)} onSignOut={signOut}/><Analytics /></>;
   if (userRole === 'daycare') return <><DaycareDashboard session={session} onSignOut={signOut}/><Analytics /></>;
 
   if (staffCount > 0 && view === 'daycare') return (

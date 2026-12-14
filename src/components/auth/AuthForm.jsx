@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import Spinner from '../ui/Spinner';
 import { getStoredRef } from '../../lib/utils';
 import AuthShell from './AuthShell';
+import { GoogleButton } from './GoogleSignIn';
 
 
 export default function AuthForm({ portal, inviteData, initialMode = 'login', onBack }) {
@@ -137,6 +138,13 @@ export default function AuthForm({ portal, inviteData, initialMode = 'login', on
               Use <strong>{inviteData.admin_email}</strong> to connect automatically.
             </div>
           )}
+
+          {mode !== 'forgot' && <>
+            <GoogleButton role={mode === 'signup' || inviteData ? role : null}
+              label={mode === 'signup' ? `Sign up with Google as a ${isParent ? 'parent' : isDaycare ? 'daycare' : 'sitter'}` : 'Continue with Google'}
+              onError={m => setAlert({ t: 'e', m })}/>
+            <div className="ll-auth-or">or with email</div>
+          </>}
 
           <form onSubmit={submit}>
             {mode === 'signup' && input('Your name', {

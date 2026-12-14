@@ -43,6 +43,11 @@ export const AUTH_STYLES = `
 .ll-auth-btn { width: 100%; margin-top: 6px; font: 500 17px 'Fredoka', sans-serif; background: var(--coral); color: #fff; padding: 14px 20px; border-radius: 100px; border: none; cursor: pointer; box-shadow: 0 5px 0 var(--coral-dark); transition: transform .15s, box-shadow .15s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .ll-auth-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 7px 0 var(--coral-dark); }
 .ll-auth-btn:disabled { opacity: .7; cursor: default; }
+.ll-auth-google { width: 100%; font: 700 15px 'Nunito', sans-serif; background: #fff; color: #1f1f1f; padding: 12px 20px; border-radius: 100px; border: 2px solid #ECE6DC; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: border-color .15s; }
+.ll-auth-google:hover:not(:disabled) { border-color: #c9c1b4; }
+.ll-auth-google:disabled { opacity: .7; cursor: default; }
+.ll-auth-or { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--muted); font-size: 12px; font-weight: 700; }
+.ll-auth-or::before, .ll-auth-or::after { content: ''; flex: 1; height: 1px; background: #ECE6DC; }
 .ll-auth-link { background: none; border: none; cursor: pointer; font: 700 13px 'Nunito', sans-serif; color: var(--sky); padding: 0; }
 .ll-auth-link:hover { text-decoration: underline; }
 .ll-auth-note { border-radius: 14px; padding: 11px 14px; font-size: 13px; line-height: 1.5; margin-bottom: 16px; }
