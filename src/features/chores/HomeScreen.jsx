@@ -18,8 +18,8 @@ function useNow(ms = 1000) {
   return now;
 }
 
-// Between dim_from and dim_to (may cross midnight)?
-function isDim(now, from, to) {
+// Between dim_from and dim_to (may cross midnight)? Also used by the daycare lobby screen.
+export function isDim(now, from, to) {
   if (!from || !to) return false;
   const m = now.getHours() * 60 + now.getMinutes();
   const a = String(from).split(':').map(Number), b = String(to).split(':').map(Number);

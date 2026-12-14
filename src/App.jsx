@@ -5,7 +5,7 @@ import { supabase } from './lib/supabase';
 import { applyTheme } from './lib/theme';
 import { CSS } from './styles/global';
 import { DEFAULT_THEME } from './styles/themes';
-import { getPortal, getInviteToken, getSitterParam, getDaycareParam, getBrowseParam, getChoresParam, getScreenParam, rememberRef } from './lib/utils';
+import { getPortal, getInviteToken, getSitterParam, getDaycareParam, getBrowseParam, getChoresParam, getScreenParam, getLobbyParam, rememberRef } from './lib/utils';
 import Bg from './components/ui/Bg';
 import Spinner from './components/ui/Spinner';
 import AuthForm from './components/auth/AuthForm';
@@ -19,6 +19,7 @@ import DaycareDashboard from './features/daycare/DaycareDashboard';
 import PublicDaycareProfile from './features/daycare/PublicDaycareProfile';
 import ChoreLinkPage from './features/chores/ChoreLinkPage';
 import HomeScreen from './features/chores/HomeScreen';
+import LobbyScreen from './features/daycare/LobbyScreen';
 
 rememberRef(); // keep ?ref= from a referral link until signup
 import LandingPage from './LandingPage';
@@ -48,6 +49,7 @@ export default function App() {
   const browseParam = getBrowseParam();
   const choresParam = getChoresParam();
   const screenParam = getScreenParam();
+  const lobbyParam = getLobbyParam();
 
   // Inject global CSS once
   useEffect(() => {
@@ -110,6 +112,7 @@ export default function App() {
 
   // ── Family home screen (TV/tablet): no sign-in, the private address is the key ──
   if (screenParam) return <HomeScreen token={screenParam}/>;
+  if (lobbyParam) return <LobbyScreen token={lobbyParam}/>;
 
   // ── Loading ──────────────────────────────────────────────────────────────────
   if (session === undefined) return (

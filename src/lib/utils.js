@@ -38,6 +38,12 @@ export function getScreenParam() {
   return s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) ? s.toLowerCase() : null;
 }
 
+// Daycare lobby TV: ?lobby=<uuid>
+export function getLobbyParam() {
+  const s = new URLSearchParams(window.location.search).get('lobby');
+  return s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) ? s.toLowerCase() : null;
+}
+
 export function getBrowseParam() {
   return new URLSearchParams(window.location.search).get('browse') !== null;
 }

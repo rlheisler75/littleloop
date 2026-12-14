@@ -6,6 +6,7 @@ import { roleLabel, errText } from './api';
 import EnrollmentSetup from './EnrollmentSetup';
 import DaycarePlanCard from './DaycarePlanCard';
 import PublicProfileEditor from './PublicProfileEditor';
+import LobbySetup from './LobbySetup';
 
 const FIELDS = [
   ['name', 'Daycare name', 120], ['phone', 'Phone', 40], ['email', 'Email', 200],
@@ -69,6 +70,7 @@ export default function CenterTab({ facility, me, director, manager, onFacilityC
       <PublicProfileEditor facility={facility} director={director}/>
 
       {manager && <EnrollmentSetup facilityId={facility.id}/>}
+      {manager && <LobbySetup facilityId={facility.id}/>}
     </div>
   );
 }
