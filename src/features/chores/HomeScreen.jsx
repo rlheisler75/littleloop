@@ -1,7 +1,7 @@
 // The family home screen: a TV or tablet page at a private address (?screen=<token>). Clock and
 // weather, today's chores by person (tick off with a PIN when allowed), today's events, tonight's
 // dinner and the week ahead. Refreshes itself; dims at night; no sign-in.
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import { fetchWeather, dailyOutlook } from '../../lib/weather';
 import { board as choreBoard, checkKey, checkSet, dayKey, today, addDays, makeCtx, assignee } from './chores';
@@ -36,6 +36,24 @@ export default function HomeScreen({ token }) {
   const [toast, setToast] = useState(null);
   const [awake, setAwake] = useState(0);          // tap to wake from night dimming
   const pins = useRef({});                        // person id -> { pin, at } for a few minutes
+  // Shrink the chore lists until the longest one fits (long lists, or a TV/cast showing 1280×720).
+  const [fit, setFit] = useState(1);
+  const choresRef = useRef(null);
+  const fitKey = useRef('');
+  useEffect(() => {
+    const reset = () => { fitKey.current = ''; setFit(1); };
+    window.addEventListener('resize', reset);
+    document.fonts?.ready?.then(reset);             // web fonts change how much fits: measure again once loaded
+    return () => window.removeEventListener('resize', reset);
+  }, []);
+  useLayoutEffect(() => {
+    const el = choresRef.current;
+    if (!el) return;
+    const lists = [...el.querySelectorAll('[data-chorelist]')];
+    const sig = lists.map(l => l.dataset.chorelist).join('|');
+    if (sig !== fitKey.current) { fitKey.current = sig; if (fit !== 1) { setFit(1); return; } }   // what's listed changed: start over
+    if (fit > 0.5 && lists.some(l => l.scrollHeight > l.clientHeight + 2)) setFit(f => Math.max(0.5, Math.round((f - 0.05) * 100) / 100));
+  });
 
   const loadBoard = useCallback(async () => {
     const { data: d, error } = await supabase.rpc('family_screen_board', { p_token: token });
@@ -164,7 +182,7 @@ export default function HomeScreen({ token }) {
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1.55fr) minmax(0, 1fr)', gap: '1.4vw', padding: '0 2vw 2vh' }}>
         {/* Chores */}
         <Panel title="Today's chores" right={allow ? 'Tap a box to tick it off' : null}>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(n, 5)}, minmax(0, 1fr))`, gap: '0.8vw', height: '100%', minHeight: 0 }}>
+          <div ref={choresRef} style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(n, 5)}, minmax(0, 1fr))`, gap: '0.8vw', height: '100%', minHeight: 0 }}>
             {people.map(p => {
               const mine = [...b.day, ...b.week].filter(i => i.who === p.id);
               let total = 0, got = 0;
@@ -175,7 +193,8 @@ export default function HomeScreen({ token }) {
                     <span style={{ fontSize: 'clamp(16px, 1.6vw, 36px)', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
                     <span style={{ fontSize: 'clamp(12px, 1.1vw, 24px)', fontWeight: 800, opacity: .95 }}>{total ? (got === total ? '🎉 Done!' : `${got}/${total}`) : ''}</span>
                   </div>
-                  <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', padding: '0.6vh 0.6vw', display: 'flex', flexDirection: 'column', gap: '0.6vh' }}>
+                  <div data-chorelist={`${p.id}:${mine.length}`} style={{ flex: 1, minHeight: 0, overflow: 'hidden', padding: '0.6vh 0.6vw' }}>
+                   <div style={{ zoom: fit, display: 'flex', flexDirection: 'column', gap: '0.6vh' }}>
                     {!mine.length && <div style={{ color: '#9a918a', fontSize: 'clamp(12px, 1vw, 22px)', padding: '1vh 0.3vw' }}>Nothing today 🌟</div>}
                     {mine.map(it => {
                       const all = it.slots.every(s => done.has(checkKey(it.chore.id, it.period, s)));
@@ -198,6 +217,7 @@ export default function HomeScreen({ token }) {
                         </div>
                       );
                     })}
+                   </div>
                   </div>
                 </div>
               );
