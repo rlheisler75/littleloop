@@ -7,23 +7,24 @@ import { addDays } from './enrollment';
 import { errText } from './api';
 import { loadStandards, stdLabel } from './standards';
 import { PickList } from './Portfolios';
+import { plain } from '../../lib/i18n';
 
 // A week's plan, read-only (staff and parents). stdMap (optional) shows each activity's standards.
-export function LessonPlanWeek({ plan, stdMap = {} }) {
+export function LessonPlanWeek({ plan, stdMap = {}, t = plain }) {
   const acts = n => (plan.activities || []).filter(a => a.day === n);
   return (
     <div>
       {plan.theme && <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 4 }}>🌟 {plan.theme}</div>}
       {plan.goals && (
         <div style={{ fontSize: 13, color: 'var(--text-dim)', whiteSpace: 'pre-wrap', lineHeight: 1.6, marginBottom: 10 }}>
-          <strong style={{ color: 'var(--text)' }}>This week's goals: </strong>{plan.goals}
+          <strong style={{ color: 'var(--text)' }}>{t("This week's goals:")} </strong>{plan.goals}
         </div>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: 8 }}>
         {DAYS.map(d => (
           <div key={d.n} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '8px 10px', background: 'var(--input-bg)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
-              <span style={{ fontSize: 13, fontWeight: 800 }}>{d.label}</span>
+              <span style={{ fontSize: 13, fontWeight: 800 }}>{t(d.label)}</span>
               <span style={{ fontSize: 11, color: 'var(--text-faint)' }}>{dayDate(plan.week_start, d.n)}</span>
             </div>
             {acts(d.n).length === 0 && <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>—</div>}
@@ -31,10 +32,10 @@ export function LessonPlanWeek({ plan, stdMap = {} }) {
               const ar = areaOf(a.area);
               return (
                 <div key={a.id} style={{ padding: '5px 0', borderTop: '1px dashed var(--border)' }}>
-                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '.5px', textTransform: 'uppercase', color: 'var(--text-faint)' }}>{ar.icon} {ar.label}</div>
+                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '.5px', textTransform: 'uppercase', color: 'var(--text-faint)' }}>{ar.icon} {t(ar.label)}</div>
                   <div style={{ fontSize: 13, fontWeight: 700 }}>{a.title}</div>
                   {a.description && <div style={{ fontSize: 12, color: 'var(--text-dim)', whiteSpace: 'pre-wrap' }}>{a.description}</div>}
-                  {a.materials && <div style={{ fontSize: 11, color: 'var(--text-faint)', fontStyle: 'italic' }}>Materials: {a.materials}</div>}
+                  {a.materials && <div style={{ fontSize: 11, color: 'var(--text-faint)', fontStyle: 'italic' }}>{t('Materials:')} {a.materials}</div>}
                   {(a.standards || []).some(id => stdMap[id]) && (
                     <div style={{ fontSize: 10, color: 'var(--text-faint)', marginTop: 2 }} title={(a.standards || []).map(id => stdMap[id] && stdLabel(stdMap[id])).filter(Boolean).join('\n')}>
                       📐 {(a.standards || []).map(id => stdMap[id] && (stdMap[id].code ? `${stdMap[id].code} ${stdMap[id].statement}` : stdMap[id].statement)).filter(Boolean).join(' · ')}

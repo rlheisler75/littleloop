@@ -8,11 +8,12 @@ import { careKind } from './care';
 import { errText } from './api';
 import { buildWeekSnapshot, photoUrls, printWeeklyOverview } from './standards';
 import { EntryCard } from './Portfolios';
+import { plain, locale } from '../../lib/i18n';
 
 const COUNT_KINDS = ['meal', 'bottle', 'nap', 'diaper', 'potty', 'activity'];
 
 // The overview itself (staff preview and parents)
-export function WeeklyView({ ov }) {
+export function WeeklyView({ ov, t = plain }) {
   const s = ov.snapshot || {};
   const [entries, setEntries] = useState([]);
   const [urls, setUrls] = useState({});
@@ -26,23 +27,24 @@ export function WeeklyView({ ov }) {
     })();
   }, [ov.id, (s.entry_ids || []).join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const counts = COUNT_KINDS.filter(k => s.counts?.[k]).map(k => `${careKind(k).icon} ${s.counts[k]} ${careKind(k).label.toLowerCase()}${s.counts[k] === 1 ? '' : 's'}`);
+  const counts = COUNT_KINDS.filter(k => s.counts?.[k]).map(k => `${careKind(k).icon} ${t(s.counts[k] === 1 ? `{n} ${careKind(k).label.toLowerCase()}` : `{n} ${careKind(k).label.toLowerCase()}s`, { n: s.counts[k] })}`);
+  const loc = t === plain ? [] : locale();
   return (
     <div>
       {ov.note && <div style={{ fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap', padding: '10px 12px', borderRadius: 10, background: 'var(--input-bg)', borderLeft: '3px solid var(--accent)', marginBottom: 10 }}>{ov.note}</div>}
       <div style={{ fontSize: 13, marginBottom: 8 }}>
-        <b>{s.days_in || 0}</b> day{s.days_in === 1 ? '' : 's'} at daycare
-        {s.days?.length > 0 && <span style={{ color: 'var(--text-faint)' }}> ({s.days.map(d => new Date(d + 'T12:00:00').toLocaleDateString([], { weekday: 'short' })).join(', ')})</span>}
+        {t(s.days_in === 1 ? '{n} day at daycare' : '{n} days at daycare', { n: s.days_in || 0 })}
+        {s.days?.length > 0 && <span style={{ color: 'var(--text-faint)' }}> ({s.days.map(d => new Date(d + 'T12:00:00').toLocaleDateString(loc, { weekday: 'short' })).join(', ')})</span>}
         {counts.length > 0 && <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 2 }}>{counts.join(' · ')}</div>}
       </div>
       {(s.theme || s.activities?.length > 0) && (
         <div style={{ marginBottom: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 4 }}>What we did{s.theme ? `: ${s.theme}` : ''}</div>
+          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 4 }}>{t('What we did')}{s.theme ? `: ${s.theme}` : ''}</div>
           {DAYS.map(d => {
             const list = (s.activities || []).filter(a => a.day === d.n);
             return list.length ? (
               <div key={d.n} style={{ fontSize: 12, marginBottom: 2 }}>
-                <b>{d.short}</b> <span style={{ color: 'var(--text-dim)' }}>{list.map(a => `${areaOf(a.area).icon} ${a.title}`).join(' · ')}</span>
+                <b>{t(d.short)}</b> <span style={{ color: 'var(--text-dim)' }}>{list.map(a => `${areaOf(a.area).icon} ${a.title}`).join(' · ')}</span>
               </div>
             ) : null;
           })}
@@ -50,13 +52,13 @@ export function WeeklyView({ ov }) {
       )}
       {s.skills?.length > 0 && (
         <div style={{ marginBottom: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 4 }}>Skills we noticed</div>
+          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 4 }}>{t('Skills we noticed')}</div>
           {s.skills.map((k, i) => {
             const l = levelOf(k.level);
             return (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, padding: '3px 0', borderTop: i ? '1px dashed var(--border)' : 'none' }}>
                 <span>{domainOf(k.domain).icon} {k.name}</span>
-                {l && <span style={{ fontWeight: 700, color: l.color, whiteSpace: 'nowrap' }}>{l.label}</span>}
+                {l && <span style={{ fontWeight: 700, color: l.color, whiteSpace: 'nowrap' }}>{t(l.label)}</span>}
               </div>
             );
           })}
@@ -64,9 +66,9 @@ export function WeeklyView({ ov }) {
       )}
       {entries.length > 0 && (
         <div>
-          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 6 }}>From the portfolio</div>
+          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 6 }}>{t('From the portfolio')}</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
-            {entries.map(e => <div key={e.id} className="card" style={{ padding: 0, overflow: 'hidden' }}><EntryCard entry={e} urls={urls}/></div>)}
+            {entries.map(e => <div key={e.id} className="card" style={{ padding: 0, overflow: 'hidden' }}><EntryCard entry={e} urls={urls} t={t}/></div>)}
           </div>
         </div>
       )}

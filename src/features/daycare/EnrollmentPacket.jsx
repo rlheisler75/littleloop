@@ -9,9 +9,20 @@ import { SectionBody } from '../agreements/AgreementView';
 import StateChip from './StateChip';
 import DocUploadModal from './DocUploadModal';
 import { loadEnrollment, packetItems, formState, typesForChild, docState, fmtDate, fmtStamp, openDocument } from './enrollment';
+import { useT } from '../../lib/i18n';
+
+// A document's status chip in the family's language (docState builds English labels with dates).
+function docLabel(s, t) {
+  const exp = s.doc?.expires_on ? fmtDate(s.doc.expires_on) : '';
+  if (s.state === 'expired')  return t('Expired {date}', { date: exp });
+  if (s.state === 'expiring') return t('Expires {date}', { date: exp });
+  if (s.state === 'ok')       return exp ? t('On file · expires {date}', { date: exp }) : t('On file');
+  return t(s.label);
+}
 
 // Parent side: everything the daycare needs from the family, in one place.
 export default function EnrollmentPacket({ open, onClose, facility, familyId, memberRole, onChanged }) {
+  const t = useT();
   const canSign  = memberRole === 'admin' || memberRole === 'member';
   const isAdmin  = memberRole === 'admin';
   const [data,      setData]      = useState(null);
@@ -42,6 +53,7 @@ export default function EnrollmentPacket({ open, onClose, facility, familyId, me
   useEffect(() => { if (open) { setData(null); setSigning(null); setError(null); load(); } }, [open, load]);
 
   const changed = () => { load(); onChanged?.(); };
+  const openDoc = async path => { const e = await openDocument(path); setError(e ? t(e) : null); };
 
   if (!open) return null;
   const contacts = info ? { emergency: info.contacts.filter(c => c.kind === 'emergency').length, pickup: info.contacts.filter(c => c.kind === 'pickup').length } : null;
@@ -56,24 +68,24 @@ export default function EnrollmentPacket({ open, onClose, facility, familyId, me
             onBack={() => setSigning(null)} onSigned={() => { setSigning(null); changed(); }}/>
         ) : (
           <>
-            <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600 }}>Enrollment packet</div>
-            <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>For {facility.name}</div>
+            <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600 }}>{t('Enrollment packet')}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>{t('For {daycare}', { daycare: facility.name })}</div>
 
             {!data ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner/></div> : (
               <>
-                <Progress done={done} total={items.length}/>
+                <Progress done={done} total={items.length} t={t}/>
                 {error && <div className="al al-e">{error}</div>}
 
-                <SectionLabel>Forms to sign</SectionLabel>
+                <SectionLabel>{t('Forms to sign')}</SectionLabel>
                 <div style={{ marginBottom: 18 }}>
-                  {data.forms.length === 0 && <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>No forms.</div>}
+                  {data.forms.length === 0 && <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t('No forms.')}</div>}
                   {data.forms.map(f => {
                     const s = formState(f, data.latestResp[`${familyId}:${f.id}`]);
                     return (
-                      <Row key={f.id} title={f.title} sub={s.resp ? `${s.resp.signed_name} · ${fmtStamp(s.resp.signed_at)}` : f.consent_question ? 'Yes / No question' : null}
-                        chip={<StateChip state={s.state} label={s.label}/>}
+                      <Row key={f.id} title={f.title} sub={s.resp ? `${s.resp.signed_name} · ${fmtStamp(s.resp.signed_at)}` : f.consent_question ? t('Yes / No question') : null}
+                        chip={<StateChip state={s.state} label={t(s.label)}/>}
                         action={<button className={s.state === 'done' ? 'bg' : 'bp'} style={smallBtn} onClick={() => setSigning(f)}>
-                          {s.state === 'done' ? (f.consent_question ? 'Change' : 'View') : 'Read & sign'}
+                          {s.state === 'done' ? (f.consent_question ? t('Change') : t('View')) : t('Read & sign')}
                         </button>}/>
                     );
                   })}
@@ -82,44 +94,44 @@ export default function EnrollmentPacket({ open, onClose, facility, familyId, me
                 {kids.map(c => (
                   <div key={c.id} style={{ marginBottom: 18 }}>
                     <SectionLabel>{c.avatar || '🌟'} {c.preferred_name || c.name}</SectionLabel>
-                    {typesForChild(data.docTypes, c).map(t => {
-                      const s = docState(t, data.latestDoc[`${c.id}:${t.id}`]);
+                    {typesForChild(data.docTypes, c).map(ty => {
+                      const s = docState(ty, data.latestDoc[`${c.id}:${ty.id}`]);
                       return (
-                        <Row key={t.id} title={t.name} sub={t.description}
-                          chip={<StateChip state={s.state} label={s.label}/>}
+                        <Row key={ty.id} title={ty.name} sub={ty.description}
+                          chip={<StateChip state={s.state} label={docLabel(s, t)}/>}
                           action={<span style={{ display: 'flex', gap: 6 }}>
-                            {s.doc && <button className="bg" style={smallBtn} onClick={async () => setError(await openDocument(s.doc.file_path))}>View</button>}
-                            <button className={s.state === 'ok' ? 'bg' : 'bp'} style={smallBtn} onClick={() => setUploading({ child: c, type: t })}>{s.doc ? 'Replace' : 'Upload'}</button>
+                            {s.doc && <button className="bg" style={smallBtn} onClick={() => openDoc(s.doc.file_path)}>{t('View')}</button>}
+                            <button className={s.state === 'ok' ? 'bg' : 'bp'} style={smallBtn} onClick={() => setUploading({ child: c, type: ty })}>{s.doc ? t('Replace') : t('Upload')}</button>
                           </span>}/>
                       );
                     })}
                     {data.otherDocs.filter(d => d.child_id === c.id).map(d => (
-                      <Row key={d.id} title={d.label || d.file_name || 'Document'} sub={`Added ${fmtStamp(d.created_at)}`}
-                        chip={<StateChip state="ok" label="On file"/>}
-                        action={<button className="bg" style={smallBtn} onClick={async () => setError(await openDocument(d.file_path))}>View</button>}/>
+                      <Row key={d.id} title={d.label || d.file_name || t('Document')} sub={t('Added {when}', { when: fmtStamp(d.created_at) })}
+                        chip={<StateChip state="ok" label={t('On file')}/>}
+                        action={<button className="bg" style={smallBtn} onClick={() => openDoc(d.file_path)}>{t('View')}</button>}/>
                     ))}
-                    <Row title="Health & diet details" sub="Allergies, diet, medications, doctor"
-                      chip={<StateChip state={c.health_confirmed_at ? 'done' : 'todo'} label={c.health_confirmed_at ? `Confirmed ${fmtStamp(c.health_confirmed_at)}` : 'Please review'}/>}
-                      action={isAdmin ? <button className={c.health_confirmed_at ? 'bg' : 'bp'} style={smallBtn} onClick={() => setEditKid(c)}>Review</button> : null}/>
+                    <Row title={t('Health & diet details')} sub={t('Allergies, diet, medications, doctor')}
+                      chip={<StateChip state={c.health_confirmed_at ? 'done' : 'todo'} label={c.health_confirmed_at ? t('Confirmed {when}', { when: fmtStamp(c.health_confirmed_at) }) : t('Please review')}/>}
+                      action={isAdmin ? <button className={c.health_confirmed_at ? 'bg' : 'bp'} style={smallBtn} onClick={() => setEditKid(c)}>{t('Review')}</button> : null}/>
                     <button onClick={() => setUploading({ child: c, type: null })}
                       style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '4px 0' }}>
-                      + Another document
+                      + {t('Another document')}
                     </button>
                   </div>
                 ))}
-                {kids.length === 0 && <div className="al al-i">The daycare hasn't enrolled any of your children yet.</div>}
+                {kids.length === 0 && <div className="al al-i">{t("The daycare hasn't enrolled any of your children yet.")}</div>}
 
-                <SectionLabel>Emergency contacts & approved pickups</SectionLabel>
-                <Row title={`${contacts.emergency} emergency contact${contacts.emergency === 1 ? '' : 's'} · ${contacts.pickup} approved pickup${contacts.pickup === 1 ? '' : 's'}`}
-                  sub="Shared with the daycare so staff know who to call and who may pick up."
-                  chip={<StateChip state={contacts.emergency && contacts.pickup ? 'done' : 'todo'} label={contacts.emergency && contacts.pickup ? 'Done' : 'Needed'}/>}
-                  action={isAdmin ? <button className="bg" style={smallBtn} onClick={() => setEditInfo(true)}>Edit</button> : null}/>
+                <SectionLabel>{t('Emergency contacts & approved pickups')}</SectionLabel>
+                <Row title={`${t(contacts.emergency === 1 ? '{n} emergency contact' : '{n} emergency contacts', { n: contacts.emergency })} · ${t(contacts.pickup === 1 ? '{n} approved pickup' : '{n} approved pickups', { n: contacts.pickup })}`}
+                  sub={t('Shared with the daycare so staff know who to call and who may pick up.')}
+                  chip={<StateChip state={contacts.emergency && contacts.pickup ? 'done' : 'todo'} label={contacts.emergency && contacts.pickup ? t('Done') : t('Needed')}/>}
+                  action={isAdmin ? <button className="bg" style={smallBtn} onClick={() => setEditInfo(true)}>{t('Edit')}</button> : null}/>
 
-                {!isAdmin && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 10 }}>Your family's admin can update health details and contacts.</div>}
-                {facility.phone && <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 12 }}>Questions? Call {facility.name} at <a href={`tel:${facility.phone}`} style={{ color: 'var(--accent)' }}>{facility.phone}</a>.</div>}
+                {!isAdmin && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 10 }}>{t("Your family's admin can update health details and contacts.")}</div>}
+                {facility.phone && <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 12 }}>{t('Questions? Call {daycare} at', { daycare: facility.name })} <a href={`tel:${facility.phone}`} style={{ color: 'var(--accent)' }}>{facility.phone}</a>.</div>}
               </>
             )}
-            <button className="bg" onClick={onClose} style={{ marginTop: 16 }}>Close</button>
+            <button className="bg" onClick={onClose} style={{ marginTop: 16 }}>{t('Close')}</button>
           </>
         )}
       </Modal>
@@ -133,12 +145,12 @@ export default function EnrollmentPacket({ open, onClose, facility, familyId, me
 
 const smallBtn = { fontSize: 11, padding: '5px 11px' };
 
-function Progress({ done, total }) {
+function Progress({ done, total, t }) {
   const pct = total ? Math.round((done / total) * 100) : 100;
   return (
     <div style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, marginBottom: 5 }}>
-        <span>{done === total ? 'All done. Thank you!' : `${done} of ${total} done`}</span>
+        <span>{done === total ? t('All done. Thank you!') : t('{done} of {total} done', { done, total })}</span>
         <span style={{ color: 'var(--text-faint)' }}>{pct}%</span>
       </div>
       <div style={{ height: 6, background: 'var(--border)', borderRadius: 6, overflow: 'hidden' }}>
@@ -162,6 +174,7 @@ function Row({ title, sub, chip, action }) {
 }
 
 function SignForm({ form, resp, familyId, canSign, onBack, onSigned }) {
+  const t = useT();
   const [answer, setAnswer] = useState(resp?.answer || '');
   const [name,   setName]   = useState('');
   const [saving, setSaving] = useState(false);
@@ -171,29 +184,29 @@ function SignForm({ form, resp, familyId, canSign, onBack, onSigned }) {
   async function sign(e) {
     e.preventDefault();
     setError(null);
-    if (form.consent_question && !answer) { setError('Choose Yes or No.'); return; }
-    if (name.trim().length < 2) { setError('Type your full name to sign.'); return; }
+    if (form.consent_question && !answer) { setError(t('Choose Yes or No.')); return; }
+    if (name.trim().length < 2) { setError(t('Type your full name to sign.')); return; }
     setSaving(true);
     const { error: err } = await supabase.rpc('sign_facility_form', { p_form_id: form.id, p_family_id: familyId, p_name: name.trim(), p_answer: form.consent_question ? answer : null });
     setSaving(false);
-    if (err) { setError(err.message); return; }
+    if (err) { setError(t(err.message)); return; }
     onSigned();
   }
 
   return (
     <div>
-      <button onClick={onBack} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0, marginBottom: 10 }}>← Back to the packet</button>
+      <button onClick={onBack} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0, marginBottom: 10 }}>← {t('Back to the packet')}</button>
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 10 }}>{form.title}</div>
       <div style={{ fontSize: 13, lineHeight: 1.65, color: 'var(--text-dim)', maxHeight: '40vh', overflowY: 'auto', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 12, marginBottom: 14 }}>
         <SectionBody body={form.body}/>
       </div>
       {current && (
         <div className="al al-s">
-          Signed by {resp.signed_name} on {fmtStamp(resp.signed_at)}{form.consent_question ? `, answer: ${resp.answer === 'yes' ? 'Yes' : 'No'}` : ''}.
-          {form.consent_question ? ' You can change your answer below.' : ''}
+          {t('Signed by {name} on {when}', { name: resp.signed_name, when: fmtStamp(resp.signed_at) })}{form.consent_question ? `, ${t('answer:')} ${resp.answer === 'yes' ? t('Yes') : t('No')}` : ''}.
+          {form.consent_question ? ` ${t('You can change your answer below.')}` : ''}
         </div>
       )}
-      {resp && !current && <div className="al al-w">This form changed since you signed it. Please read and sign again.</div>}
+      {resp && !current && <div className="al al-w">{t('This form changed since you signed it. Please read and sign again.')}</div>}
       {error && <div className="al al-e">{error}</div>}
       {canSign && (!current || form.consent_question) ? (
         <form onSubmit={sign}>
@@ -201,7 +214,7 @@ function SignForm({ form, resp, familyId, canSign, onBack, onSigned }) {
             <div style={{ marginBottom: 14 }}>
               <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>{form.consent_question}</div>
               <div style={{ display: 'flex', gap: 8 }}>
-                {[['yes', 'Yes'], ['no', 'No']].map(([v, l]) => (
+                {[['yes', t('Yes')], ['no', t('No')]].map(([v, l]) => (
                   <label key={v} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 12, cursor: 'pointer', fontSize: 13, fontWeight: 700,
                     border: `1px solid ${answer === v ? 'var(--accent)' : 'var(--border)'}`, background: answer === v ? 'color-mix(in srgb,var(--accent) 12%,transparent)' : 'var(--input-bg)' }}>
                     <input type="radio" name="consent" checked={answer === v} onChange={() => setAnswer(v)}/> {l}
@@ -210,12 +223,12 @@ function SignForm({ form, resp, familyId, canSign, onBack, onSigned }) {
               </div>
             </div>
           )}
-          <label className="fl">Type your full name to sign</label>
-          <input className="fi" value={name} onChange={e => setName(e.target.value)} placeholder="Your full name" maxLength={120} autoComplete="name"/>
-          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: -8, marginBottom: 14 }}>Typing your name and pressing Sign is your signature on this form.</div>
-          <button type="submit" className="bp full" disabled={saving}>{saving ? <Spinner/> : current ? 'Save my new answer' : 'Sign'}</button>
+          <label className="fl">{t('Type your full name to sign')}</label>
+          <input className="fi" value={name} onChange={e => setName(e.target.value)} placeholder={t('Your full name')} maxLength={120} autoComplete="name"/>
+          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: -8, marginBottom: 14 }}>{t('Typing your name and pressing Sign is your signature on this form.')}</div>
+          <button type="submit" className="bp full" disabled={saving}>{saving ? <Spinner/> : current ? t('Save my new answer') : t('Sign')}</button>
         </form>
-      ) : !canSign ? <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>A parent in your family needs to sign this.</div> : null}
+      ) : !canSign ? <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t('A parent in your family needs to sign this.')}</div> : null}
     </div>
   );
 }

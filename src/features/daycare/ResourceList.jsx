@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { RESOURCE_CATEGORIES, openResourceFile, hostOf } from './resources';
+import { plain } from '../../lib/i18n';
 
-// Resources grouped by category. Read-only for parents; staff pass onEdit.
-export default function ResourceList({ items, onEdit = null, showHidden = false }) {
+// Resources grouped by category. Read-only for parents (they pass t); staff pass onEdit.
+export default function ResourceList({ items, onEdit = null, showHidden = false, t = plain }) {
   const [err, setErr] = useState(null);
   const visible = showHidden ? items : items.filter(r => r.published);
   if (!visible.length) return null;
@@ -10,7 +11,7 @@ export default function ResourceList({ items, onEdit = null, showHidden = false 
   async function openFile(r) {
     setErr(null);
     const e = await openResourceFile(r.file_path);
-    if (e) setErr(e);
+    if (e) setErr(t(e));
   }
 
   return (
@@ -22,7 +23,7 @@ export default function ResourceList({ items, onEdit = null, showHidden = false 
         return (
           <div key={cat.id} style={{ marginBottom: 16 }}>
             <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.8px', textTransform: 'uppercase', color: 'var(--text-faint)', marginBottom: 6 }}>
-              {cat.icon} {cat.label}
+              {cat.icon} {t(cat.label)}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {list.map(r => (
@@ -42,7 +43,7 @@ export default function ResourceList({ items, onEdit = null, showHidden = false 
                         )}
                         {r.file_path && (
                           <button onClick={() => openFile(r)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>
-                            📎 {r.file_name || 'Open file'}
+                            📎 {r.file_name || t('Open file')}
                           </button>
                         )}
                       </div>

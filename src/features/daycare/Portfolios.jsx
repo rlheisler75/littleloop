@@ -5,6 +5,7 @@ import Spinner from '../../components/ui/Spinner';
 import { DOMAINS, domainOf, bandForDob, loadSkills, childName } from './learning';
 import { localDate, fmtDate } from './enrollment';
 import { errText } from './api';
+import { plain } from '../../lib/i18n';
 import {
   KINDS, kindOf, loadStandards, stdLabel, bandMatches, PHOTO_ACCEPT, PHOTO_MAX,
   uploadPortfolioPhoto, copyPortfolioPhoto, removePortfolioPhotos, photoUrls, printPortfolio,
@@ -189,7 +190,7 @@ export default function Portfolios({ facility, facilityId, rooms, kids, myRoomId
 }
 
 // One entry, read-only (staff and parents)
-export function EntryCard({ entry: e, urls, skillMap = {}, stdMap = {} }) {
+export function EntryCard({ entry: e, urls, skillMap = {}, stdMap = {}, t = plain }) {
   const k = kindOf(e.kind);
   const photos = (e.photo_paths || []).filter(p => urls[p]);
   return (
@@ -205,16 +206,16 @@ export function EntryCard({ entry: e, urls, skillMap = {}, stdMap = {} }) {
       )}
       <div style={{ padding: '10px 12px' }}>
         <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '.5px', textTransform: 'uppercase', color: 'var(--text-faint)' }}>
-          {k.icon} {k.label} · {fmtDate(e.observed_on)}
+          {k.icon} {t(k.label)} · {fmtDate(e.observed_on)}
         </div>
         <div style={{ fontSize: 14, fontWeight: 800, margin: '2px 0 4px' }}>{e.title}</div>
         {e.story && <div style={{ fontSize: 12, color: 'var(--text-dim)', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{e.story}</div>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
-          {(e.domains || []).map(d => <Tag key={d}>{domainOf(d).icon} {domainOf(d).label}</Tag>)}
+          {(e.domains || []).map(d => <Tag key={d}>{domainOf(d).icon} {t(domainOf(d).label)}</Tag>)}
           {(e.skill_ids || []).map(id => skillMap[id] && <Tag key={id}>🌱 {skillMap[id].name}</Tag>)}
           {(e.standard_ids || []).map(id => stdMap[id] && <Tag key={id} title={stdMap[id].area}>📐 {stdLabel(stdMap[id])}</Tag>)}
         </div>
-        {e.created_by_name && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 6 }}>From {e.created_by_name}</div>}
+        {e.created_by_name && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 6 }}>{t('From {name}', { name: e.created_by_name })}</div>}
       </div>
     </div>
   );

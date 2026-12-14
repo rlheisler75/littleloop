@@ -6,6 +6,7 @@ import { LEVELS, levelOf, byDomain, bandForDob, bandOf, defaultPeriod, loadSkill
 import { notifyParents } from './care';
 import { fmtDate, fmtStamp } from './enrollment';
 import { errText } from './api';
+import { plain } from '../../lib/i18n';
 
 const when = ts => new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -16,14 +17,14 @@ export function CardStatus({ card }) {
   return <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20, background: bg, color: fg }}>{label}</span>;
 }
 
-function LevelPill({ id }) {
+function LevelPill({ id, t = plain }) {
   const l = levelOf(id);
   if (!l) return null;
-  return <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, color: '#fff', background: l.color, borderRadius: 8, padding: '2px 8px' }}>{l.label}</span>;
+  return <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, color: '#fff', background: l.color, borderRadius: 8, padding: '2px 8px' }}>{t(l.label)}</span>;
 }
 
-// A sent report card, read-only (staff and parents). Skills not assessed are left out.
-export function ReportCardView({ card }) {
+// A sent report card, read-only (staff and parents; parents pass t). Skills not assessed are left out.
+export function ReportCardView({ card, t = plain }) {
   const sections = byDomain((card.skills || []).filter(s => s.level));
   const box = (title, text) => text ? (
     <div style={{ marginTop: 12 }}>
@@ -34,24 +35,24 @@ export function ReportCardView({ card }) {
   return (
     <div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11, color: 'var(--text-faint)', marginBottom: 8 }}>
-        {LEVELS.map(l => <span key={l.id}><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: l.color, marginRight: 4 }}/>{l.label}</span>)}
+        {LEVELS.map(l => <span key={l.id}><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: l.color, marginRight: 4 }}/>{t(l.label)}</span>)}
       </div>
-      {sections.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>No skills were assessed on this report card.</div>}
+      {sections.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('No skills were assessed on this report card.')}</div>}
       {sections.map(d => (
         <div key={d.id} style={{ marginBottom: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, margin: '6px 0 2px' }}>{d.icon} {d.label}</div>
+          <div style={{ fontSize: 13, fontWeight: 800, margin: '6px 0 2px' }}>{d.icon} {t(d.label)}</div>
           {d.items.map(s => (
             <div key={s.skill_id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderTop: '1px solid var(--border)' }}>
-              <span style={{ flex: 1, fontSize: 13 }}>{s.name}</span><LevelPill id={s.level}/>
+              <span style={{ flex: 1, fontSize: 13 }}>{s.name}</span><LevelPill id={s.level} t={t}/>
             </div>
           ))}
           {card.comments?.[d.id] && <div style={{ fontSize: 12, color: 'var(--text-dim)', whiteSpace: 'pre-wrap', padding: '6px 10px', marginTop: 4, borderLeft: '3px solid var(--border)' }}>{card.comments[d.id]}</div>}
         </div>
       ))}
-      {box('Strengths and highlights', card.summary)}
-      {box('Next steps', card.next_steps)}
+      {box(t('Strengths and highlights'), card.summary)}
+      {box(t('Next steps'), card.next_steps)}
       {(card.notes || []).map((n, i) => (
-        <div key={i} className="al al-w" style={{ marginTop: 8, fontSize: 12 }}><strong>Note {fmtStamp(n.at)}{n.by_name ? ` from ${n.by_name}` : ''}:</strong> {n.text}</div>
+        <div key={i} className="al al-w" style={{ marginTop: 8, fontSize: 12 }}><strong>{n.by_name ? t('Note {when} from {name}:', { when: fmtStamp(n.at), name: n.by_name }) : t('Note {when}:', { when: fmtStamp(n.at) })}</strong> {n.text}</div>
       ))}
     </div>
   );

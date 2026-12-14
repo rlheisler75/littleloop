@@ -40,26 +40,28 @@ export function minutesText(mins) {
 }
 
 // One line describing an entry, for timelines and the parent's report.
-export function describe(log) {
+// t: the translator on the parent's report (lib/i18n.js); picked choices (Wet, Happy…) translate,
+// words a teacher typed show as typed.
+export function describe(log, t = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m))) {
   const k = careKind(log.kind);
   const bits = [];
   if (log.kind === 'nap') {
     if (log.ended_at) {
       const mins = Math.max(1, Math.round((new Date(log.ended_at) - new Date(log.started_at)) / 60000));
-      bits.push(`Slept ${clock(log.started_at)} – ${clock(log.ended_at)} (${minutesText(mins)})`);
-    } else bits.push(`Fell asleep at ${clock(log.started_at)}`);
+      bits.push(t('Slept {from} – {to} ({length})', { from: clock(log.started_at), to: clock(log.ended_at), length: minutesText(mins) }));
+    } else bits.push(t('Fell asleep at {time}', { time: clock(log.started_at) }));
   } else if (log.kind === 'meal') {
-    if (log.meal) bits.push(mealLabel(log.meal));                       // which meal (for meal counts)
-    if (log.amount) bits.push(`Ate ${log.amount.toLowerCase()}`); else if (!log.meal) bits.push('Meal');
+    if (log.meal) bits.push(t(mealLabel(log.meal)));                    // which meal (for meal counts)
+    if (log.amount) bits.push(t(`Ate ${log.amount.toLowerCase()}`)); else if (!log.meal) bits.push(t('Meal'));
     if (log.detail) bits.push(log.detail);
   } else if (log.kind === 'bottle') {
-    bits.push(log.amount ? `${log.amount} oz` : 'Bottle');
-    if (log.detail) bits.push(log.detail.toLowerCase());
+    bits.push(log.amount ? `${log.amount} oz` : t('Bottle'));
+    if (log.detail) bits.push(t(log.detail).toLowerCase());
   } else if (log.kind === 'mood') {
-    bits.push(`${MOOD_ICON[log.detail] || ''} ${log.detail || 'Mood'}`.trim());
+    bits.push(`${MOOD_ICON[log.detail] || ''} ${log.detail ? t(log.detail) : t('Mood')}`.trim());
   } else if (log.detail) {
-    bits.push(log.detail);
-  } else bits.push(k.label);
+    bits.push(t(log.detail));
+  } else bits.push(t(k.label));
   return bits.join(' · ');
 }
 

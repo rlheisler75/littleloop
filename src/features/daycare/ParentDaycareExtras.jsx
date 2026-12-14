@@ -228,7 +228,7 @@ function ParentDaily({ facility, kids, userId, onClose }) {
                     {rep?.sent_at ? t('Sent {time}', { time: clock(rep.sent_at) }) : isToday ? t('Updating live') : ''}
                   </span>
                 </div>
-                <DailyReportView logs={data.logs[k.id] || []} checkins={data.checks[k.id] || []} report={rep}/>
+                <DailyReportView logs={data.logs[k.id] || []} checkins={data.checks[k.id] || []} report={rep} t={t}/>
                 {rep?.sent_at && userId && <ReportResponse report={rep} userId={userId} facilityId={facility.id} familyId={k.family_id} childName={k.preferred_name || k.name} day={day}/>}
               </div>
             );
@@ -364,7 +364,7 @@ function ParentResources({ facility, onClose }) {
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 2 }}>📚 {t('Resources')}</div>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>{t('Shared by {daycare}', { daycare: facility.name })}</div>
       <div style={{ maxHeight: '62vh', overflowY: 'auto' }}>
-        {!items ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div> : <ResourceList items={items}/>}
+        {!items ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div> : <ResourceList items={items} t={t}/>}
       </div>
       <button className="bg full" style={{ marginTop: 10 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
@@ -478,7 +478,7 @@ function ParentLessonPlans({ facility, rooms, onClose }) {
           : plans.map(p => (
             <div key={p.id} style={{ marginBottom: 14 }}>
               {rooms.length > 1 && <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.6px', color: 'var(--text-faint)', marginBottom: 4 }}>{rooms.find(r => r.id === p.classroom_id)?.name}</div>}
-              <LessonPlanWeek plan={p} stdMap={stdMap}/>
+              <LessonPlanWeek plan={p} stdMap={stdMap} t={t}/>
             </div>
           ))}
       </div>
@@ -513,7 +513,7 @@ function ParentWeekly({ facility, kids, rooms, onClose }) {
         <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>
           {[weekText(current.week_start), roomName, current.sent_by_name && t('From {name}', { name: current.sent_by_name })].filter(Boolean).join(' · ')}
         </div>
-        <div style={{ maxHeight: '60vh', overflowY: 'auto' }}><WeeklyView ov={current}/></div>
+        <div style={{ maxHeight: '60vh', overflowY: 'auto' }}><WeeklyView ov={current} t={t}/></div>
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
           <button className="bg" onClick={() => printWeeklyOverview(current, c, facility.name, roomName)}>🖨 {t('Print')}</button>
           <button className="bg full" onClick={() => { setOpenId(null); load(); }}>{t('Back')}</button>
@@ -583,7 +583,7 @@ function ParentPortfolio({ facility, kids, onClose }) {
         {!rows ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div>
           : !rows.length ? <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('Nothing shared for {name} yet.', { name: childName(child) })}</div>
           : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
-              {rows.map(e => <div key={e.id} className="card" style={{ padding: 0, overflow: 'hidden' }}><EntryCard entry={e} urls={urls} stdMap={stdMap}/></div>)}
+              {rows.map(e => <div key={e.id} className="card" style={{ padding: 0, overflow: 'hidden' }}><EntryCard entry={e} urls={urls} stdMap={stdMap} t={t}/></div>)}
             </div>}
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
@@ -660,7 +660,7 @@ function ReadReportCard({ card, child, facility, roomName, onBack }) {
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>
         {[facility.name, roomName, card.created_by_name && t('Teacher: {name}', { name: card.created_by_name })].filter(Boolean).join(' · ')}
       </div>
-      <div style={{ maxHeight: '48vh', overflowY: 'auto', marginBottom: 12 }}><ReportCardView card={card}/></div>
+      <div style={{ maxHeight: '48vh', overflowY: 'auto', marginBottom: 12 }}><ReportCardView card={card} t={t}/></div>
       {done ? (
         <div className="al al-s" style={{ fontSize: 12 }}>
           {seen ? t("Thanks! {daycare} can see you've read it.", { daycare: facility.name }) : t('You marked this as read {when}.', { when: fmtStamp(card.parent_seen_at) })}
