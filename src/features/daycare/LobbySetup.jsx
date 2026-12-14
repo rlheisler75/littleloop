@@ -5,6 +5,7 @@ import Spinner from '../../components/ui/Spinner';
 import SectionLabel from '../../components/ui/SectionLabel';
 import { Confirm } from '../../components/ui/Modal';
 import { errText } from './api';
+import { EDGE_MARGINS } from '../../lib/weather';
 
 const lobbyUrl = t => `${window.location.origin}/?lobby=${t}`;
 const seen = ts => {
@@ -81,6 +82,10 @@ export default function LobbySetup({ facilityId }) {
               <input id={`ld-${s.id}`} className="fi" type="time" value={String(s.dim_from || '').slice(0, 5)} style={{ width: 120 }} onChange={e => patch(s, { dim_from: e.target.value || null })}/></div>
             <div><label className="fl" htmlFor={`lu-${s.id}`}>until</label>
               <input id={`lu-${s.id}`} className="fi" type="time" value={String(s.dim_to || '').slice(0, 5)} style={{ width: 120 }} onChange={e => patch(s, { dim_to: e.target.value || null })}/></div>
+            <div><label className="fl" htmlFor={`lm-${s.id}`} title="For TVs that cut off the edges of the picture">TV edge margin</label>
+              <select id={`lm-${s.id}`} className="fi" value={s.edge_margin || 0} style={{ width: 130 }} onChange={e => patch(s, { edge_margin: Number(e.target.value) })}>
+                {EDGE_MARGINS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select></div>
           </div>
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13, margin: '2px 0 10px' }}>
             <label style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={s.show_menu} onChange={e => patch(s, { show_menu: e.target.checked })}/>Today's menu</label>

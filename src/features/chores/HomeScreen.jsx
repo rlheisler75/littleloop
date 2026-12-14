@@ -152,7 +152,7 @@ export default function HomeScreen({ token }) {
 
   const n = Math.max(1, people.length);
   return (
-    <Shell onTap={() => dim && setAwake(Date.now() + 2 * 60e3)}>
+    <Shell onTap={() => dim && setAwake(Date.now() + 2 * 60e3)} margin={data.screen?.edge_margin || 0}>
       {/* Top bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '2vw', padding: '1.6vh 2vw 1vh' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -277,9 +277,10 @@ export default function HomeScreen({ token }) {
   );
 }
 
-function Shell({ children, onTap }) {
+// margin = TV edge margin (% of the screen on every side) for TVs that cut off the edges (overscan).
+function Shell({ children, onTap, margin = 0 }) {
   return (
-    <div onClick={onTap} style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', background: '#FBF6EF', color: '#2b2420', fontFamily: "'Nunito', system-ui, sans-serif", overflow: 'hidden', cursor: 'default' }}>
+    <div onClick={onTap} style={{ position: 'fixed', inset: 0, boxSizing: 'border-box', padding: margin ? `${margin}vh ${margin}vw` : 0, display: 'flex', flexDirection: 'column', background: '#FBF6EF', color: '#2b2420', fontFamily: "'Nunito', system-ui, sans-serif", overflow: 'hidden', cursor: 'default' }}>
       {children}
     </div>
   );

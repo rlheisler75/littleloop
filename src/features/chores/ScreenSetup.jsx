@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import Spinner from '../../components/ui/Spinner';
 import { Modal, Confirm } from '../../components/ui/Modal';
 import { errText } from './chores';
+import { EDGE_MARGINS } from '../../lib/weather';
 
 export const screenUrl = token => `${window.location.origin}/?screen=${token}`;
 const ago = ts => {
@@ -82,7 +83,12 @@ export default function ScreenSetup({ familyId, onClose }) {
               <input id={`df-${s.id}`} className="fi" type="time" value={String(s.dim_from || '').slice(0, 5)} style={{ width: 120, marginBottom: 0 }} onChange={e => patch(s, { dim_from: e.target.value || null })}/></div>
             <div><label className="fl" htmlFor={`dt-${s.id}`}>until</label>
               <input id={`dt-${s.id}`} className="fi" type="time" value={String(s.dim_to || '').slice(0, 5)} style={{ width: 120, marginBottom: 0 }} onChange={e => patch(s, { dim_to: e.target.value || null })}/></div>
+            <div><label className="fl" htmlFor={`em-${s.id}`}>TV edge margin</label>
+              <select id={`em-${s.id}`} className="fi" value={s.edge_margin || 0} style={{ width: 130, marginBottom: 0 }} onChange={e => patch(s, { edge_margin: Number(e.target.value) })}>
+                {EDGE_MARGINS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select></div>
           </div>
+          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 4 }}>Edges cut off on the TV? Pick a margin, or set the TV's picture size to "Dot by Dot", "Just Scan" or "Fit to Screen".</div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, margin: '10px 0 8px', cursor: 'pointer' }}>
             <input type="checkbox" checked={s.allow_checkoff} onChange={e => patch(s, { allow_checkoff: e.target.checked })} style={{ width: 18, height: 18 }}/>
             Tick off chores on the screen (for touch screens; people with a PIN type it on the screen)

@@ -41,7 +41,8 @@ export default function LobbyScreen({ token }) {
     return () => { document.removeEventListener('visibilitychange', vis); clearTimeout(reload); lock?.release?.().catch(() => {}); };
   }, []);
 
-  const shell = children => <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', background: C.bg, color: C.ink, fontFamily: "'Nunito', system-ui, sans-serif", overflow: 'hidden' }}>{children}</div>;
+  const m = data?.screen?.edge_margin || 0;   // TV edge margin (%) for TVs that cut off the edges
+  const shell = children => <div style={{ position: 'fixed', inset: 0, boxSizing: 'border-box', padding: m ? `${m}vh ${m}vw` : 0, display: 'flex', flexDirection: 'column', background: C.bg, color: C.ink, fontFamily: "'Nunito', system-ui, sans-serif", overflow: 'hidden' }}>{children}</div>;
   if (!data) return shell(<div style={{ margin: 'auto', fontSize: 28, color: '#888' }}>Loading…</div>);
   if (data.error) return shell(
     <div style={{ margin: 'auto', textAlign: 'center', maxWidth: 700, padding: 30 }}>

@@ -3,6 +3,9 @@
 // calls them directly; only the ZIP's coordinates leave Littleloop. Cached 15 minutes; a failed call
 // keeps showing the last forecast. (Same approach as ElderLoop's signage weather.)
 const FRESH_MS = 15 * 60 * 1000;
+
+// TV edge margin choices for the home and lobby screens (% border on every side; TVs that overscan).
+export const EDGE_MARGINS = [[0, 'Off'], [2, 'Small'], [4, 'Medium'], [6, 'Large']];
 const cache = new Map();   // zip -> { at, data }
 
 async function getJson(url) {
