@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { localDate, addDays, fmtDate } from './enrollment';
+import { dateLocale } from '../../lib/i18n';
 
 // Lesson plans, the skills checklist and report cards (staff and parents).
 
@@ -71,9 +72,9 @@ export function weekText(monday) {
   const fri = addDays(monday, 4);
   const a = new Date(monday + 'T12:00:00'), b = new Date(fri + 'T12:00:00');
   const sameMonth = a.getMonth() === b.getMonth();
-  return `${a.toLocaleDateString([], { month: 'short', day: 'numeric' })} – ${b.toLocaleDateString([], sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
+  return `${a.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })} – ${b.toLocaleDateString(dateLocale(), sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
 }
-export const dayDate = (monday, n) => new Date(addDays(monday, n - 1) + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
+export const dayDate = (monday, n) => new Date(addDays(monday, n - 1) + 'T12:00:00').toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' });
 
 // A sensible report-card period for today: Fall (Aug–Dec), Spring (Jan–May), Summer (Jun–Jul)
 export function defaultPeriod(d = new Date()) {

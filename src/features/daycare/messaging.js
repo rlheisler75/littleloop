@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { dateLocale } from '../../lib/i18n';
 
 // Daycare ↔ family messages, announcements and daily-report replies (20261212_daycare_messaging.sql).
 // Reads go straight to the tables (row security limits them); every write is a database function.
@@ -79,6 +80,6 @@ export async function notifyMessage(body) {
 export function shortTime(iso) {
   const d = new Date(iso), now = new Date();
   const sameDay = d.toDateString() === now.toDateString();
-  return sameDay ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-    : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + (now - d < 6 * 864e5 ? ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
+  return sameDay ? d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
+    : d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }) + (now - d < 6 * 864e5 ? ' ' + d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' }) : '');
 }

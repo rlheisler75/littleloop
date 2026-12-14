@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { addDays } from './enrollment';
+import { dateLocale, plain } from '../../lib/i18n';
 
 // Daycare tuition billing (phase 4A): labels, formatting, printing and the email/push calls.
 
@@ -27,8 +28,8 @@ export const CHARGE_TYPES = [
 export const chargeLabel = id => CHARGE_TYPES.find(c => c.id === id)?.label || 'Charge';
 
 const d = iso => iso ? new Date(iso + 'T12:00:00') : null;
-export const shortDate = iso => iso ? d(iso).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
-export const longDate  = iso => iso ? d(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+export const shortDate = iso => iso ? d(iso).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }) : '';
+export const longDate  = iso => iso ? d(iso).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 export const periodText = (start, end) => start ? `${shortDate(start)} – ${longDate(end)}` : '';
 
 // The period after/before a given one, by cycle
@@ -40,7 +41,11 @@ export function shiftPeriod(start, cycle, dir) {
 
 // How an entry reads in a ledger: charges add, payments and credits subtract
 // t: the translator on the parent screens (lib/i18n.js); a description the daycare typed shows as typed.
-export function entryLabel(e, t = s => s) {
+export function entryLabel(e, t = plain) {
+  // Lines the system writes (tuition runs, online payments) translate; a description staff typed shows as typed.
+  const tu = /^Tuition( \(subsidy\))?: (.+)$/.exec(e.description || '');
+  if (tu) return t(tu[1] ? 'Tuition (subsidy): {name}' : 'Tuition: {name}', { name: tu[2] });
+  if (e.description === 'Paid online by card' || e.description === 'Paid online from a bank account') return t(e.description);
   if (e.kind === 'payment' && /^(pi|cs)_/.test(e.reference || '')) return e.description || t('Paid online');   // online payments carry Stripe's id
   if (e.kind === 'payment') return `${t('Payment')}${e.method ? ` · ${t(methodLabel(e.method))}` : ''}${e.reference ? ` #${e.reference}` : ''}`;
   if (e.kind === 'credit') return e.description || t('Credit');

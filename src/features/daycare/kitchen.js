@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { addDays, localDate } from './enrollment';
 import { weekText, esc, printWindow } from './learning';
+import { dateLocale } from '../../lib/i18n';
 
 // Daycare kitchen (phase 5A): meals, food groups, allergens, the USDA food program (CACFP)
 // meal pattern check, and matching a menu against each child's allergies and diet.
@@ -188,9 +189,9 @@ export const weekDays = (monday, n = 5) => Array.from({ length: n }, (_, i) => a
 export const openDays = settings => settings?.weekends ? 7 : 5;
 export function weekRange(monday, n = 5) {
   const a = new Date(monday + 'T12:00:00'), b = new Date(addDays(monday, n - 1) + 'T12:00:00');
-  return `${a.toLocaleDateString([], { month: 'short', day: 'numeric' })} – ${b.toLocaleDateString([], a.getMonth() === b.getMonth() ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
+  return `${a.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })} – ${b.toLocaleDateString(dateLocale(), a.getMonth() === b.getMonth() ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
 }
-export const dayLabel = iso => new Date(iso + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+export const dayLabel = iso => new Date(iso + 'T12:00:00').toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
 export const isToday = iso => iso === localDate();
 
 // Print the week's menu to post on the wall

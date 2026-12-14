@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
+import { plain } from '../../lib/i18n';
 import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import { INCIDENT_KINDS, incidentKind, TOLD_HOW, toldHowLabel, STATUS, when, printIncident } from './incidents';
@@ -107,7 +108,7 @@ export default function IncidentsTab({ facility, facilityId, manager, userId }) 
 }
 
 // t: pass the translator on the parent screens (lib/i18n.js); staff screens show English.
-export function StatusPill({ status, t = s => s }) {
+export function StatusPill({ status, t = plain }) {
   const st = STATUS[status] || STATUS.review;
   const c = { warn: ['rgba(224,160,60,.15)', 'var(--warn-text)', 'rgba(224,160,60,.35)'],
               info: ['color-mix(in srgb,var(--accent) 12%,transparent)', 'var(--accent)', 'color-mix(in srgb,var(--accent) 35%,transparent)'],

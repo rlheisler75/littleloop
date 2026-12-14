@@ -4,7 +4,7 @@ import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import { Thread } from './MessagesTab';
 import { errText } from './api';
-import { useT } from '../../lib/i18n';
+import { useT, dateLocale } from '../../lib/i18n';
 import {
   loadAnnouncements, loadMyAnnouncementReads, markAnnouncementRead, loadReportReads, respondToReport,
   REACTIONS, shortTime, sendMessage, notifyMessage,
@@ -111,7 +111,7 @@ export function ReportResponse({ report, userId, facilityId, familyId, childName
     if (error) { setErr(errText(error)); return; }
     const said = (change.comment || '').trim();
     if (said && said !== (mine?.comment || '').trim() && facilityId && familyId) {
-      const when = day ? new Date(day + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+      const when = day ? new Date(day + 'T12:00:00').toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
       const { data: id, error: mErr } = await sendMessage(facilityId, familyId,
         `About ${childName || 'my child'}'s daily report${when ? ` (${when})` : ''}:
 ${said}`.slice(0, 4000));

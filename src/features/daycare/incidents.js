@@ -1,4 +1,5 @@
 // Incident / accident reports: labels, status text and the printable copy (staff and parents).
+import { dateLocale } from '../../lib/i18n';
 export const INCIDENT_KINDS = [
   { id: 'injury',   icon: '🩹', label: 'Injury or accident' },
   { id: 'illness',  icon: '🤒', label: 'Illness' },
@@ -21,7 +22,7 @@ export const STATUS = {
   signed: { label: 'Signed', tone: 'ok' },
 };
 
-export const when = ts => new Date(ts).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+export const when = ts => new Date(ts).toLocaleString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export function printIncident(r, child, facilityName) {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));

@@ -33,6 +33,8 @@ if (typeof document !== 'undefined') mark(lang);
 
 export const getLang = () => lang;
 export const locale = () => (lang === 'es' ? 'es-US' : 'en-US');
+// For toLocaleDateString: Spanish months when Spanish is on, otherwise the device's own format (as before).
+export const dateLocale = () => (lang === 'es' ? 'es-US' : []);
 
 export function setLang(l, { save = true } = {}) {
   if (l !== 'es' && l !== 'en') return;

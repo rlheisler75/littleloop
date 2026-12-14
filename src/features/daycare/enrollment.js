@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { dateLocale } from '../../lib/i18n';
 
 // Enrollment packet: forms a family signs once, documents each child needs, the child's
 // health & diet details, and the family's emergency contacts and approved pickups.
@@ -16,11 +17,11 @@ export function addDays(iso, n) {
   return localDate(d);
 }
 export function fmtDate(iso) {
-  return iso ? new Date(iso + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  return iso ? new Date(iso + 'T12:00:00').toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }
 // For timestamps (signed_at, created_at): the local day, not the UTC one.
 export function fmtStamp(ts) {
-  return ts ? new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  return ts ? new Date(ts).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }
 
 // Everything the packet and the Records report need for one daycare (optionally a few families).

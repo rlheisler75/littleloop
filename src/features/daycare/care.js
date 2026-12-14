@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { localDate } from './enrollment';
 import { mealLabel } from './kitchen';
+import { dateLocale } from '../../lib/i18n';
 
 // What a teacher can log during the day. `choices` become quick-pick chips stored in
 // `amount` (meal) or `detail` (everything else).
@@ -22,7 +23,7 @@ export const MOOD_ICON = { Happy: '😄', Calm: '😌', Playful: '🤸', Tired: 
 export const today = () => localDate();
 
 // "1:05 PM" from a timestamp; "13:05" for <input type="time">
-export const clock = ts => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+export const clock = ts => new Date(ts).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
 export const timeInput = (d = new Date()) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 // Combine a YYYY-MM-DD day and an HH:MM time (local) into an ISO timestamp.
