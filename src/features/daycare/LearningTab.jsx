@@ -4,11 +4,17 @@ import Spinner from '../../components/ui/Spinner';
 import LessonPlans from './LessonPlans';
 import SkillsTracker from './SkillsTracker';
 import ReportCards from './ReportCards';
+import Portfolios from './Portfolios';
+import Standards from './StandardsTab';
+import WeeklyOverview from './WeeklyOverview';
 
 const VIEWS = [
-  { id: 'plans',   icon: '🗓️', label: 'Lesson plans' },
-  { id: 'skills',  icon: '🌱', label: 'Skills' },
-  { id: 'reports', icon: '🎓', label: 'Report cards' },
+  { id: 'plans',     icon: '🗓️', label: 'Lesson plans' },
+  { id: 'weekly',    icon: '🗞️', label: 'Weekly' },
+  { id: 'portfolio', icon: '📸', label: 'Portfolios' },
+  { id: 'skills',    icon: '🌱', label: 'Skills' },
+  { id: 'standards', icon: '📐', label: 'Standards' },
+  { id: 'reports',   icon: '🎓', label: 'Report cards' },
 ];
 
 // Learning: weekly lesson plans per classroom, each child's skills progress, and report cards.
@@ -40,7 +46,7 @@ export default function LearningTab({ facility, facilityId, me, manager, userId 
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
         <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>Learning</div>
-        <div style={{ display: 'inline-flex', padding: 3, borderRadius: 12, background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
+        <div style={{ display: 'inline-flex', flexWrap: 'wrap', padding: 3, borderRadius: 12, background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
           {VIEWS.map(v => (
             <button key={v.id} type="button" onClick={() => pick(v.id)} aria-pressed={view === v.id}
               style={{ padding: '6px 11px', borderRadius: 9, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap',
@@ -53,6 +59,9 @@ export default function LearningTab({ facility, facilityId, me, manager, userId 
       {view === 'plans'   && <LessonPlans {...props}/>}
       {view === 'skills'  && <SkillsTracker {...props}/>}
       {view === 'reports' && <ReportCards {...props}/>}
+      {view === 'portfolio' && <Portfolios {...props}/>}
+      {view === 'standards' && <Standards {...props}/>}
+      {view === 'weekly'    && <WeeklyOverview {...props}/>}
     </div>
   );
 }

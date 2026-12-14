@@ -5,9 +5,11 @@ import Spinner from '../../components/ui/Spinner';
 import { AREAS, areaOf, DAYS, weekStart, weekText, dayDate, newId, printLessonPlan } from './learning';
 import { addDays } from './enrollment';
 import { errText } from './api';
+import { loadStandards, stdLabel } from './standards';
+import { PickList } from './Portfolios';
 
-// A week's plan, read-only (staff and parents).
-export function LessonPlanWeek({ plan }) {
+// A week's plan, read-only (staff and parents). stdMap (optional) shows each activity's standards.
+export function LessonPlanWeek({ plan, stdMap = {} }) {
   const acts = n => (plan.activities || []).filter(a => a.day === n);
   return (
     <div>
@@ -33,6 +35,11 @@ export function LessonPlanWeek({ plan }) {
                   <div style={{ fontSize: 13, fontWeight: 700 }}>{a.title}</div>
                   {a.description && <div style={{ fontSize: 12, color: 'var(--text-dim)', whiteSpace: 'pre-wrap' }}>{a.description}</div>}
                   {a.materials && <div style={{ fontSize: 11, color: 'var(--text-faint)', fontStyle: 'italic' }}>Materials: {a.materials}</div>}
+                  {(a.standards || []).some(id => stdMap[id]) && (
+                    <div style={{ fontSize: 10, color: 'var(--text-faint)', marginTop: 2 }} title={(a.standards || []).map(id => stdMap[id] && stdLabel(stdMap[id])).filter(Boolean).join('\n')}>
+                      📐 {(a.standards || []).map(id => stdMap[id] && (stdMap[id].code ? `${stdMap[id].code} ${stdMap[id].statement}` : stdMap[id].statement)).filter(Boolean).join(' · ')}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -56,6 +63,9 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
   const [busy,    setBusy]    = useState(false);
   const [msg,     setMsg]     = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [stds,    setStds]    = useState([]);
+  useEffect(() => { loadStandards(facilityId).then(setStds); }, [facilityId]);
+  const stdMap = Object.fromEntries(stds.map(s => [s.id, s]));
 
   const room = rooms.find(r => r.id === roomId) || null;
   const canEdit = !!room && (manager || myRoomId === room.id);
@@ -87,6 +97,7 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
     const activities = draft.activities.filter(a => a.title.trim()).map(a => ({
       id: a.id, day: a.day, area: a.area, title: a.title.trim().slice(0, 150),
       description: (a.description || '').trim().slice(0, 1000) || null, materials: (a.materials || '').trim().slice(0, 300) || null,
+      standards: (a.standards || []).filter(id => stdMap[id]).slice(0, 12),
     }));
     const row = { theme: draft.theme.trim() || null, goals: draft.goals.trim() || null, activities };
     if (status) row.status = status;
@@ -152,7 +163,7 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
 
       {plan === undefined ? <div style={{ textAlign: 'center', padding: 40 }}><Spinner size={22}/></div>
       : editing ? (
-        <PlanEditor draft={draft} setDraft={setDraft} week={week} busy={busy} published={plan?.status === 'published'}
+        <PlanEditor draft={draft} setDraft={setDraft} week={week} busy={busy} published={plan?.status === 'published'} stds={stds.filter(s => s.active)}
           onSave={() => save()} onSaveShare={() => save('published')} onCancel={() => { setDraft(null); setMsg(null); }}
           onDelete={plan ? () => setConfirmDelete(true) : null}/>
       ) : !plan ? (
@@ -178,7 +189,7 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
               {plan.updated_by_name ? `Last edited by ${plan.updated_by_name}` : ''}
             </span>
           </div>
-          <LessonPlanWeek plan={plan}/>
+          <LessonPlanWeek plan={plan} stdMap={stdMap}/>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
             {canEdit && <button className="bg" onClick={() => { setDraft(toDraft(plan)); setMsg(null); }} disabled={busy}>✏️ Edit</button>}
             {canEdit && plan.status !== 'published' && <button className="bp" onClick={() => setShared(true)} disabled={busy}>{busy ? <Spinner/> : 'Share with families'}</button>}
@@ -194,7 +205,8 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
   );
 }
 
-function PlanEditor({ draft, setDraft, week, busy, published, onSave, onSaveShare, onCancel, onDelete }) {
+function PlanEditor({ draft, setDraft, week, busy, published, stds = [], onSave, onSaveShare, onCancel, onDelete }) {
+  const stdItems = stds.map(s => ({ id: s.id, label: stdLabel(s), hint: s.area }));
   const set = (k, v) => setDraft(d => ({ ...d, [k]: v }));
   const setAct = (id, patch) => setDraft(d => ({ ...d, activities: d.activities.map(a => a.id === id ? { ...a, ...patch } : a) }));
   const removeAct = id => setDraft(d => ({ ...d, activities: d.activities.filter(a => a.id !== id) }));
@@ -240,6 +252,11 @@ function PlanEditor({ draft, setDraft, week, busy, published, onSave, onSaveShar
                     title="Add this activity to every other day">Every day</button>
                   <button type="button" className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={() => removeAct(a.id)} aria-label={`Remove ${a.title || 'activity'}`}>✕</button>
                 </div>
+                {stdItems.length > 0 && (
+                  <div style={{ marginTop: 6 }}>
+                    <PickList label="Standards" items={stdItems} selected={a.standards || []} max={12} onChange={v => setAct(a.id, { standards: v })}/>
+                  </div>
+                )}
               </div>
             ))}
             <button type="button" className="bg" style={{ padding: '6px 12px', fontSize: 12, marginTop: 4 }} onClick={() => addAct(d.n)}>+ Add activity</button>

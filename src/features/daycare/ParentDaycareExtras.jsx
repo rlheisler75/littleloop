@@ -18,6 +18,9 @@ import { weekStart, weekText, childName, printReportCard } from './learning';
 import { money, longDate, periodText, entryLabel, printStatement, printTaxStatement } from './billing';
 import { payCall, takeParams } from './payments';
 import { MEALS, conflictsFor, dayLabel, weekDays } from './kitchen';
+import { WeeklyView } from './WeeklyOverview';
+import { EntryCard } from './Portfolios';
+import { loadStandards, photoUrls, printPortfolio, printWeeklyOverview } from './standards';
 
 // Parent home, under a connected daycare: the day's report, incident reports to sign, the
 // week's lesson plan, report cards, and the daycare's resources. Daily reports and incidents are for parents (admin/member);
@@ -40,7 +43,7 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
   const load = useCallback(async () => {
     const ids = kidIds ? kidIds.split(',') : [];
     const familyId = kids[0]?.family_id || null;
-    const [care, reps, { data: inc }, res, { data: en }, { data: cards }, { data: bill }, { data: lastSt }] = await Promise.all([
+    const [care, reps, { data: inc }, res, { data: en }, { data: cards }, { data: bill }, { data: lastSt }, { data: weeks }, { count: entryCount }] = await Promise.all([
       isParent && ids.length ? loadCareLogs(facility.id, localDate(), ids) : {},
       isParent && ids.length ? loadDailyReports(facility.id, localDate(), ids) : {},
       isParent && ids.length ? supabase.from('incident_reports').select('id, status').eq('facility_id', facility.id).in('child_id', ids) : { data: [] },
@@ -49,6 +52,8 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
       isParent && ids.length ? supabase.from('report_cards').select('id, parent_seen_at').eq('facility_id', facility.id).in('child_id', ids) : { data: [] },
       isParent && familyId ? supabase.from('daycare_ledger').select('kind, amount').eq('facility_id', facility.id).eq('family_id', familyId).eq('payer', 'family').is('voided_at', null) : { data: [] },
       isParent && familyId ? supabase.from('daycare_statements').select('due_date, balance_due').eq('facility_id', facility.id).eq('family_id', familyId).order('number', { ascending: false }).limit(1).maybeSingle() : { data: null },
+      isParent && ids.length ? supabase.from('weekly_overviews').select('id, parent_seen_at').eq('facility_id', facility.id).eq('status', 'sent').in('child_id', ids) : { data: [] },
+      isParent && ids.length ? supabase.from('portfolio_entries').select('id', { count: 'exact', head: true }).eq('facility_id', facility.id).eq('shared', true).in('child_id', ids) : { count: 0 },
     ]);
     const rooms = [...new Map((en || []).filter(e => e.classroom_id).map(e => [e.classroom_id, { id: e.classroom_id, name: e.classrooms?.name || 'Classroom' }])).values()];
     // The kitchen's menu, once it shares the week (families can't read unshared weeks)
@@ -68,6 +73,8 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
       rooms, plans: plans || [],
       menu: menuWeek ? { today: todayMenus || [] } : null,
       cards: (cards || []).length, unread: (cards || []).filter(c => !c.parent_seen_at).length,
+      weeks: (weeks || []).length, newWeeks: (weeks || []).filter(w => !w.parent_seen_at).length,
+      entries: entryCount || 0,
       billing: (bill || []).length || lastSt ? { balance: (bill || []).reduce((s, e) => s + (e.kind === 'charge' ? 1 : -1) * Number(e.amount), 0), due: lastSt?.due_date || null } : null,
     });
   }, [facility.id, kidIds, isParent]);
@@ -103,6 +110,14 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
     counts.menu && {
       id: 'menu', icon: '🍽️', title: "This week's menu",
       sub: menuSub(counts.menu.today, kids),
+    },
+    isParent && counts.weeks > 0 && {
+      id: 'weekly', icon: '🗞️', title: 'Weekly overview', alert: counts.newWeeks > 0, action: counts.newWeeks ? 'Read' : 'Open',
+      sub: counts.newWeeks ? `${counts.newWeeks} new from ${facility.name}` : 'What your child did each week',
+    },
+    isParent && counts.entries > 0 && {
+      id: 'portfolio', icon: '📸', title: 'Portfolio', action: 'Open',
+      sub: `${counts.entries} photo${counts.entries === 1 ? '' : 's'} and stories from the classroom`,
     },
     isParent && counts.cards > 0 && {
       id: 'reports', icon: '🎓', title: 'Report cards', alert: counts.unread > 0, action: counts.unread > 0 ? 'Read' : 'Open',
@@ -140,8 +155,10 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
       {open === 'daily'     && <ParentDaily facility={facility} kids={kids} userId={msg?.userId} onClose={() => { setOpen(null); load(); }}/>}
       {open === 'incidents' && <ParentIncidents facility={facility} kids={kids} onClose={() => { setOpen(null); load(); }}/>}
       {open === 'resources' && <ParentResources facility={facility} onClose={() => setOpen(null)}/>}
-      {open === 'plans'     && <ParentLessonPlans rooms={counts.rooms} onClose={() => setOpen(null)}/>}
+      {open === 'plans'     && <ParentLessonPlans facility={facility} rooms={counts.rooms} onClose={() => setOpen(null)}/>}
       {open === 'menu'      && <ParentMenu facility={facility} kids={kids} onClose={() => setOpen(null)}/>}
+      {open === 'weekly'    && <ParentWeekly facility={facility} kids={kids} rooms={counts.rooms} onClose={() => { setOpen(null); load(); }}/>}
+      {open === 'portfolio' && <ParentPortfolio facility={facility} kids={kids} onClose={() => setOpen(null)}/>}
       {open === 'reports'   && <ParentReportCards facility={facility} kids={kids} rooms={counts.rooms} onClose={() => { setOpen(null); load(); }}/>}
       {open === 'billing'   && <ParentBilling facility={facility} familyId={kids[0]?.family_id} canPay={isParent} payReturn={payReturn} onClose={() => { setOpen(null); load(); }}/>}
     </>
@@ -423,9 +440,11 @@ function ParentMenu({ facility, kids, onClose }) {
 }
 
 // The week's plan for each of the family's classrooms (shared plans only)
-function ParentLessonPlans({ rooms, onClose }) {
+function ParentLessonPlans({ facility, rooms, onClose }) {
   const [week,  setWeek]  = useState(weekStart());
   const [plans, setPlans] = useState(null);
+  const [stdMap, setStdMap] = useState({});
+  useEffect(() => { loadStandards(facility.id).then(s => setStdMap(Object.fromEntries(s.map(x => [x.id, x])))); }, [facility.id]);
   useEffect(() => {
     setPlans(null);
     supabase.from('lesson_plans').select('*').in('classroom_id', rooms.map(r => r.id)).eq('week_start', week).eq('status', 'published')
@@ -448,11 +467,116 @@ function ParentLessonPlans({ rooms, onClose }) {
           : plans.map(p => (
             <div key={p.id} style={{ marginBottom: 14 }}>
               {rooms.length > 1 && <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.6px', color: 'var(--text-faint)', marginBottom: 4 }}>{rooms.find(r => r.id === p.classroom_id)?.name}</div>}
-              <LessonPlanWeek plan={p}/>
+              <LessonPlanWeek plan={p} stdMap={stdMap}/>
             </div>
           ))}
       </div>
       <button className="bg full" style={{ marginTop: 10 }} onClick={onClose}>Close</button>
+    </Modal>
+  );
+}
+
+// Weekly overviews the teachers sent, newest first
+function ParentWeekly({ facility, kids, rooms, onClose }) {
+  const [rows,   setRows]   = useState(null);
+  const [openId, setOpenId] = useState(null);
+  const kidIds = kids.map(k => k.id).join(',');
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('weekly_overviews').select('*').eq('facility_id', facility.id).eq('status', 'sent')
+      .in('child_id', kidIds.split(',')).order('week_start', { ascending: false }).limit(60);
+    setRows(data || []);
+  }, [facility.id, kidIds]);
+  useEffect(() => { load(); }, [load]);
+  const kid = id => kids.find(k => k.id === id);
+  const current = rows?.find(r => r.id === openId) || null;
+  useEffect(() => {
+    if (current && !current.parent_seen_at) supabase.rpc('mark_weekly_overview_seen', { p_id: current.id }).then(({ error }) => error && console.warn('mark weekly seen', error));
+  }, [current?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (current) {
+    const c = kid(current.child_id), roomName = rooms.find(r => r.id === current.classroom_id)?.name || '';
+    return (
+      <Modal open onClose={() => { setOpenId(null); load(); }}>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{c?.avatar || '🗞️'} {childName(c)}'s week</div>
+        <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>
+          {[weekText(current.week_start), roomName, current.sent_by_name && `From ${current.sent_by_name}`].filter(Boolean).join(' · ')}
+        </div>
+        <div style={{ maxHeight: '60vh', overflowY: 'auto' }}><WeeklyView ov={current}/></div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <button className="bg" onClick={() => printWeeklyOverview(current, c, facility.name, roomName)}>🖨 Print</button>
+          <button className="bg full" onClick={() => { setOpenId(null); load(); }}>Back</button>
+        </div>
+      </Modal>
+    );
+  }
+  return (
+    <Modal open onClose={onClose}>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 10 }}>🗞️ Weekly overviews</div>
+      {!rows ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div> : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '60vh', overflowY: 'auto' }}>
+          {rows.map(r => {
+            const c = kid(r.child_id);
+            return (
+              <button key={r.id} className="card" onClick={() => setOpenId(r.id)}
+                style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', textAlign: 'left', color: 'var(--text)', width: '100%' }}>
+                <span style={{ fontSize: 20 }}>{c?.avatar || '🗞️'}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{childName(c)} · week of {weekText(r.week_start)}</span>
+                  <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>{r.snapshot?.theme ? `${r.snapshot.theme} · ` : ''}From {r.sent_by_name || facility.name}</span>
+                </span>
+                {!r.parent_seen_at && <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20, background: 'rgba(224,160,60,.15)', color: 'var(--warn-text)' }}>New</span>}
+              </button>
+            );
+          })}
+          {rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>No weekly overviews yet.</div>}
+        </div>
+      )}
+      <button className="bg full" style={{ marginTop: 12 }} onClick={onClose}>Close</button>
+    </Modal>
+  );
+}
+
+// Shared portfolio entries for the family's children
+function ParentPortfolio({ facility, kids, onClose }) {
+  const [childId, setChildId] = useState(kids[0]?.id || null);
+  const [rows, setRows] = useState(null);
+  const [urls, setUrls] = useState({});
+  const [stdMap, setStdMap] = useState({});
+  useEffect(() => { loadStandards(facility.id).then(s => setStdMap(Object.fromEntries(s.map(x => [x.id, x])))); }, [facility.id]);
+  useEffect(() => {
+    if (!childId) return;
+    setRows(null);
+    (async () => {
+      const { data } = await supabase.from('portfolio_entries').select('*').eq('facility_id', facility.id).eq('child_id', childId).eq('shared', true)
+        .order('observed_on', { ascending: false }).limit(200);
+      setRows(data || []);
+      setUrls(await photoUrls((data || []).flatMap(e => e.photo_paths || [])));
+    })();
+  }, [facility.id, childId]);
+  const child = kids.find(k => k.id === childId);
+  return (
+    <Modal open onClose={onClose}>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 8 }}>📸 Portfolio</div>
+      {kids.length > 1 && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+          {kids.map(k => (
+            <button key={k.id} type="button" onClick={() => setChildId(k.id)} aria-pressed={k.id === childId}
+              style={{ padding: '5px 11px', borderRadius: 16, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: `1px solid ${k.id === childId ? 'var(--accent)' : 'var(--border)'}`,
+                background: k.id === childId ? 'var(--accent)' : 'var(--input-bg)', color: k.id === childId ? '#fff' : 'var(--text-dim)' }}>{childName(k)}</button>
+          ))}
+        </div>
+      )}
+      <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+        {!rows ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div>
+          : !rows.length ? <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>Nothing shared for {childName(child)} yet.</div>
+          : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
+              {rows.map(e => <div key={e.id} className="card" style={{ padding: 0, overflow: 'hidden' }}><EntryCard entry={e} urls={urls} stdMap={stdMap}/></div>)}
+            </div>}
+      </div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+        {rows?.length > 0 && <button className="bg" onClick={() => printPortfolio({ child, entries: rows, urls, standards: Object.values(stdMap), skills: [], facilityName: facility.name })}>🖨 Print</button>}
+        <button className="bg full" onClick={onClose}>Close</button>
+      </div>
     </Modal>
   );
 }

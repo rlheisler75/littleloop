@@ -14,7 +14,7 @@ const TEMPLATE = 'Family name,Parent name,Parent email,Child name,Birthday,Room\
   + 'The Lee Family,Jordan Lee,jordan@example.com,Max Lee,2021-09-02,Preschool\n';
 
 // Small CSV reader: quoted fields, doubled quotes, commas and line breaks inside quotes
-function parseCsv(text) {
+export function parseCsv(text) {
   const rows = []; let row = [], cell = '', q = false;
   text = text.replace(/^﻿/, '');
   for (let i = 0; i < text.length; i++) {

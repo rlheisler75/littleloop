@@ -7,6 +7,8 @@
 //                                         must have status "sent".
 //   { kind: "report_card", reportCardId } -> a report card was sent. Caller: the director or
 //                                         office; sent in the last 15 minutes.
+//   { kind: "weekly_overview", overviewId } -> a child's weekly overview was sent. Caller: active
+//                                         childcare staff at that daycare; sent in the last 15 minutes.
 //   { kind: "emergency", messageId } -> an update during an emergency (daycare_ep_messages).
 //                                         Caller: active childcare staff at that daycare; the
 //                                         update must be from the last 15 minutes. Goes to the
@@ -84,6 +86,12 @@ serve(async (req) => {
       if (Date.now() - new Date(r.sent_at).getTime() > 15 * 60 * 1000) return reply({ error: "This report card was sent a while ago." }, 409);
       facilityId = r.facility_id; childId = r.child_id; itemId = r.id; period = r.period || "";
       type = "daycare_report_card"; tag = "daycare_report_card"; managersOnly = true;
+    } else if (kind === "weekly_overview") {
+      const { data: r } = await sb.from("weekly_overviews").select("id, facility_id, child_id, status, sent_at").eq("id", body.overviewId).maybeSingle();
+      if (!r || r.status !== "sent" || !r.sent_at) return reply({ error: "Weekly overview not found" }, 404);
+      if (Date.now() - new Date(r.sent_at).getTime() > 15 * 60 * 1000) return reply({ error: "This overview was sent a while ago." }, 409);
+      facilityId = r.facility_id; childId = r.child_id; itemId = r.id;
+      type = "daycare_weekly"; tag = "daycare_weekly";
     } else {
       return reply({ error: "Unknown kind" }, 400);
     }
@@ -108,9 +116,11 @@ serve(async (req) => {
     const daycare = fac?.name || "Daycare";
     const title = kind === "daily_report" ? `${first}'s day at ${daycare}`
       : kind === "incident" ? `Incident report from ${daycare}`
+      : kind === "weekly_overview" ? `${first}'s week at ${daycare}`
       : `Report card from ${daycare}`;
     const text  = kind === "daily_report" ? `${first}'s daily report is ready: meals, naps and more.`
       : kind === "incident" ? `Please read and sign the report about ${first}.`
+      : kind === "weekly_overview" ? `See what ${first} did and learned this week.`
       : `${first}'s ${period ? period + " " : ""}report card is ready to read.`;
 
     const { error: nErr } = await sb.from("notifications").insert(userIds.map((uid) => ({
