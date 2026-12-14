@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import { IconPicker } from './Rewards';
-import { SCHEDULES, SEASONS, WEEKDAYS, WEEK_ORDER, assignee, makeCtx, today, addDays, monday, errText } from './chores';
+import { SCHEDULES, SEASONS, WEEKDAYS, WEEK_ORDER, assignee, makeCtx, today, addDays, monday, errText, weekParity } from './chores';
 
 const Chip = ({ on, children, onClick, color, label }) => (
   <button type="button" className="chip" aria-pressed={on} aria-label={label} onClick={onClick}
@@ -83,6 +83,7 @@ export default function ChoreEditor({ familyId, chore, people, chores, onClose, 
       people: assign === 'weekday' ? [] : f.people,
       weekday_people: assign === 'weekday' ? Object.fromEntries(Object.entries(f.weekday_people).filter(([, v]) => v.length)) : {},
       rotate_offset: f.rotate_offset || 0, not_same_as: daily ? (f.not_same_as || null) : null, twice_daily: daily && f.twice_daily, icon: f.icon || null,
+      week_parity: f.schedule === 'months' ? null : (f.week_parity ?? null),
     };
     const { error } = chore
       ? await supabase.from('family_chores').update(row).eq('id', chore.id)
@@ -115,6 +116,20 @@ export default function ChoreEditor({ familyId, chore, people, chores, onClose, 
           {[1, 2, 3, 4, 6, 12].map(n => <option key={n} value={n}>{n === 1 ? 'month' : `${n} months`}</option>)}
         </select>
         <span style={{ color: 'var(--text-faint)' }}>, one person per week</span>
+      </div>}
+      {f.schedule !== 'months' && <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 13, flexWrap: 'wrap' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input type="checkbox" checked={f.week_parity != null} onChange={e => set({ week_parity: e.target.checked ? weekParity(today()) : null })} style={{ width: 18, height: 18 }}/>
+          Every other week
+        </label>
+        {f.week_parity != null && (
+          <select className="fi" value={f.week_parity === weekParity(today()) ? 'this' : 'next'} aria-label="Which weeks"
+            onChange={e => set({ week_parity: e.target.value === 'this' ? weekParity(today()) : 1 - weekParity(today()) })}
+            style={{ width: 'auto', marginBottom: 0, padding: '6px 8px' }}>
+            <option value="this">starting this week</option>
+            <option value="next">starting next week</option>
+          </select>
+        )}
       </div>}
       {daily && <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 13, cursor: 'pointer' }}>
         <input type="checkbox" checked={!!f.twice_daily} onChange={e => set({ twice_daily: e.target.checked })} style={{ width: 18, height: 18 }}/>

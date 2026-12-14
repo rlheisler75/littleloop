@@ -30,6 +30,8 @@ export const seasonOf = d => { const m = d.getMonth(); return m === 11 || m < 2 
 // Weeks counted from a fixed Monday, so "take turns week by week" is the same on every device.
 const ANCHOR = new Date(2024, 0, 1, 12);
 export const weekIndex = d => Math.round((monday(d) - ANCHOR) / (7 * 864e5));
+// "Every other week" chores run in weeks with this parity (0 or 1); week_parity null = every week.
+export const weekParity = d => ((weekIndex(d) % 2) + 2) % 2;
 
 export const isDaily = c => c.schedule === 'daily' || c.schedule === 'days';
 export const periodOf = (c, d) => dayKey(isDaily(c) ? d : monday(d));
@@ -58,6 +60,7 @@ function baseAssignee(c, d, active) {
   if (!c.active) return null;
   if ((c.seasons || []).length && !c.seasons.includes(seasonOf(d))) return null;
   if (c.schedule === 'days' && !(c.days || []).includes(d.getDay())) return null;
+  if (c.week_parity != null && c.schedule !== 'months' && weekParity(d) !== c.week_parity) return null;
   const list = candidates(c, d, active);
   if (!list.length) return null;
   const off = c.rotate_offset || 0;
@@ -66,7 +69,9 @@ function baseAssignee(c, d, active) {
     return k >= 0 && k < list.length ? list[(k + off) % list.length] : null;
   }
   if (c.assign === 'fixed') return list[0];
-  return pick(list, weekIndex(d) + off);   // rotate / weekday: take turns week by week
+  // rotate / weekday: take turns week by week (every other week: turn by turn on its own weeks)
+  const wk = c.week_parity != null ? Math.floor(weekIndex(d) / 2) : weekIndex(d);
+  return pick(list, wk + off);
 }
 
 export function assignee(c, d, ctx) {
@@ -112,6 +117,7 @@ function whyText(c, d, ctx, who) {
     bits.push(`Covering because they have "${o?.title || 'another chore'}" today`);
   } else if (c.schedule === 'months') bits.push(`Every ${c.every_months === 1 ? 'month' : `${c.every_months} months`}, one person at a time`);
   else if (c.assign === 'rotate' && candidates(c, d, ctx.active).length > 1) bits.push('Swaps every week');
+  if (c.week_parity != null && c.schedule !== 'months') bits.push('Every other week');
   if (c.twice_daily) bits.push('Morning and night');
   return bits.join(' · ');
 }
@@ -133,6 +139,7 @@ export function scheduleText(c, people) {
     : c.schedule === 'days' ? WEEK_ORDER.filter(x => (c.days || []).includes(x)).map(x => WEEKDAYS[x]).join(', ') || 'No days picked'
     : c.schedule === 'weekly' ? 'Once a week'
     : `Turns every ${c.every_months === 1 ? 'month' : `${c.every_months} months`}`;
+  if (c.week_parity != null && c.schedule !== 'months') when += `, every other week (${weekParity(today()) === c.week_parity ? 'this week' : 'next week'})`;
   if (c.twice_daily) when += ', morning and night';
   if ((c.seasons || []).length && c.seasons.length < 4) when += ` · ${c.seasons.map(s => SEASONS.find(x => x.id === s)?.label).join(', ')} only`;
   let who;
