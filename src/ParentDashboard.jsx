@@ -32,6 +32,7 @@ import ParentDaycareCard from './features/daycare/ParentDaycareCard';
 import ErrorBoundary from './components/ErrorBoundary';
 import ChoresTab from './features/chores/ChoresTab';
 import MealsTab from './features/chores/MealsTab';
+import CalendarTab from './features/chores/CalendarTab';
 
 function NewFamilySetup({ session, onComplete, onSignOut }) {
   const [step,       setStep]       = useState(0);
@@ -256,6 +257,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
     ...(family && (isAdmin || member?.role === 'member') ? [
       { id: 'chores', icon: '&#x1F9F9;', label: 'Chores', badge: 0 },
       { id: 'meals',  icon: '&#x1F37D;&#xFE0F;', label: 'Menu', badge: 0 },
+      { id: 'calendar', icon: '&#x1F4C5;', label: 'Calendar', badge: 0 },
     ] : []),
     { id: 'invoices', icon: '&#x1F4B0;', label: 'Invoices', badge: unread.invoices },
     { id: 'messages', icon: '&#x1F4AC;', label: 'Messages', badge: unread.messages },
@@ -384,6 +386,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
         {tab === 'messages' && <MessagesTabWrapper currentUserId={session.user.id} member={member} family={family} memberName={name} memberAvatar={member?.avatar || '&#x1F464;'}/>}
         {tab === 'chores' && family && (isAdmin || member?.role === 'member') && <ChoresTab familyId={family.id} familyName={family.name} children={children} members={members}/>}
         {tab === 'meals' && family && (isAdmin || member?.role === 'member') && <MealsTab familyId={family.id} familyName={family.name}/>}
+        {tab === 'calendar' && family && (isAdmin || member?.role === 'member') && <CalendarTab familyId={family.id} sitters={family.sitters_list}/>}
         {tab === 'invoices' && family && <FamilyInvoicesTab familyId={family.id} currentUserId={session.user.id}/>}
         {tab === 'browse' && <BrowseSitters session={session} familyId={family?.id} familyName={family?.name} onConnected={load}/>}
         {tab === 'profile' && <MemberProfileTab memberId={member?.id} memberName={name} onNameChange={setName}/>}
