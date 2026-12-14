@@ -109,6 +109,121 @@ function TourForm({ slug, daycare }) {
   );
 }
 
+const blankKid = () => ({ name: '', dob: '', room: '' });
+const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(n) || 0);
+
+function ApplyForm({ slug, daycare, rooms, fee }) {
+  const [f, setF] = useState({ name: '', email: '', phone: '', second_parent_name: '', second_parent_email: '', second_parent_phone: '',
+                               desired_start: '', days_needed: '', how_heard: '', message: '', website: '' });
+  const [kids, setKids] = useState([blankKid()]);
+  const [second, setSecond] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err,  setErr]  = useState('');
+  const [done, setDone] = useState(false);
+  const set = k => e => setF(x => ({ ...x, [k]: e.target.value }));
+  const setKid = (i, patch) => setKids(ks => ks.map((k, j) => j === i ? { ...k, ...patch } : k));
+  const today = new Date().toISOString().slice(0, 10);
+
+  async function submit(e) {
+    e.preventDefault();
+    setErr('');
+    if (!f.name.trim()) { setErr('Please add your name.'); return; }
+    if (!f.email.trim()) { setErr('Please add your email so the daycare can confirm your application.'); return; }
+    const children = kids.filter(k => k.name.trim()).map(k => ({ name: k.name.trim(), dob: k.dob || null, room: k.room || null }));
+    if (!children.length) { setErr("Please add your child's name."); return; }
+    setBusy(true);
+    const body = { slug, kind: 'application', ...f, children, ...(second ? {} : { second_parent_name: '', second_parent_email: '', second_parent_phone: '' }) };
+    const { error } = await supabase.functions.invoke('daycare-inquiry', { body });
+    setBusy(false);
+    if (error) {
+      let msg = 'Could not send your application. Please try again.';
+      try { msg = (await error.context?.json())?.error || msg; } catch {}
+      setErr(msg);
+      return;
+    }
+    setDone(true);
+  }
+
+  if (done) return (
+    <div style={{ textAlign: 'center', padding: '8px 4px' }}>
+      <div style={{ fontSize: 36, marginBottom: 8 }}>🎉</div>
+      <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>Application sent!</div>
+      <div style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.55 }}>
+        {daycare} has your application, and we emailed you a copy. They'll be in touch about next steps.
+        {fee ? ` They'll also tell you how to pay the ${money(fee)} application fee.` : ''}
+      </div>
+    </div>
+  );
+
+  return (
+    <form onSubmit={submit}>
+      {err && <div className="al al-e" style={{ marginBottom: 10 }}>{err}</div>}
+      <label className="fl">Your name *</label>
+      <input className="fi" value={f.name} onChange={set('name')} maxLength={100} autoComplete="name"/>
+      <label className="fl">Email *</label>
+      <input className="fi" type="email" value={f.email} onChange={set('email')} maxLength={200} autoComplete="email"/>
+      <label className="fl">Phone</label>
+      <input className="fi" type="tel" inputMode="tel" value={f.phone} onChange={set('phone')} maxLength={40} autoComplete="tel"/>
+      {second ? (
+        <div style={{ padding: '10px 12px', borderRadius: 12, border: '1px solid var(--border)', marginBottom: 10 }}>
+          <label className="fl">Second parent or guardian</label>
+          <input className="fi" value={f.second_parent_name} onChange={set('second_parent_name')} maxLength={100} placeholder="Name"/>
+          <input className="fi" type="email" value={f.second_parent_email} onChange={set('second_parent_email')} maxLength={200} placeholder="Email"/>
+          <input className="fi" type="tel" inputMode="tel" value={f.second_parent_phone} onChange={set('second_parent_phone')} maxLength={40} placeholder="Phone" style={{ marginBottom: 0 }}/>
+        </div>
+      ) : (
+        <button type="button" className="bg" style={{ fontSize: 12, padding: '5px 12px', marginBottom: 12 }} onClick={() => setSecond(true)}>+ Second parent or guardian</button>
+      )}
+
+      <label className="fl">Children *</label>
+      {kids.map((k, i) => (
+        <div key={i} style={{ padding: '10px 12px', borderRadius: 12, border: '1px solid var(--border)', marginBottom: 8 }}>
+          <input className="fi" value={k.name} onChange={e => setKid(i, { name: e.target.value })} maxLength={60} placeholder="Child's name" aria-label="Child's name"/>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div>
+              <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 3 }}>Birthday (or due date)</div>
+              <input className="fi" type="date" value={k.dob} onChange={e => setKid(i, { dob: e.target.value })} aria-label="Birthday" style={{ marginBottom: 0 }}/>
+            </div>
+            <div>
+              <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 3 }}>Room</div>
+              <select className="fi" value={k.room} onChange={e => setKid(i, { room: e.target.value })} aria-label="Room" style={{ marginBottom: 0 }}>
+                <option value="">Not sure</option>
+                {(rooms || []).map(r => <option key={r.name} value={r.name}>{r.name}</option>)}
+              </select>
+            </div>
+          </div>
+          {kids.length > 1 && <button type="button" onClick={() => setKids(ks => ks.filter((_, j) => j !== i))}
+            style={{ background: 'none', border: 'none', color: 'var(--text-faint)', fontSize: 11, cursor: 'pointer', marginTop: 6, padding: 0 }}>Remove</button>}
+        </div>
+      ))}
+      {kids.length < 8 && <button type="button" className="bg" style={{ fontSize: 12, padding: '5px 12px', marginBottom: 12 }} onClick={() => setKids(ks => [...ks, blankKid()])}>+ Another child</button>}
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <div>
+          <label className="fl">Start date</label>
+          <input className="fi" type="date" min={today} value={f.desired_start} onChange={set('desired_start')}/>
+        </div>
+        <div>
+          <label className="fl">Days needed</label>
+          <input className="fi" value={f.days_needed} onChange={set('days_needed')} maxLength={120} placeholder="e.g. Mon–Fri, or Tue/Thu"/>
+        </div>
+      </div>
+      <label className="fl">How did you hear about us?</label>
+      <input className="fi" value={f.how_heard} onChange={set('how_heard')} maxLength={200}/>
+      <label className="fl">Anything else?</label>
+      <textarea className="fi" rows={3} value={f.message} onChange={set('message')} maxLength={1000} placeholder="Allergies, questions, anything we should know…"/>
+      <div aria-hidden="true" style={{ position: 'absolute', left: -10000, width: 1, height: 1, overflow: 'hidden' }}>
+        <label>Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')}/></label>
+      </div>
+      {fee ? <div className="al al-w" style={{ marginBottom: 10, fontSize: 12 }}>There is a <b>{money(fee)}</b> application fee. {daycare} will tell you how to pay it.</div> : null}
+      <button type="submit" className="bp full" disabled={busy} style={{ marginTop: 4 }}>{busy ? <Spinner size={12}/> : '📝 Send application'}</button>
+      <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8, lineHeight: 1.5, textAlign: 'center' }}>
+        Your details go only to {daycare}. Sending this doesn't commit you to anything.
+      </div>
+    </form>
+  );
+}
+
 export default function PublicDaycareProfile({ slug }) {
   const [d,        setD]        = useState(null);
   const [loading,  setLoading]  = useState(true);
@@ -162,6 +277,14 @@ export default function PublicDaycareProfile({ slug }) {
     </div>
   );
 
+  const applyCard = d.applications_on && (
+    <div className="card" style={{ padding: '18px 18px 16px', marginBottom: 16 }}>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 4 }}>Apply</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12, lineHeight: 1.5 }}>Ready to join {d.name}? Send your application{openings && openings.some(o => o.open === 0) ? ' (it also puts you on the waitlist for a full room)' : ''}.</div>
+      <ApplyForm slug={d.slug} daycare={d.name} rooms={d.rooms} fee={d.app_fee}/>
+    </div>
+  );
+
   const contactCard = hasContact && (
     <div className="card" style={{ padding: '16px 18px', marginBottom: 16 }}>
       <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.6px', textTransform: 'uppercase', color: 'var(--text-faint)', marginBottom: 10 }}>Contact</div>
@@ -179,8 +302,12 @@ export default function PublicDaycareProfile({ slug }) {
         <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit' }}>
           <LoopMark size={18}/><span className="logo-text" style={{ fontSize: 18 }}>littleloop</span>
         </a>
-        {d.tours_on && <button className="bp" style={{ fontSize: 12, padding: '8px 14px' }}
-          onClick={() => document.getElementById('tour')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Request a tour</button>}
+        <div style={{ display: 'flex', gap: 8 }}>
+          {d.applications_on && <button className={d.tours_on ? 'bg' : 'bp'} style={{ fontSize: 12, padding: '8px 14px' }}
+            onClick={() => document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Apply</button>}
+          {d.tours_on && <button className="bp" style={{ fontSize: 12, padding: '8px 14px' }}
+            onClick={() => document.getElementById('tour')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Request a tour</button>}
+        </div>
       </div>
 
       {/* Banner */}
@@ -204,6 +331,7 @@ export default function PublicDaycareProfile({ slug }) {
           {/* Main */}
           <div>
             {isMobile && <div id="tour">{tourCard}</div>}
+            {isMobile && <div id="apply">{applyCard}</div>}
 
             {d.about && (
               <Section title="About us">
@@ -266,6 +394,7 @@ export default function PublicDaycareProfile({ slug }) {
           {!isMobile && (
             <div style={{ position: 'sticky', top: 70 }}>
               <div id="tour">{tourCard}</div>
+              <div id="apply">{applyCard}</div>
               {contactCard}
             </div>
           )}

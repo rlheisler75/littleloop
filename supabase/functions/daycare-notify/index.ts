@@ -19,6 +19,10 @@
 //   { kind: "announcement", announcementId } -> a new announcement. Caller: whoever posted it,
 //                                         within 15 minutes. Goes to the parents of the families
 //                                         in its rooms (or the whole daycare).
+//   { kind: "spot_offer", inquiryId } -> email a waitlisted family that a spot is open. Caller: the
+//                                         daycare's director or office; the lead must be marked
+//                                         "offered" in the last 15 minutes. Goes only to the email on
+//                                         the lead; Reply-To is the person who offered it.
 // Recipients (parents = members with role admin/member; staff = director/office/teacher)
 // are always looked up here, never taken from the request. Messages carry no health details, only that
 // something is waiting in the app.
@@ -60,6 +64,7 @@ serve(async (req) => {
     if (kind === "emergency") return await emergency(sb, user.id, body.messageId);
     if (kind === "message") return await threadMessage(sb, user.id, body.messageId);
     if (kind === "announcement") return await announcement(sb, user.id, body.announcementId);
+    if (kind === "spot_offer") return await spotOffer(sb, user, body.inquiryId);
 
     if (kind === "daily_report") {
       const { data: r } = await sb.from("daily_reports").select("id, facility_id, child_id, sent_at").eq("id", body.reportId).maybeSingle();
@@ -233,4 +238,37 @@ async function announcement(sb: any, callerId: string, announcementId: unknown) 
   const userIds = await parentsOf(sb, [...new Set((kids || []).map((k: any) => k.family_id))] as string[], callerId);
   const title = `${a.important ? "Important: " : ""}${fac?.name || "Your daycare"}`;
   return deliver(sb, userIds, "daycare_announcement", title, String(a.title).slice(0, 120), { facility_id: a.facility_id, item_id: a.id });
+}
+
+// ── A spot opened up for a family on the waitlist ───────────────────────────
+async function spotOffer(sb: any, user: any, inquiryId: unknown) {
+  const { data: q } = await sb.from("facility_inquiries")
+    .select("id, facility_id, parent_name, email, status, offered_at, offer_expires, waitlist_room_id, children").eq("id", inquiryId).maybeSingle();
+  if (!q) return reply({ error: "Not found" }, 404);
+  const { data: me } = await sb.from("facility_staff").select("role, name, email")
+    .eq("facility_id", q.facility_id).eq("user_id", user.id).eq("status", "active").maybeSingle();
+  if (!me || !["director", "office"].includes(me.role)) return reply({ error: "Forbidden" }, 403);
+  if (q.status !== "offered" || !q.offered_at || Date.now() - new Date(q.offered_at).getTime() > 15 * 60 * 1000) {
+    return reply({ error: "Mark the family as offered a spot first." }, 409);
+  }
+  if (!q.email) return reply({ error: "This family has no email on file. Give them a call." }, 409);
+  if (!RESEND_API_KEY) return reply({ error: "Email isn't set up." }, 500);
+  const [{ data: fac }, { data: room }] = await Promise.all([
+    sb.from("facilities").select("name, phone").eq("id", q.facility_id).maybeSingle(),
+    q.waitlist_room_id ? sb.from("classrooms").select("name").eq("id", q.waitlist_room_id).maybeSingle() : { data: null },
+  ]);
+  const daycare = fac?.name || "Your daycare";
+  const first = String(q.parent_name || "").split(" ")[0] || "there";
+  const kids = (Array.isArray(q.children) ? q.children : []).map((c: any) => String(c?.name || "").split(" ")[0]).filter(Boolean);
+  const who = kids.length ? kids.join(" and ") : "your child";
+  const by = q.offer_expires ? new Date(q.offer_expires + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : null;
+  const replyTo = String(me.email || user.email || "").trim();
+  const html = `<!DOCTYPE html><html><body style="margin:0;background:#F4F7FB;font-family:Helvetica,Arial,sans-serif"><div style="max-width:540px;margin:32px auto;background:#fff;border-radius:14px;overflow:hidden"><div style="background:#5DBB8A;padding:20px 28px;color:#fff;font-size:20px;font-weight:700">A spot is open at ${esc(daycare)}</div><div style="padding:24px 28px;color:#14243A;font-size:15px;line-height:1.6"><p style="margin:0 0 14px">Hi ${esc(first)},</p><p style="margin:0 0 14px">Good news: we have a spot for <b>${esc(who)}</b>${room?.name ? ` in our <b>${esc(room.name)}</b> room` : ""}.</p><p style="margin:0 0 14px">${by ? `Please let us know by <b>${esc(by)}</b> if you'd like it. After that we may offer it to the next family on our list.` : "Please let us know soon if you'd like it."} Just reply to this email${fac?.phone ? ` or call us at ${esc(fac.phone)}` : ""}.</p><p style="margin:0 0 14px">${esc(me.name || "")}${me.name ? "<br>" : ""}${esc(daycare)}</p><p style="font-size:12px;color:#6A7A90;margin:18px 0 0">Sent through littleloop for ${esc(daycare)}.</p></div></div></body></html>`;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: `${daycare.replace(/[<>"\r\n]/g, "").slice(0, 60)} via littleloop <hello@littleloop.xyz>`, to: [q.email],
+      ...(replyTo ? { reply_to: replyTo } : {}), subject: `A spot is open at ${daycare}`.replace(/[\r\n]+/g, " "), html }),
+  }).catch(() => null);
+  if (!res?.ok) { console.error("daycare-notify spot_offer email", res?.status); return reply({ error: "The email didn't send. Try again or call the family." }, 502); }
+  return reply({ sent: 1 });
 }

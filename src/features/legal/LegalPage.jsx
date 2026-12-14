@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import LoopMark from '../../components/ui/LoopMark';
 import { FREE_CHILD_LIMIT, SITTER_TIERS, DAYCARE_TIERS, DAYCARE_TRIAL_DAYS } from '../../lib/plan';
 
-export const LEGAL_UPDATED = 'December 2, 2026';    // staff licensing records (compliance), daycare public page + tour requests
+export const LEGAL_UPDATED = 'December 13, 2026';   // daycare applications, waitlists, application fees, roster import
 export const SUPPORT_EMAIL = 'littleloop@loopwaresolutions.com';
 const COMPANY = 'Loopware Solutions LLC';
 
@@ -53,6 +53,7 @@ function Privacy() {
         <li><strong>Daycare staff details:</strong> a staff member's name, email, role (director, office, teacher, cook or housekeeper), home classroom, and when they join or leave a classroom during the day, so the daycare can keep its child-to-staff ratios.</li>
         <li><strong>Daycare staff licensing records:</strong> when a daycare uses the Compliance tab, it keeps each staff member's hire date and the records state licensing asks for: background screening and Family Care Safety Registry checks, medical exam and TB screening, orientation (with the staff member's and director's signatures), CPR, first aid and safe sleep training, and training hours, with any certificates or documents uploaded for them. The daycare also keeps its own inspection records, such as fire and sanitation inspections.</li>
         <li><strong>Daycare public page and tour requests:</strong> what a daycare chooses to publish on its public page (a description, photos, ages, programs, hours and, only if it turns them on, its address, phone and email). When someone asks for a tour from that page, we keep the name, email or phone, child's age, hoped-for start and message they enter, plus a scrambled, one-way code made from their internet address, used only to stop spam.</li>
+        <li><strong>Daycare applications and waitlists:</strong> when a daycare turns on its "Apply" form, we keep what a family enters there: parents' names, emails and phones, each child's name, birthday and wanted room, start date, days needed, how they heard about the daycare and any message. The daycare's director and office can add a family by hand, track where each family is (toured, applied, waitlist, offered a spot, enrolled), set a waitlist room and priority, mark an application fee paid or waived with a note, and see who changed it and when. The family gets a confirmation email, and an email if the daycare offers them a spot. Spreadsheets a daycare uses to import its roster are read in the browser; only the families and children it confirms are saved.</li>
         <li><strong>Family chore chart:</strong> if a parent turns it on, the names and colours of the people on the chart, the chores and who does them, and when each chore is checked off. A parent can make a private chore link for someone without an account, optionally protected by a PIN that we store only in scrambled, one-way form; anyone with the link (and PIN) can see that family's chore chart and check off that person's chores.</li>
         <li><strong>Daycare check-in and pickup:</strong> each check-in and check-out records who did it, how (staff, the kiosk or the parent app), who picked up and whether staff checked their ID, a drawn signature if the daycare asks for one, and the type of device. Kiosk PINs are stored scrambled, so nobody can read them back. Corrections keep the original record, the change and the reason.</li>
         <li><strong>Daycare messages and announcements:</strong> messages between a family and its daycare's staff, with who sent each one and when it was read; announcements a daycare sends to all its families or to certain rooms, and which families have read them; and, on daily reports, when a parent opened the report plus any heart or comment they send back. Only the family's parents and that daycare's director, office and teachers can see a family's messages.</li>
@@ -70,7 +71,7 @@ function Privacy() {
         <li>To run littleloop: showing your family's information to your connected sitters, your daycare and your family members, and sending check-in, report, message, invoice and reminder notifications.</li>
         <li>To let a daycare run its classrooms: check-ins and ratios, daily and incident reports, enrollment records, lesson plans and report cards.</li>
         <li>To help a daycare keep up with licensing: showing its director and office which staff and building records are due or missing, including a weekly email they can turn off.</li>
-        <li>To pass a tour request to the daycare it was sent to.</li>
+        <li>To pass a tour request or application to the daycare it was sent to.</li>
         <li>To keep accounts secure, prevent abuse and fix problems.</li>
         <li>To review sitter verification documents when a sitter asks to be verified.</li>
         <li>To email you about your account. You can turn off optional emails and push notifications in your settings.</li>
@@ -85,7 +86,7 @@ function Privacy() {
         <li><strong>Your family's chore chart</strong> is visible only to the family's parents (admins and members) and, through a private chore link, to the person that link was made for. Sitters and daycares never see it.</li>
         <li><strong>Your home emergency plan</strong> is visible to your family and the sitters connected to your family, on the emergency card. A sitter's safety training is visible to the parents of the families that sitter works with.</li>
         <li><strong>Daycare staff licensing records</strong> are visible only to the daycare's director and office, and to the staff member they are about. Other staff never see them, and families never see them.</li>
-        <li><strong>The public</strong> can only see a sitter's profile or a daycare's public page, and only if that sitter or daycare turns it on. A tour request goes only to that daycare's director and office.</li>
+        <li><strong>The public</strong> can only see a sitter's profile or a daycare's public page, and only if that sitter or daycare turns it on. A tour request or application goes only to that daycare's director and office.</li>
         <li><strong>littleloop staff</strong> can access data only when needed to support you, review a verification document, or keep the service secure.</li>
       </ul>
 

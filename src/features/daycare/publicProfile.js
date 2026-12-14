@@ -34,10 +34,3 @@ export function slugify(s) {
 
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
-export const INQUIRY_STATUSES = [
-  { id: 'new',       label: 'New',       color: '#E8845C' },
-  { id: 'contacted', label: 'Contacted', color: '#4AA3DF' },
-  { id: 'toured',    label: 'Toured',    color: '#8B78D4' },
-  { id: 'enrolled',  label: 'Enrolled',  color: '#5DBB8A' },
-  { id: 'closed',    label: 'Closed',    color: '#8A9BB0' },
-];

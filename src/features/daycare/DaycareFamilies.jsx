@@ -4,7 +4,8 @@ import { Modal, Confirm } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import SectionLabel from '../../components/ui/SectionLabel';
 import ChildInfoModal from './ChildInfoModal';
-import TourRequests from './TourRequests';
+import EnrollmentPipeline from './EnrollmentPipeline';
+import RosterImport from './RosterImport';
 import { ageText, errText, sendFacilityInvite } from './api';
 
 // Enrolled families, their children and classroom placement.
@@ -22,6 +23,9 @@ export default function DaycareFamilies({ facilityId, manager }) {
   const [removing,   setRemoving]   = useState(null);
   const [info,       setInfo]       = useState(null);
   const [sending,    setSending]    = useState({});
+  const [view,       setView]       = useState('families');   // families | enrollment | waitlist
+  const [importing,  setImporting]  = useState(false);
+  const [newLeads,   setNewLeads]   = useState(0);
 
   const load = useCallback(async () => {
     const [{ data: ff }, { data: rm }, { data: en }] = await Promise.all([
@@ -45,6 +49,11 @@ export default function DaycareFamilies({ facilityId, manager }) {
   }, [facilityId]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!manager) return;
+    supabase.from('facility_inquiries').select('id', { count: 'exact', head: true }).eq('facility_id', facilityId).in('status', ['new', 'applied'])
+      .then(({ count }) => setNewLeads(count || 0));
+  }, [facilityId, manager, view]);
 
   async function placeChild(child, classroomId) {
     setAlert(null);
@@ -85,12 +94,26 @@ export default function DaycareFamilies({ facilityId, manager }) {
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
         <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>Families <span style={{ fontSize: 14, color: 'var(--text-faint)' }}>{links.length}</span></div>
-        {manager && <button className="bp" onClick={() => setShowEnroll(true)}>+ Enroll a family</button>}
+        {manager && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="bg" onClick={() => setImporting(true)}>Import roster</button>
+            <button className="bp" onClick={() => setShowEnroll(true)}>+ Enroll a family</button>
+          </div>
+        )}
       </div>
+
+      {manager && (
+        <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+          {[['families', 'Families'], ['enrollment', `Enrollment${newLeads ? ` (${newLeads} new)` : ''}`], ['waitlist', 'Waitlist']].map(([id, label]) => (
+            <button key={id} className={view === id ? 'bp' : 'bg'} style={{ fontSize: 12, padding: '6px 14px' }} onClick={() => setView(id)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {manager && <RosterImport open={importing} onClose={() => setImporting(false)} facilityId={facilityId} rooms={rooms.filter(r => r.active)} onDone={load}/>}
 
       {alert && <div className={`al ${alert.ok ? 'al-s' : 'al-e'}`}>{alert.ok ? alert.m : alert}</div>}
 
-      {manager && <TourRequests facilityId={facilityId}/>}
+      {manager && view !== 'families' ? <EnrollmentPipeline facilityId={facilityId} view={view} onFamiliesChanged={load}/> : <>
 
       {links.length > 5 && (
         <input className="fi" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search families or children…"/>
@@ -188,6 +211,7 @@ export default function DaycareFamilies({ facilityId, manager }) {
           {shown.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-faint)', textAlign: 'center', padding: 20 }}>No families match "{search}".</div>}
         </div>
       )}
+      </>}
 
       <EnrollFamilyModal open={showEnroll} onClose={() => setShowEnroll(false)} facilityId={facilityId} rooms={activeRooms} onDone={load}/>
       <AddChildModal link={addChildTo} onClose={() => setAddChildTo(null)} facilityId={facilityId} rooms={activeRooms} onDone={load}/>
@@ -207,7 +231,9 @@ function localDate() {
 
 const blankChild = () => ({ name: '', dob: '', classroom_id: '' });
 
-function EnrollFamilyModal({ open, onClose, facilityId, rooms, onDone }) {
+// prefill (from an enrollment lead): { family, parent, email, children: [{ name, dob, classroom_id }] }
+// onEnrolled(familyId) runs once the family exists, before the parent email goes out.
+export function EnrollFamilyModal({ open, onClose, facilityId, rooms, onDone, prefill, onEnrolled }) {
   const [family,   setFamily]   = useState('');
   const [parent,   setParent]   = useState('');
   const [email,    setEmail]    = useState('');
@@ -219,6 +245,12 @@ function EnrollFamilyModal({ open, onClose, facilityId, rooms, onDone }) {
   function reset() { setFamily(''); setParent(''); setEmail(''); setChildren([blankChild()]); setAlert(null); setDone(null); setSaving(false); }
   function close() { if (saving) return; const wasDone = !!done; reset(); onClose(); if (wasDone) onDone(); }
   const setChild = (i, patch) => setChildren(cs => cs.map((c, j) => j === i ? { ...c, ...patch } : c));
+  useEffect(() => {
+    if (!open || !prefill) return;
+    setFamily(prefill.family || ''); setParent(prefill.parent || ''); setEmail(prefill.email || '');
+    setChildren(prefill.children?.length ? prefill.children.map(c => ({ ...blankChild(), ...c })) : [blankChild()]);
+    setAlert(null); setDone(null);
+  }, [open, prefill]);
 
   async function submit(e) {
     e.preventDefault();
@@ -231,6 +263,7 @@ function EnrollFamilyModal({ open, onClose, facilityId, rooms, onDone }) {
       p_children: children.filter(c => c.name.trim()).map(c => ({ name: c.name.trim(), dob: c.dob || null, classroom_id: c.classroom_id || null })),
     });
     if (error) { setAlert(errText(error)); setSaving(false); return; }
+    if (data?.family_id && onEnrolled) await onEnrolled(data.family_id);
     if (data?.already) {
       setDone({ already: true, status: data.status });
       setSaving(false);

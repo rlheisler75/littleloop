@@ -1,4 +1,7 @@
-// "Request a tour" from a daycare's public page (no login). Deploy with verify_jwt = false.
+// "Request a tour" or "Apply" from a daycare's public page (no login). Deploy with verify_jwt = false.
+//   kind "application" (needs applications_on) also takes: children [{name, dob, room}], desired_start,
+//   days_needed, second_parent_{name,email,phone}, how_heard. It needs an email, and the parent gets a
+//   confirmation. Both kinds land in facility_inquiries (Families → Enrollment).
 //   POST { slug, name, email, phone, child_age, start_when, message, website }
 //   - website is a honeypot: people never see it, bots fill it in -> we answer OK and drop it.
 //   - The daycare is looked up by slug and must be public with tours turned on.
@@ -38,10 +41,10 @@ async function sha256(s: string) {
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function emailHtml(daycare: string, r: Record<string, string | null>) {
+function emailHtml(daycare: string, r: Record<string, string | null>, isApp = false) {
   const row = (label: string, val: string | null) => val
     ? `<tr><td style="padding:6px 12px 6px 0;color:#7A8BA0;font-size:13px;vertical-align:top;white-space:nowrap">${label}</td><td style="padding:6px 0;color:#14243A;font-size:14px">${esc(val).replace(/\n/g, "<br>")}</td></tr>` : "";
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#F4F7FB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;"><div style="max-width:520px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08)"><div style="background:linear-gradient(135deg,#0C1420,#1A2E4A);padding:32px 36px"><img src="https://www.littleloop.xyz/icons/mark-coral.png" width="56" height="28" alt="littleloop" style="display:block;margin-bottom:6px;border:0"><div style="font-size:22px;font-weight:700;color:#A8CCFF;letter-spacing:-0.5px">littleloop</div><div style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:3px">Childcare, thoughtfully connected.</div></div><div style="padding:32px 36px"><h1 style="font-size:22px;font-weight:700;color:#14243A;margin:0 0 12px">New tour request</h1><p style="font-size:15px;color:#3A5070;line-height:1.6;margin:0 0 20px">A family would like to visit <strong>${esc(daycare)}</strong>. They found you through your littleloop page.</p><table style="border-collapse:collapse;margin:0 0 24px">${row("Name", r.name)}${row("Email", r.email)}${row("Phone", r.phone)}${row("Child's age", r.child_age)}${row("Hoping to start", r.start_when)}${row("Message", r.message)}</table><div style="text-align:center;margin-bottom:20px"><a href="${SITE}/?portal=daycare" style="display:inline-block;background:linear-gradient(135deg,#3A6FD4,#2550A8);color:#fff !important;padding:14px 36px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px">Open tour requests &rarr;</a></div><p style="font-size:12px;color:#9AAABB;line-height:1.6;text-align:center;margin:0">${r.email ? "Reply to this email to write back to the family." : "Call or text the family to set up a visit."} You'll find this request under Families &rarr; Tour requests.</p></div><div style="padding:18px 36px;border-top:1px solid #EAF0F8;text-align:center"><div style="font-size:11px;color:#B0BEC5">littleloop &middot; littleloop.xyz</div></div></div></body></html>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#F4F7FB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;"><div style="max-width:520px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08)"><div style="background:linear-gradient(135deg,#0C1420,#1A2E4A);padding:32px 36px"><img src="https://www.littleloop.xyz/icons/mark-coral.png" width="56" height="28" alt="littleloop" style="display:block;margin-bottom:6px;border:0"><div style="font-size:22px;font-weight:700;color:#A8CCFF;letter-spacing:-0.5px">littleloop</div><div style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:3px">Childcare, thoughtfully connected.</div></div><div style="padding:32px 36px"><h1 style="font-size:22px;font-weight:700;color:#14243A;margin:0 0 12px">${isApp ? "New application" : "New tour request"}</h1><p style="font-size:15px;color:#3A5070;line-height:1.6;margin:0 0 20px">${isApp ? `A family applied to <strong>${esc(daycare)}</strong>` : `A family would like to visit <strong>${esc(daycare)}</strong>`}. They found you through your littleloop page.</p><table style="border-collapse:collapse;margin:0 0 24px">${row("Name", r.name)}${row("Email", r.email)}${row("Phone", r.phone)}${row("Second parent", r.second)}${row(isApp ? "Children" : "Child's age", r.child_age)}${row("Hoping to start", r.start_when)}${row("Days needed", r.days_needed)}${row("Heard about you", r.how_heard)}${row("Application fee", r.fee)}${row("Message", r.message)}</table><div style="text-align:center;margin-bottom:20px"><a href="${SITE}/?portal=daycare" style="display:inline-block;background:linear-gradient(135deg,#3A6FD4,#2550A8);color:#fff !important;padding:14px 36px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px">Open Enrollment &rarr;</a></div><p style="font-size:12px;color:#9AAABB;line-height:1.6;text-align:center;margin:0">${r.email ? "Reply to this email to write back to the family." : "Call or text the family to set up a visit."} You'll find this under Families &rarr; Enrollment.</p></div><div style="padding:18px 36px;border-top:1px solid #EAF0F8;text-align:center"><div style="font-size:11px;color:#B0BEC5">littleloop &middot; littleloop.xyz</div></div></div></body></html>`;
 }
 
 serve(async (req) => {
@@ -63,16 +66,50 @@ serve(async (req) => {
       start_when: clean(body.start_when, 60),
       message:    clean(body.message, 1000, true),
     };
+    const isApp = body.kind === "application";
+    const kids: { name: string; dob: string | null; room: string | null }[] = [];
+    let desiredStart: string | null = null;
+    const extra = {
+      days_needed: clean(body.days_needed, 120), how_heard: clean(body.how_heard, 200),
+      second_parent_name: clean(body.second_parent_name, 100),
+      second_parent_email: clean(body.second_parent_email, 200)?.toLowerCase() ?? null,
+      second_parent_phone: clean(body.second_parent_phone, 40),
+    };
+    if (isApp) {
+      const today = new Date().toISOString().slice(0, 10);
+      const oldest = new Date(Date.now() - 14 * 365.25 * 86400_000).toISOString().slice(0, 10);
+      for (const c of (Array.isArray(body.children) ? body.children : []).slice(0, 8)) {
+        const name = clean(c?.name, 60);
+        if (!name) continue;
+        let dob = clean(c?.dob, 10);
+        if (dob && (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || isNaN(Date.parse(dob)) || dob < oldest)) return reply({ error: `Check ${name}'s birthday.` }, 400);
+        // A due date is fine for a baby on the way: allow up to 10 months ahead
+        if (dob && dob > new Date(Date.now() + 300 * 86400_000).toISOString().slice(0, 10)) return reply({ error: `Check ${name}'s birthday.` }, 400);
+        kids.push({ name, dob: dob || null, room: clean(c?.room, 60) });
+      }
+      if (!kids.length) return reply({ error: "Please add your child's name." }, 400);
+      const ds = clean(body.desired_start, 10);
+      if (ds) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || isNaN(Date.parse(ds)) || ds < today) return reply({ error: "Check the start date." }, 400);
+        desiredStart = ds;
+      }
+      if (extra.second_parent_email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(extra.second_parent_email)) return reply({ error: "The second parent's email doesn't look right." }, 400);
+    }
     if (!r.name) return reply({ error: "Please add your name." }, 400);
+    if (isApp && !r.email) return reply({ error: "Please add your email so the daycare can confirm your application." }, 400);
     if (!r.email && !r.phone) return reply({ error: "Please add an email or phone number so the daycare can reach you." }, 400);
     if (r.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(r.email)) return reply({ error: "That email address doesn't look right." }, 400);
     if (r.phone && (r.phone.replace(/\D/g, "").length < 7)) return reply({ error: "That phone number looks too short." }, 400);
 
     const slug = clean(body.slug, 40)?.toLowerCase() ?? "";
     const { data: prof } = await sb.from("facility_profiles")
-      .select("facility_id, is_public, tours_on").eq("slug", slug).maybeSingle();
-    if (!prof || !prof.is_public || !prof.tours_on) return reply({ error: "This daycare isn't taking tour requests here right now." }, 404);
+      .select("facility_id, is_public, tours_on, applications_on, app_fee_on, app_fee_amount").eq("slug", slug).maybeSingle();
+    if (!prof || !prof.is_public || !(isApp ? prof.applications_on : prof.tours_on)) {
+      return reply({ error: isApp ? "This daycare isn't taking applications here right now." : "This daycare isn't taking tour requests here right now." }, 404);
+    }
     const facilityId = prof.facility_id;
+    const fee = isApp && prof.app_fee_on && Number(prof.app_fee_amount) > 0 ? Number(prof.app_fee_amount) : null;
+    const feeText = fee ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(fee) : null;
 
     // Rate limits
     const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "unknown";
@@ -90,7 +127,10 @@ serve(async (req) => {
 
     const { data: row, error: insErr } = await sb.from("facility_inquiries").insert({
       facility_id: facilityId, parent_name: r.name, email: r.email, phone: r.phone,
-      child_age: r.child_age, start_when: r.start_when, message: r.message, ip_hash: ipHash,
+      child_age: isApp ? kids.map((k) => k.name + (k.dob ? ` (born ${k.dob})` : "")).join(", ").slice(0, 60) : r.child_age,
+      start_when: isApp ? desiredStart : r.start_when, message: r.message, ip_hash: ipHash,
+      ...(isApp ? { kind: "application", status: "applied", children: kids, desired_start: desiredStart, ...extra,
+                    ...(fee ? { fee_amount: fee, fee_status: "due" } : {}) } : {}),
     }).select("id").single();
     if (insErr || !row) {
       console.error("daycare-inquiry insert:", insErr?.message);
@@ -108,12 +148,14 @@ serve(async (req) => {
     const emails  = [...new Set((managers || []).map((m: any) => String(m.email || "").trim().toLowerCase()).filter(Boolean))] as string[];
 
     const first = r.name.split(" ")[0];
-    const title = `Tour request from ${first}`;
-    const text  = `${r.name} would like to visit ${daycare}${r.child_age ? ` (child: ${r.child_age})` : ""}. Open Families → Tour requests.`;
+    const title = isApp ? `Application from ${first}` : `Tour request from ${first}`;
+    const text  = isApp
+      ? `${r.name} applied for ${kids.map((k) => k.name.split(" ")[0]).join(" and ")}. Open Families → Enrollment.`
+      : `${r.name} would like to visit ${daycare}${r.child_age ? ` (child: ${r.child_age})` : ""}. Open Families → Enrollment.`;
 
     if (userIds.length) {
       const { error: nErr } = await sb.from("notifications").insert(userIds.map((uid) => ({
-        user_id: uid, type: "daycare_inquiry", title, body: text, read: false,
+        user_id: uid, type: isApp ? "daycare_application" : "daycare_inquiry", title, body: text, read: false,
         data: { facility_id: facilityId, item_id: row.id },
       })));
       if (nErr) console.error("daycare-inquiry notifications:", nErr.message);
@@ -128,11 +170,33 @@ serve(async (req) => {
         body: JSON.stringify({
           from: "littleloop <hello@littleloop.xyz>",
           reply_to: r.email || "littleloop@loopwaresolutions.com",
-          to: emails, subject: `Tour request for ${daycare} from ${r.name}`.replace(/[\r\n]+/g, " "),
-          html: emailHtml(daycare, r),
+          to: emails, subject: `${isApp ? "Application" : "Tour request"} for ${daycare} from ${r.name}`.replace(/[\r\n]+/g, " "),
+          html: emailHtml(daycare, {
+            ...r,
+            child_age: isApp ? kids.map((k) => `${k.name}${k.dob ? ` (born ${k.dob})` : ""}${k.room ? ` · ${k.room}` : ""}`).join("\n") : r.child_age,
+            start_when: isApp ? desiredStart : r.start_when,
+            second: extra.second_parent_name ? [extra.second_parent_name, extra.second_parent_email, extra.second_parent_phone].filter(Boolean).join(" · ") : null,
+            days_needed: isApp ? extra.days_needed : null, how_heard: isApp ? extra.how_heard : null,
+            fee: feeText ? `${feeText} (not paid yet)` : null,
+          }, isApp),
         }),
       });
       if (!res.ok) console.error("daycare-inquiry email:", res.status, (await res.text()).slice(0, 300));
+    }
+
+    // The parent's copy, so they know it arrived
+    if (isApp && r.email) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: "littleloop <hello@littleloop.xyz>", to: [r.email],
+          ...(emails[0] ? { reply_to: emails[0] } : {}),
+          subject: `We got your application to ${daycare}`.replace(/[\r\n]+/g, " "),
+          html: confirmHtml(daycare, first, kids.map((k) => k.name.split(" ")[0]), feeText),
+        }),
+      });
+      if (!res.ok) console.error("daycare-inquiry confirmation:", res.status, (await res.text()).slice(0, 300));
     }
 
     return reply({ ok: true });
@@ -141,3 +205,8 @@ serve(async (req) => {
     return reply({ error: "Something went wrong. Please try again." }, 500);
   }
 });
+
+function confirmHtml(daycare: string, first: string, kids: string[], feeText: string | null) {
+  const who = kids.length > 1 ? kids.slice(0, -1).join(", ") + " and " + kids[kids.length - 1] : kids[0] || "your child";
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#F4F7FB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;"><div style="max-width:520px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08)"><div style="background:linear-gradient(135deg,#0C1420,#1A2E4A);padding:32px 36px"><img src="https://www.littleloop.xyz/icons/mark-coral.png" width="56" height="28" alt="littleloop" style="display:block;margin-bottom:6px;border:0"><div style="font-size:22px;font-weight:700;color:#A8CCFF;letter-spacing:-0.5px">littleloop</div></div><div style="padding:32px 36px"><h1 style="font-size:22px;font-weight:700;color:#14243A;margin:0 0 12px">Thanks, ${esc(first)}!</h1><p style="font-size:15px;color:#3A5070;line-height:1.6;margin:0 0 14px">${esc(daycare)} received your application for <strong>${esc(who)}</strong>.</p><p style="font-size:15px;color:#3A5070;line-height:1.6;margin:0 0 14px">Their team will be in touch about next steps, like a visit or a spot on the waitlist. You can reply to this email to reach them.</p>${feeText ? `<p style="font-size:15px;color:#3A5070;line-height:1.6;margin:0 0 14px">There is a <strong>${esc(feeText)}</strong> application fee. ${esc(daycare)} will let you know how to pay it.</p>` : ""}</div><div style="padding:18px 36px;border-top:1px solid #EAF0F8;text-align:center"><div style="font-size:11px;color:#B0BEC5">Sent for ${esc(daycare)} by littleloop &middot; littleloop.xyz</div></div></div></body></html>`;
+}

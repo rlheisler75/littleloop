@@ -11,7 +11,7 @@ const MAX_PHOTOS = 8;
 const EMPTY = {
   is_public: false, slug: '', tagline: '', about: '', hours_text: '', age_groups: [], programs: [],
   meals_included: false, subsidy_accepted: false, show_license: true, show_address: false, show_phone: false,
-  show_email: false, show_openings: true, tours_on: true, headline_photo_path: null, photo_paths: [], flyer_path: null,
+  show_email: false, show_openings: true, tours_on: true, applications_on: false, app_fee_on: false, app_fee_amount: '', headline_photo_path: null, photo_paths: [], flyer_path: null,
 };
 
 function Toggle({ isOn, onToggle, disabled }) {
@@ -134,6 +134,8 @@ export default function PublicProfileEditor({ facility, director }) {
     const slug = form.slug.trim().toLowerCase();
     if (form.is_public && !slug) { setAlert({ t: 'e', m: 'Pick a link name to make the page public.' }); return; }
     if (slug && !SLUG_RE.test(slug)) { setAlert({ t: 'e', m: 'Link name: 3–40 lowercase letters, numbers and dashes, not starting or ending with a dash.' }); return; }
+    const fee = Number(form.app_fee_amount);
+    if (form.applications_on && form.app_fee_on && !(fee > 0 && fee <= 1000)) { setAlert({ t: 'e', m: 'Enter an application fee between $1 and $1,000, or turn the fee off.' }); return; }
     setSaving(true);
     const row = {
       facility_id: facility.id, is_public: form.is_public, slug: slug || null,
@@ -142,6 +144,8 @@ export default function PublicProfileEditor({ facility, director }) {
       meals_included: form.meals_included, subsidy_accepted: form.subsidy_accepted, show_license: form.show_license,
       show_address: form.show_address, show_phone: form.show_phone, show_email: form.show_email,
       show_openings: form.show_openings, tours_on: form.tours_on,
+      applications_on: form.applications_on, app_fee_on: form.app_fee_on && form.applications_on,
+      app_fee_amount: form.app_fee_amount === '' || form.app_fee_amount == null ? null : Math.round(fee * 100) / 100,
       headline_photo_path: form.headline_photo_path || null, photo_paths: form.photo_paths, flyer_path: form.flyer_path || null,
     };
     const { data, error } = await supabase.from('facility_profiles').upsert(row, { onConflict: 'facility_id' }).select().single();
@@ -222,6 +226,26 @@ export default function PublicProfileEditor({ facility, director }) {
           isOn={form.show_openings} onToggle={flip('show_openings')}/>
         <ToggleRow label="“Request a tour” form" sub="Requests come to you and the office as a notification and an email, and are listed under Families."
           isOn={form.tours_on} onToggle={flip('tours_on')}/>
+        <ToggleRow label="“Apply” form" sub="Families send a full application: parents, each child's birthday and room, start date and days needed. It lands under Families → Enrollment and the family gets a confirmation email."
+          isOn={form.applications_on} onToggle={flip('applications_on')}/>
+        {form.applications_on && (
+          <div style={{ padding: '10px 12px', background: 'var(--card-bg)', borderRadius: 10, border: '1px solid var(--border)', marginBottom: 8, marginLeft: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>Application fee</div>
+                <div style={{ fontSize: 11, color: 'var(--text-faint)', lineHeight: 1.45 }}>Shown on the form and in the confirmation email. You can mark it paid or waive it for any family under Families → Enrollment.</div>
+              </div>
+              <Toggle isOn={form.app_fee_on} onToggle={flip('app_fee_on')}/>
+            </div>
+            {form.app_fee_on && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>$</span>
+                <input className="fi" type="number" min="1" max="1000" step="0.01" inputMode="decimal" value={form.app_fee_amount}
+                  onChange={e => set('app_fee_amount', e.target.value)} placeholder="50.00" aria-label="Application fee amount" style={{ marginBottom: 0, maxWidth: 140 }}/>
+              </div>
+            )}
+          </div>
+        )}
         <ToggleRow label="Phone number" isOn={form.show_phone && !missing('phone')} onToggle={flip('show_phone')} disabled={missing('phone')}
           sub={missing('phone') ? 'Add a phone number in Daycare details above first.' : facility.phone}/>
         <ToggleRow label="Email address" isOn={form.show_email && !missing('email')} onToggle={flip('show_email')} disabled={missing('email')}
