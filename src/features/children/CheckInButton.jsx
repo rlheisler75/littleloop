@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { timeAgo } from '../../services/format';
 import Spinner from '../../components/ui/Spinner';
+import { useT } from '../../lib/i18n';
 
 // ─── Single child check-in toggle ────────────────────────────────────────────
 
 export function CheckInButton({ child, familyId, currentUserId, checkerName, isSitter, onChecked }) {
+  const t = useT();
   const [status,    setStatus]    = useState(null);
   const [loading,   setLoading]   = useState(false);
   const [lastEntry, setLastEntry] = useState(null);
@@ -55,11 +57,11 @@ export function CheckInButton({ child, familyId, currentUserId, checkerName, isS
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <button onClick={toggle} disabled={loading}
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 10, border: 'none', background: btnColor, color: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer', opacity: loading ? .6 : 1, transition: 'all .2s' }}>
-        {loading ? <Spinner size={10}/> : isIn ? '✓ Checked In' : '⊕ Check In'}
+        {loading ? <Spinner size={10}/> : isIn ? t('✓ Checked In') : t('⊕ Check In')}
       </button>
       {lastEntry && (
         <div style={{ fontSize: 9, color: 'var(--text-faint)', lineHeight: 1.4 }}>
-          {status === 'in' ? 'In' : 'Out'} · {timeAgo(lastEntry.checked_at)} · {lastEntry.checked_by_name}
+          {status === 'in' ? t('In') : t('Out')} · {timeAgo(lastEntry.checked_at)} · {lastEntry.checked_by_name}
         </div>
       )}
     </div>
@@ -69,6 +71,7 @@ export function CheckInButton({ child, familyId, currentUserId, checkerName, isS
 // ─── Check in / out all children at once ────────────────────────────────────
 
 export function MultiCheckInButton({ children, familyId, currentUserId, checkerName, isSitter }) {
+  const t = useT();
   const [loading, setLoading] = useState(false);
   const [done,    setDone]    = useState(false);
 
@@ -106,7 +109,7 @@ export function MultiCheckInButton({ children, familyId, currentUserId, checkerN
   return (
     <button onClick={checkAll} disabled={loading || done}
       style={{ padding: '4px 10px', borderRadius: 10, border: '1px solid rgba(58,158,122,.3)', background: 'rgba(58,158,122,.1)', color: 'var(--ok-text)', fontSize: 10, fontWeight: 600, cursor: 'pointer' }}>
-      {loading ? <Spinner size={10}/> : done ? '✓ Done' : '⊕ Check in all'}
+      {loading ? <Spinner size={10}/> : done ? t('✓ Done') : t('⊕ Check in all')}
     </button>
   );
 }

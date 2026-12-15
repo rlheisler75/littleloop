@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { SITTER_TIERS, DAYCARE_TIERS, FREE_CHILD_LIMIT, DAYCARE_TRIAL_DAYS } from './lib/plan';
 import LoopMark from './components/ui/LoopMark';
 import LangToggle from './components/ui/LangToggle';
-import { useT, getLang } from './lib/i18n';
+import { useT, getLang, tc } from './lib/i18n';
 
 export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, onDaycareSignup }) {
   const t = useT();
@@ -598,7 +598,7 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
                   </div>
                   {SITTER_TIERS.map(tier => (
                     <div key={tier.id} className="ll-plan">
-                      <div className="ll-plan-name">{t(tier.label)}</div>
+                      <div className="ll-plan-name">{tc('plan', tier.label)}</div>
                       <div className="ll-plan-price">${tier.monthly}<span>{t('/mo')}</span></div>
                       <div className="ll-plan-note">{tier.children ? t('Up to {n} children', { n: tier.children }) : t('Unlimited children')}<br/>{t('+ recurring invoices')}</div>
                     </div>
@@ -615,7 +615,7 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
                   {DAYCARE_TIERS.map((tier, i) => (
                     <div key={tier.id} className={`ll-plan ${i === 1 ? 'free' : ''}`}>
                       {i === 1 && <div className="ll-plan-tag">{t('Most centers')}</div>}
-                      <div className="ll-plan-name">{t(tier.label)}</div>
+                      <div className="ll-plan-name">{tc('plan', tier.label)}</div>
                       <div className="ll-plan-price">${tier.monthly}<span>{t('/mo')}</span></div>
                       <div className="ll-plan-note">{tier.children ? t('Up to {n} children', { n: tier.children }) : t('Unlimited children')}<br/>{t('Unlimited rooms')}<br/>{t('Unlimited staff')}</div>
                     </div>

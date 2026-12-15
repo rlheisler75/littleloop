@@ -1,5 +1,6 @@
 import { loopMarkSvg } from '../lib/loopMark';
 import { PAYMENT_TYPES } from '../lib/constants';
+import { getLang, locale } from '../lib/i18n';
 
 export function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
@@ -13,7 +14,7 @@ export function fmt(n) {
 
 export function fmtDate(d) {
   if (!d) return '';
-  return new Date(d + 'T00:00:00').toLocaleDateString('en-US', {
+  return new Date(d + 'T00:00:00').toLocaleDateString(locale(), {
     month: 'short', day: 'numeric', year: 'numeric',
   });
 }
@@ -35,12 +36,12 @@ export function fmtHours(h) {
 
 export function fmtTime(iso) {
   if (!iso) return '—';
-  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 export function fmtDateTime(iso) {
   if (!iso) return '';
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return new Date(iso).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
 }
 
 export function fmt12(t) {
@@ -53,10 +54,11 @@ export function fmt12(t) {
 
 export function timeAgo(ts) {
   const d = Date.now() - new Date(ts).getTime();
-  if (d < 60000)    return 'just now';
-  if (d < 3600000)  return `${Math.floor(d / 60000)}m ago`;
-  if (d < 86400000) return `${Math.floor(d / 3600000)}h ago`;
-  return new Date(ts).toLocaleDateString();
+  const es = getLang() === 'es';
+  if (d < 60000)    return es ? 'ahora' : 'just now';
+  if (d < 3600000)  return es ? `hace ${Math.floor(d / 60000)} min` : `${Math.floor(d / 60000)}m ago`;
+  if (d < 86400000) return es ? `hace ${Math.floor(d / 3600000)} h` : `${Math.floor(d / 3600000)}h ago`;
+  return new Date(ts).toLocaleDateString(locale());
 }
 
 export function getMoodIcon(mood) {

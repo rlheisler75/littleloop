@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import LoopMark from '../../components/ui/LoopMark';
+import { getLang } from '../../lib/i18n';
 import { FREE_CHILD_LIMIT, SITTER_TIERS, DAYCARE_TIERS, DAYCARE_TRIAL_DAYS } from '../../lib/plan';
 
 export const LEGAL_UPDATED = 'December 13, 2026';   // daycare applications, waitlists, application fees, roster import
@@ -208,7 +209,16 @@ export default function LegalPage({ page }) {
           <a href="/terms" className={page === 'terms' ? 'on' : ''}>Terms</a>
         </div>
       </nav>
-      <main className="ll-legal-card">{page === 'terms' ? <Terms/> : <Privacy/>}</main>
+      <main className="ll-legal-card">
+        {getLang() === 'es' && (
+          <div lang="es" className="sum" style={{ marginBottom: 18 }}><p>
+            {page === 'terms'
+              ? 'Estos Términos de servicio están en inglés, que es la versión oficial. Si tiene preguntas, escríbanos a littleloop@loopwaresolutions.com y con gusto le ayudamos en español.'
+              : 'Esta Política de privacidad está en inglés, que es la versión oficial. En resumen: su información solo se comparte con las personas de su círculo (su familia, sus niñeras y su guardería); no vendemos sus datos ni mostramos anuncios. Si tiene preguntas, escríbanos a littleloop@loopwaresolutions.com y con gusto le ayudamos en español.'}
+          </p></div>
+        )}
+        {page === 'terms' ? <Terms/> : <Privacy/>}
+      </main>
     </div>
   );
 }

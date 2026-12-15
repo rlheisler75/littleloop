@@ -3,10 +3,13 @@ import { supabase } from '../../lib/supabase';
 import { fmtHours, fmtTime, fmtDateTime } from '../../services/format';
 import { EditCheckinModal, ManualCheckoutModal } from '../../components/modals/CheckinModals';
 import Spinner from '../../components/ui/Spinner';
+import { useT } from '../../lib/i18n';
 
 const PAGE_SIZE = 15;
+const FILTER_LABELS = { today: 'Today', week: 'Week', month: 'Month', all: 'All' };
 
 export default function SessionsList({ familyId, childrenMap, dateRange = 'week', showTitle = true }) {
+  const t = useT();
   const [sessions,      setSessions]      = useState([]);
   const [loading,       setLoading]       = useState(true);
   const [loadingMore,   setLoadingMore]   = useState(false);
@@ -69,12 +72,12 @@ export default function SessionsList({ familyId, childrenMap, dateRange = 'week'
     <div>
       {showTitle && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 17, fontWeight: 600 }}>⏱ Hours Log</div>
+          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 17, fontWeight: 600 }}>⏱ {t('Hours Log')}</div>
           <div style={{ display: 'flex', gap: 6 }}>
             {['today', 'week', 'month', 'all'].map(f => (
               <button key={f} onClick={() => setFilter(f)}
                 style={{ padding: '4px 9px', borderRadius: 20, fontSize: 10, cursor: 'pointer', border: `1px solid ${filter === f ? 'var(--accent)' : 'var(--border)'}`, background: filter === f ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'transparent', color: filter === f ? 'var(--accent)' : 'var(--text-dim)', textTransform: 'capitalize' }}>
-                {f === 'all' ? 'All' : f.charAt(0).toUpperCase() + f.slice(1)}
+                {t(FILTER_LABELS[f])}
               </button>
             ))}
           </div>
@@ -86,12 +89,12 @@ export default function SessionsList({ familyId, childrenMap, dateRange = 'week'
         <div key={s.checkin_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 10, marginBottom: 8, background: 'rgba(200,120,74,.1)', border: '1px solid rgba(200,120,74,.3)' }}>
           <span style={{ fontSize: 18 }}>⚠️</span>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--pend-text)' }}>Missing checkout</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--pend-text)' }}>{t('Missing checkout')}</div>
             <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>
-              {s.children?.name} checked in {fmtDateTime(s.checked_in_at)} at {fmtTime(s.checked_in_at)} — no checkout recorded
+              {t('{name} checked in {date} at {time}; no checkout recorded', { name: s.children?.name, date: fmtDateTime(s.checked_in_at), time: fmtTime(s.checked_in_at) })}
             </div>
           </div>
-          <button className="bp" style={{ fontSize: 10, padding: '4px 10px', flexShrink: 0 }} onClick={() => setManualSession(s)}>Fix</button>
+          <button className="bp" style={{ fontSize: 10, padding: '4px 10px', flexShrink: 0 }} onClick={() => setManualSession(s)}>{t('Fix')}</button>
         </div>
       ))}
 
@@ -101,9 +104,9 @@ export default function SessionsList({ familyId, childrenMap, dateRange = 'week'
           <span style={{ fontSize: 20 }}>{s.children?.avatar || '🧒'}</span>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 13, fontWeight: 500 }}>{s.children?.name}</div>
-            <div style={{ fontSize: 11, color: 'var(--ok-text)' }}>Checked in at {fmtTime(s.checked_in_at)} · {fmtHours(s.hours)} so far</div>
+            <div style={{ fontSize: 11, color: 'var(--ok-text)' }}>{t('Checked in at {time} · {hours} so far', { time: fmtTime(s.checked_in_at), hours: fmtHours(s.hours) })}</div>
           </div>
-          <span style={{ fontSize: 10, background: 'rgba(58,158,122,.2)', color: 'var(--ok-text)', borderRadius: 6, padding: '2px 8px', fontWeight: 600 }}>Active</span>
+          <span style={{ fontSize: 10, background: 'rgba(58,158,122,.2)', color: 'var(--ok-text)', borderRadius: 6, padding: '2px 8px', fontWeight: 600 }}>{t('Active')}</span>
         </div>
       ))}
 
@@ -112,10 +115,10 @@ export default function SessionsList({ familyId, childrenMap, dateRange = 'week'
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderRadius: 10, marginBottom: 10, background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
           <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>
             {filter === 'all'
-              ? `${totalCount} session${totalCount !== 1 ? 's' : ''} total`
-              : `${closedSessions.length} session${closedSessions.length !== 1 ? 's' : ''}`}
+              ? t(totalCount === 1 ? '{n} session total' : '{n} sessions total', { n: totalCount })
+              : t(closedSessions.length === 1 ? '{n} session' : '{n} sessions', { n: closedSessions.length })}
           </span>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)' }}>{fmtHours(totalHours)} total</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)' }}>{t('{hours} total', { hours: fmtHours(totalHours) })}</span>
         </div>
       )}
 
@@ -123,7 +126,7 @@ export default function SessionsList({ familyId, childrenMap, dateRange = 'week'
       {loading
         ? <div style={{ textAlign: 'center', padding: 20 }}><Spinner size={16}/></div>
         : closedSessions.length === 0 && openSessions.filter(s => !s.needs_review).length === 0 && needsReview.length === 0
-          ? <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-faint)', fontSize: 12 }}>No sessions recorded yet.</div>
+          ? <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-faint)', fontSize: 12 }}>{t('No sessions recorded yet.')}</div>
           : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {closedSessions.map(s => (
@@ -136,16 +139,16 @@ export default function SessionsList({ familyId, childrenMap, dateRange = 'week'
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     <button onClick={() => setEditEntry({ id: s.checkin_id, checked_at: s.checked_in_at, checked_by_name: s.checked_in_by, label: 'Check-in' })}
                       style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 8, background: 'rgba(58,158,122,.1)', border: '1px solid rgba(58,158,122,.2)', color: 'var(--ok-text)', fontSize: 10, cursor: 'pointer' }}>
-                      <span>▶ In</span>
+                      <span>▶ {t('In')}</span>
                       <span style={{ fontWeight: 600 }}>{fmtDateTime(s.checked_in_at)} {fmtTime(s.checked_in_at)}</span>
-                      {s.checkin_edited && <span style={{ opacity: .6 }}>·edited</span>}
+                      {s.checkin_edited && <span style={{ opacity: .6 }}>·{t('edited')}</span>}
                       <span style={{ opacity: .5 }}>✏️</span>
                     </button>
                     <button onClick={() => setEditEntry({ id: s.checkout_id, checked_at: s.checked_out_at, checked_by_name: s.checked_out_by, label: 'Check-out' })}
                       style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 8, background: 'rgba(192,80,80,.1)', border: '1px solid rgba(192,80,80,.2)', color: 'var(--err-text)', fontSize: 10, cursor: 'pointer' }}>
-                      <span>■ Out</span>
+                      <span>■ {t('Out')}</span>
                       <span style={{ fontWeight: 600 }}>{fmtDateTime(s.checked_out_at)} {fmtTime(s.checked_out_at)}</span>
-                      {s.checkout_edited && <span style={{ opacity: .6 }}>·edited</span>}
+                      {s.checkout_edited && <span style={{ opacity: .6 }}>·{t('edited')}</span>}
                       <span style={{ opacity: .5 }}>✏️</span>
                     </button>
                   </div>
@@ -160,8 +163,8 @@ export default function SessionsList({ familyId, childrenMap, dateRange = 'week'
         <button onClick={loadMore} disabled={loadingMore}
           style={{ width: '100%', marginTop: 10, padding: '10px', borderRadius: 10, border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-faint)', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           {loadingMore
-            ? <><Spinner size={12}/> Loading…</>
-            : `Load ${Math.min(remaining, PAGE_SIZE)} more · ${remaining} remaining`}
+            ? <><Spinner size={12}/> {t('Loading…')}</>
+            : t('Load {n} more · {left} remaining', { n: Math.min(remaining, PAGE_SIZE), left: remaining })}
         </button>
       )}
 

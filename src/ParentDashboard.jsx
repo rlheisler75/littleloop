@@ -33,8 +33,11 @@ import ErrorBoundary from './components/ErrorBoundary';
 import ChoresTab from './features/chores/ChoresTab';
 import MealsTab from './features/chores/MealsTab';
 import CalendarTab from './features/chores/CalendarTab';
+import LangToggle from './components/ui/LangToggle';
+import { useT, tc } from './lib/i18n';
 
 function NewFamilySetup({ session, onComplete, onSignOut }) {
+  const t = useT();
   const [step,       setStep]       = useState(0);
   const [familyName, setFamilyName] = useState('');
   const [saving,     setSaving]     = useState(false);
@@ -43,7 +46,7 @@ function NewFamilySetup({ session, onComplete, onSignOut }) {
   const userName = session.user.user_metadata?.name || session.user.email.split('@')[0];
 
   async function createFamily() {
-    if (!familyName.trim()) { setAlert('Please enter a family name.'); return; }
+    if (!familyName.trim()) { setAlert(t('Please enter a family name.')); return; }
     setSaving(true);
     setAlert(null);
     try {
@@ -63,7 +66,7 @@ function NewFamilySetup({ session, onComplete, onSignOut }) {
       if (!res.ok) throw new Error(json.error || 'Failed to create family');
       onComplete();
     } catch (err) {
-      setAlert(err.message || 'Something went wrong. Please try again.');
+      setAlert(t(err.message || 'Something went wrong. Please try again.'));
       setSaving(false);
     }
   }
@@ -76,7 +79,8 @@ function NewFamilySetup({ session, onComplete, onSignOut }) {
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <div className="leaf" style={{ marginBottom: 8 }}><LoopMark size={36}/></div>
           <div className="logo-text" style={{ fontSize: 28, marginBottom: 4 }}>littleloop</div>
-          <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>Family Setup</div>
+          <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('Family Setup')}</div>
+          <LangToggle style={{ marginTop: 10 }}/>
         </div>
         <div style={{ height: 3, background: 'var(--border)', borderRadius: 3, marginBottom: 28, overflow: 'hidden' }}>
           <div style={{ height: '100%', width: `${progress}%`, background: 'var(--accent-grad,linear-gradient(90deg,#3A9E7A,#3A6FD4))', borderRadius: 3, transition: 'width .4s ease' }}/>
@@ -85,9 +89,9 @@ function NewFamilySetup({ session, onComplete, onSignOut }) {
         {step === 0 && (
           <div className="card" style={{ padding: '32px 28px', textAlign: 'center' }}>
             <div style={{ fontSize: 52, marginBottom: 16 }}>&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467;</div>
-            <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 24, fontWeight: 600, marginBottom: 10 }}>Welcome, {userName}!</div>
+            <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 24, fontWeight: 600, marginBottom: 10 }}>{t('Welcome, {name}!', { name: userName })}</div>
             <p style={{ fontSize: 13, color: 'var(--text-faint)', lineHeight: 1.7, marginBottom: 28 }}>
-              littleloop connects your family with your childcare provider. Let's get your family set up.
+              {t("littleloop connects your family with your childcare provider. Let's get your family set up.")}
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 28, textAlign: 'left' }}>
               {[
@@ -98,41 +102,41 @@ function NewFamilySetup({ session, onComplete, onSignOut }) {
               ].map(f => (
                 <div key={f.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 10, background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
                   <span style={{ fontSize: 18 }} dangerouslySetInnerHTML={{ __html: f.icon }}/>
-                  <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>{f.label}</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t(f.label)}</span>
                 </div>
               ))}
             </div>
-            <button className="bp full" onClick={() => setStep(1)}>Get started &rarr;</button>
+            <button className="bp full" onClick={() => setStep(1)}>{t('Get started →')}</button>
           </div>
         )}
         {step === 1 && (
           <div className="card" style={{ padding: '32px 28px' }}>
-            <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>Name your family</div>
+            <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>{t('Name your family')}</div>
             <p style={{ fontSize: 13, color: 'var(--text-faint)', marginBottom: 24, lineHeight: 1.6 }}>
-              This is how your sitter will see you &mdash; usually your last name works great.
+              {t('This is how your sitter will see you; usually your last name works great.')}
             </p>
             <div style={{ marginBottom: 24 }}>
-              <label className="fl">Family name</label>
+              <label className="fl">{t('Family name')}</label>
               <input
                 className="fi"
                 value={familyName}
                 onChange={e => setFamilyName(e.target.value)}
-                placeholder="e.g. The Heisler Family"
+                placeholder={t('e.g. The Heisler Family')}
                 autoFocus
                 onKeyDown={e => e.key === 'Enter' && !saving && familyName.trim() && createFamily()}
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              <button className="bg" onClick={() => setStep(0)}>&larr; Back</button>
+              <button className="bg" onClick={() => setStep(0)}>\u2190 {t('Back')}</button>
               <button className="bp" onClick={createFamily} disabled={saving || !familyName.trim()}>
-                {saving ? <Spinner/> : 'Create My Family \u2192'}
+                {saving ? <Spinner/> : t('Create My Family \u2192')}
               </button>
             </div>
           </div>
         )}
         <div style={{ textAlign: 'center', marginTop: 20 }}>
           <button onClick={onSignOut} style={{ background: 'none', border: 'none', color: 'var(--text-faint)', fontSize: 12, cursor: 'pointer', textDecoration: 'underline' }}>
-            Sign out
+            {t('Sign out')}
           </button>
         </div>
       </div>
@@ -141,6 +145,7 @@ function NewFamilySetup({ session, onComplete, onSignOut }) {
 }
 
 export default function ParentDashboard({ session, onSignOut, switchTo = null }) {
+  const t = useT();
   const [member,   setMember]   = useState(null);
   const [daycares, setDaycares] = useState([]);   // facility_families links with facilities
   const [family,   setFamily]   = useState(null);
@@ -273,9 +278,9 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
           <div className="logo-text" style={{ fontSize: 20 }}>littleloop</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {switchTo && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={switchTo.onClick}>{switchTo.label}</button>}
+          {switchTo && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={switchTo.onClick}>{t(switchTo.label)}</button>}
           <NotificationCenter userId={session.user.id}/>
-          <button className="bg" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onSignOut}>Sign out</button>
+          <button className="bg" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onSignOut}>{t('Sign out')}</button>
         </div>
       </div>
       <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', background: 'var(--nav-bg,rgba(0,0,0,.15))', overflowX: 'auto' }}>
@@ -285,7 +290,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
               <span style={{ fontSize: 18 }} dangerouslySetInnerHTML={{ __html: n.icon }}/>
               {n.badge > 0 && <span style={{ position: 'absolute', top: -3, right: -5, width: 8, height: 8, borderRadius: '50%', background: '#E05A5A', boxShadow: '0 0 0 2px var(--body-bg,#0C1420)' }}/>}
             </span>
-            <span>{n.label}</span>
+            <span>{t(n.label)}</span>
           </div>
         ))}
       </div>
@@ -301,10 +306,10 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
                   <button onClick={() => setShowIconPicker(true)} style={{ fontSize: 36, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>{family.icon || '&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467;'}</button>
                   <div style={{ flex: 1 }}><FamilyNameEditor familyId={family.id} name={family.name} onSaved={n => setFamily(f => ({ ...f, name: n }))}/></div>
                 </div>
-                <Collapsible id="parent-children" title="Children" summary={children.length ? `${children.length}` : null}
-                  actions={isAdmin && <button className="bp" style={{ padding: '4px 10px', fontSize: 11 }} onClick={() => setShowAddChild(true)}>+ Add Child</button>}>
+                <Collapsible id="parent-children" title={t('Children')} summary={children.length ? `${children.length}` : null}
+                  actions={isAdmin && <button className="bp" style={{ padding: '4px 10px', fontSize: 11 }} onClick={() => setShowAddChild(true)}>{t('+ Add Child')}</button>}>
                   {children.length === 0
-                    ? <div style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>No children added yet.</div>
+                    ? <div style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>{t('No children added yet.')}</div>
                     : <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {children.map(c => (
                           <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: `${c.color || '#8B78D4'}12`, borderRadius: 14, border: `1px solid ${c.color || '#8B78D4'}33` }}>
@@ -324,10 +329,10 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
                 <FamilyCareInfoCard familyId={family.id} familyName={family.name} children={children} isAdmin={isAdmin}/>
                 <HomePlanCard familyId={family.id} familyName={family.name} isParent={isAdmin || member?.role === 'member'}/>
                 {(isAdmin || member?.role === 'member') && <OnMyWayButton familyId={family.id} memberId={member?.id} memberName={name}/>}
-                <Collapsible id="parent-sitters" title="Sitters" summary={(family.sitters_list || []).length ? `${family.sitters_list.length}` : null}
-                  actions={isAdmin && <button className="bp" style={{ padding: '4px 10px', fontSize: 11 }} onClick={() => setShowFindSitter(true)}>+ Find Sitter</button>}>
+                <Collapsible id="parent-sitters" title={t('Sitters')} summary={(family.sitters_list || []).length ? `${family.sitters_list.length}` : null}
+                  actions={isAdmin && <button className="bp" style={{ padding: '4px 10px', fontSize: 11 }} onClick={() => setShowFindSitter(true)}>{t('+ Find Sitter')}</button>}>
                   {(family.sitters_list || []).length === 0
-                    ? <div style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>No sitters connected yet.</div>
+                    ? <div style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>{t('No sitters connected yet.')}</div>
                     : <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {family.sitters_list.map(s => (
                           <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: 'var(--input-bg)', borderRadius: 12, border: '1px solid var(--border)' }}>
@@ -337,13 +342,13 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
                             <div style={{ flex: 1 }}><div style={{ fontSize: 13, fontWeight: 500 }}>{s.name}</div></div>
                             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                               {s.connection_status === 'active'
-                                ? <button className="bg" style={{ fontSize: 10, padding: '3px 8px' }} onClick={() => setReviewTarget({ sitterId: s.id, sitterName: s.name })}>&#x2B50; Review</button>
+                                ? <button className="bg" style={{ fontSize: 10, padding: '3px 8px' }} onClick={() => setReviewTarget({ sitterId: s.id, sitterName: s.name })}>&#x2B50; {tc('sitter', 'Review')}</button>
                                 : s.connection_status === 'pending' && isAdmin
                                   ? <>
-                                      <button className="bp" style={{ fontSize: 10, padding: '3px 8px' }} onClick={() => respondToInvite(s.id, true)}>Accept</button>
-                                      <button className="bg" style={{ fontSize: 10, padding: '3px 8px' }} onClick={() => respondToInvite(s.id, false)}>Decline</button>
+                                      <button className="bp" style={{ fontSize: 10, padding: '3px 8px' }} onClick={() => respondToInvite(s.id, true)}>{t('Accept')}</button>
+                                      <button className="bg" style={{ fontSize: 10, padding: '3px 8px' }} onClick={() => respondToInvite(s.id, false)}>{t('Decline')}</button>
                                     </>
-                                  : <span className="sb sb-p" style={{ fontSize: 9 }}>{s.connection_status === 'requested' ? 'Requested' : 'Pending'}</span>
+                                  : <span className="sb sb-p" style={{ fontSize: 9 }}>{s.connection_status === 'requested' ? t('Requested') : t('Pending')}</span>
                               }
                             </div>
                           </div>
@@ -351,20 +356,20 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
                       </div>
                   }
                 </Collapsible>
-                <Collapsible id="parent-members" title="Family Members" style={{ marginBottom: 24 }} summary={members.length ? `${members.length}` : null}
-                  actions={isAdmin && <button className="bp" style={{ padding: '5px 12px', fontSize: 11 }} onClick={() => setShowAddMember(true)}>+ Add Member</button>}>
+                <Collapsible id="parent-members" title={t('Family Members')} style={{ marginBottom: 24 }} summary={members.length ? `${members.length}` : null}
+                  actions={isAdmin && <button className="bp" style={{ padding: '5px 12px', fontSize: 11 }} onClick={() => setShowAddMember(true)}>{t('+ Add Member')}</button>}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {members.map(m => (
                       <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: 'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           {m.photo_url ? <img src={m.photo_url} style={{ width: 28, height: 28, borderRadius: 8, objectFit: 'cover' }} alt={m.name}/> : <span style={{ fontSize: 22 }}>{m.avatar || '&#x1F464;'}</span>}
                           <div>
-                            <div style={{ fontSize: 13, fontWeight: 500 }}>{m.name}{m.user_id === session.user.id && <span style={{ fontSize: 10, color: 'var(--text-faint)', marginLeft: 6 }}>(you)</span>}</div>
+                            <div style={{ fontSize: 13, fontWeight: 500 }}>{m.name}{m.user_id === session.user.id && <span style={{ fontSize: 10, color: 'var(--text-faint)', marginLeft: 6 }}>{t('(you)')}</span>}</div>
                             <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{m.email}</div>
                           </div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                          <span className={`sb sb-${m.status === 'active' ? 'a' : 'p'}`} style={{ fontSize: 9 }}>{ROLE_LABELS[m.role] || m.role}</span>
+                          <span className={`sb sb-${m.status === 'active' ? 'a' : 'p'}`} style={{ fontSize: 9 }}>{t(ROLE_LABELS[m.role] || m.role)}</span>
                           {(isAdmin || m.user_id === session.user.id) && <button className="bg" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => setEditMember(m)}>&#x270F;&#xFE0F;</button>}
                         </div>
                       </div>
@@ -377,12 +382,12 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
                 <HoursSummaryCard familyId={family.id} children={children} onViewHistory={() => setShowCheckinHist(true)}/>
               </>
             ) : (
-              <div className="es"><div className="ic">&#x1F3E0;</div><h3>No family found</h3><p>Your account is not linked to a family yet.</p></div>
+              <div className="es"><div className="ic">&#x1F3E0;</div><h3>{t('No family found')}</h3><p>{t('Your account is not linked to a family yet.')}</p></div>
             )}
           </div>
         )}
         {tab === 'feed' && family && <FeedTab familyId={family.id} sitterId={null} memberId={member?.id} isSitter={false} children={children} unseenCount={0} onMarkSeen={null} sitterName={family.sitter_name || 'Sitter'} sitterNames={Object.fromEntries((family.sitters_list || []).map(s => [s.id, s.name]))} facilityNames={Object.fromEntries(daycares.map(d => [d.facility_id, d.facilities.name]))} currentUserName={name} currentUserAvatar={member?.avatar || '&#x1F464;'}/>}
-        {tab === 'feed' && !family && <div className="es"><div className="ic">&#x1F338;</div><h3>Not connected</h3><p>No family connected yet.</p></div>}
+        {tab === 'feed' && !family && <div className="es"><div className="ic">&#x1F338;</div><h3>{t('Not connected')}</h3><p>{t('No family connected yet.')}</p></div>}
         {tab === 'messages' && <MessagesTabWrapper currentUserId={session.user.id} member={member} family={family} memberName={name} memberAvatar={member?.avatar || '&#x1F464;'}/>}
         {tab === 'chores' && family && (isAdmin || member?.role === 'member') && <ChoresTab familyId={family.id} familyName={family.name} children={children} members={members}/>}
         {tab === 'meals' && family && (isAdmin || member?.role === 'member') && <MealsTab familyId={family.id} familyName={family.name}/>}

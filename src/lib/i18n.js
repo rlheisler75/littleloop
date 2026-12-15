@@ -59,6 +59,13 @@ export function t(s, vars) {
   return out;
 }
 
+// The same English word can need different Spanish in different places ("Home" the tab vs. the
+// "Home" plan). tc('plan', 'Home') looks up 'plan|Home' first, then 'Home', then shows the English.
+export function tc(context, s, vars) {
+  const key = `${context}|${s}`;
+  return t(lang === 'es' && ES[key] ? key : s, vars).replace(`${context}|`, '');
+}
+
 // For components shared with staff screens: they take a `t` prop that defaults to this
 // (English, placeholders filled), and the parent screens pass the real t.
 export const plain = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : s);
