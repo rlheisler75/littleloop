@@ -8,13 +8,17 @@ import PhotoLightbox from '../children/PhotoLightbox';
 import NewPostModal from '../../components/modals/NewPostModal';
 import { Confirm } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
+import { useT } from '../../lib/i18n';
+
+const typeLabel = (t, type) => { const p = POST_TYPES.find(x => x.id === type); return p ? t(p.label) : type; };
 
 // ─── Post Card ────────────────────────────────────────────────────────────────
 
 export function PostCard({ post, taggedChildren, currentUserId, memberId, isSitter, onDeleted, sitterName: fallbackName = 'Sitter', sitterNames = null, facilityNames = null, currentUserName = '', currentUserAvatar = '👤' }) {
+  const t = useT();
   // Families can have several sitters (and a daycare): label each post with who wrote it.
-  const sitterName = post.author_name || (sitterNames && sitterNames[post.author_id]) || fallbackName;
-  const facilityName = post.facility_id ? (facilityNames?.[post.facility_id] || 'Daycare') : null;
+  const sitterName = post.author_name || (sitterNames && sitterNames[post.author_id]) || t(fallbackName);
+  const facilityName = post.facility_id ? (facilityNames?.[post.facility_id] || t('Daycare')) : null;
   const [comments,     setComments]     = useState([]);
   const [likes,        setLikes]        = useState([]);
   const [showComments, setShowComments] = useState(false);
@@ -75,11 +79,11 @@ export function PostCard({ post, taggedChildren, currentUserId, memberId, isSitt
                 <div style={{ fontSize: 12, fontWeight: 600, color: '#fff' }}>{sitterName}</div>
                 <div style={{ fontSize: 10, color: 'rgba(255,255,255,.75)' }}>{timeAgo(post.created_at)}</div>
               </div>
-              <div style={{ marginLeft: 'auto', fontSize: 10, color: 'rgba(255,255,255,.65)' }}>tap to expand</div>
+              <div style={{ marginLeft: 'auto', fontSize: 10, color: 'rgba(255,255,255,.65)' }}>{t('tap to expand')}</div>
             </div>
           )}
           {post.text && (
-            <div style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(0,0,0,.4)', borderRadius: 6, padding: '3px 7px', fontSize: 10, color: 'rgba(255,255,255,.8)' }}>tap to expand</div>
+            <div style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(0,0,0,.4)', borderRadius: 6, padding: '3px 7px', fontSize: 10, color: 'rgba(255,255,255,.8)' }}>{t('tap to expand')}</div>
           )}
         </div>
       )}
@@ -117,9 +121,9 @@ export function PostCard({ post, taggedChildren, currentUserId, memberId, isSitt
           )}
           <button onClick={() => setShowComments(!showComments)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, color: showComments ? 'var(--accent)' : 'var(--text-faint)', fontSize: 12, padding: 0 }}>
             <span style={{ fontSize: 16 }}>💬</span>
-            <span>{comments.length > 0 ? comments.length : 'Comment'}</span>
+            <span>{comments.length > 0 ? comments.length : t('Comment')}</span>
           </button>
-          <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-faint)', textTransform: 'capitalize' }}>{post.type}</span>
+          <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-faint)', textTransform: 'capitalize' }}>{typeLabel(t, post.type)}</span>
         </div>
 
         {showComments && (
@@ -137,17 +141,17 @@ export function PostCard({ post, taggedChildren, currentUserId, memberId, isSitt
               </div>
             ))}
             <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-              <input className="fi" value={newComment} onChange={e => setNewComment(e.target.value)} placeholder="Add a comment…" style={{ marginBottom: 0, flex: 1 }}
+              <input className="fi" value={newComment} onChange={e => setNewComment(e.target.value)} placeholder={t('Add a comment…')} style={{ marginBottom: 0, flex: 1 }}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addComment(); } }}/>
               <button className="bp" onClick={addComment} disabled={submitting || !newComment.trim()} style={{ padding: '8px 14px', flexShrink: 0 }}>
-                {submitting ? <Spinner/> : 'Send'}
+                {submitting ? <Spinner/> : t('Send')}
               </button>
             </div>
           </div>
         )}
       </div>
 
-      <Confirm open={confirmDel} title="Delete post?" message="This will permanently delete this post and all its comments." danger
+      <Confirm open={confirmDel} title={t('Delete post?')} message={t('This will permanently delete this post and all its comments.')} danger
         onConfirm={async () => { await supabase.from('posts').delete().eq('id', post.id); setConfirmDel(false); onDeleted(); }}
         onCancel={() => setConfirmDel(false)}/>
     </div>
@@ -157,6 +161,7 @@ export function PostCard({ post, taggedChildren, currentUserId, memberId, isSitt
 // ─── Feed Tab ─────────────────────────────────────────────────────────────────
 
 export function FeedTab({ familyId, sitterId, memberId, isSitter, children, unseenCount, onMarkSeen, sitterName = 'Sitter', sitterNames = null, facilityNames = null, currentUserName = '', currentUserAvatar = '👤', familyName = '' }) {
+  const t = useT();
   const [posts,     setPosts]     = useState([]);
   const [postKids,  setPostKids]  = useState({});
   const [loading,   setLoading]   = useState(true);
@@ -196,22 +201,22 @@ export function FeedTab({ familyId, sitterId, memberId, isSitter, children, unse
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>
-          Feed
+          {t('Feed')}
           {unseenCount > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', background: 'var(--accent)', fontSize: 11, fontWeight: 700, marginLeft: 6 }}>{unseenCount}</span>}
         </div>
         {isSitter && (
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="bg" onClick={() => { setPhotoFirst(true); setShowNew(true); }} style={{ padding: '7px 12px', fontSize: 13 }}>📷</button>
-            <button className="bp" onClick={() => { setPhotoFirst(false); setShowNew(true); }}>+ Post</button>
+            <button className="bp" onClick={() => { setPhotoFirst(false); setShowNew(true); }}>{t('+ Post')}</button>
           </div>
         )}
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
-        {[{ id: 'all', icon: '📋', label: 'All' }, ...POST_TYPES].map(t => (
-          <button key={t.id} type="button" onClick={() => setFilter(t.id)}
-            style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 11px', borderRadius: 20, border: `1px solid ${filter === t.id ? 'var(--accent)' : 'var(--border)'}`, background: filter === t.id ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'var(--input-bg)', color: filter === t.id ? 'var(--accent)' : 'var(--text-dim)', fontSize: 11, cursor: 'pointer' }}>
-            {t.icon} {t.label}
+        {[{ id: 'all', icon: '📋', label: 'All' }, ...POST_TYPES].map(pt => (
+          <button key={pt.id} type="button" onClick={() => setFilter(pt.id)}
+            style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 11px', borderRadius: 20, border: `1px solid ${filter === pt.id ? 'var(--accent)' : 'var(--border)'}`, background: filter === pt.id ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'var(--input-bg)', color: filter === pt.id ? 'var(--accent)' : 'var(--text-dim)', fontSize: 11, cursor: 'pointer' }}>
+            {pt.icon} {t(pt.label)}
           </button>
         ))}
       </div>
@@ -219,7 +224,7 @@ export function FeedTab({ familyId, sitterId, memberId, isSitter, children, unse
       {loading
         ? <div style={{ textAlign: 'center', padding: '60px 0' }}><Spinner size={24}/></div>
         : filtered.length === 0
-          ? <div className="es"><div className="ic">🌸</div><h3>No posts yet</h3><p>{isSitter ? 'Share your first update with this family.' : "Your sitter hasn't posted yet."}</p>{isSitter && <button className="bp" onClick={() => setShowNew(true)}>+ Post an update</button>}</div>
+          ? <div className="es"><div className="ic">🌸</div><h3>{t('No posts yet')}</h3><p>{isSitter ? t('Share your first update with this family.') : t("Your sitter hasn't posted yet.")}</p>{isSitter && <button className="bp" onClick={() => setShowNew(true)}>{t('+ Post an update')}</button>}</div>
           : <div>{filtered.map(p => <PostCard key={p.id} post={p} taggedChildren={(postKids[p.id] || []).map(id => childMap[id]).filter(Boolean)} currentUserId={sitterId || memberId} memberId={memberId} isSitter={isSitter} onDeleted={load} sitterName={sitterName} sitterNames={sitterNames} facilityNames={facilityNames} currentUserName={currentUserName} currentUserAvatar={currentUserAvatar}/>)}</div>
       }
 
@@ -235,6 +240,7 @@ export function FeedTab({ familyId, sitterId, memberId, isSitter, children, unse
 // ─── Sitter feed wrapper ──────────────────────────────────────────────────────
 
 export function SitterFeedWrapper({ sitterId, sitterName }) {
+  const t = useT();
   const [families,  setFamilies]  = useState([]);
   const [children,  setChildren]  = useState({});
   const [selected,  setSelected]  = useState(null);
@@ -258,7 +264,7 @@ export function SitterFeedWrapper({ sitterId, sitterName }) {
   }, [sitterId]);
 
   if (loading) return <div style={{ textAlign: 'center', padding: '60px 0' }}><Spinner size={24}/></div>;
-  if (!families.length) return <div className="es"><div className="ic">🌸</div><h3>No families yet</h3><p>Invite a family first to start posting updates.</p></div>;
+  if (!families.length) return <div className="es"><div className="ic">🌸</div><h3>{t('No families yet')}</h3><p>{t('Invite a family first to start posting updates.')}</p></div>;
 
   return (
     <div>

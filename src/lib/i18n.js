@@ -59,6 +59,10 @@ export function t(s, vars) {
   return out;
 }
 
+// Day names by day-of-week number (0 = Sunday) in the current language: "Sun"/"dom", "Sunday"/"domingo".
+export const dayShort = dow => new Date(2024, 0, 7 + dow).toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '');
+export const dayLong  = dow => new Date(2024, 0, 7 + dow).toLocaleDateString(locale(), { weekday: 'long' });
+
 // The same English word can need different Spanish in different places ("Home" the tab vs. the
 // "Home" plan). tc('plan', 'Home') looks up 'plan|Home' first, then 'Home', then shows the English.
 export function tc(context, s, vars) {

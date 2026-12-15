@@ -2,17 +2,19 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { invokeNotification, sendPushNotification } from '../../services/push';
 import { fmt12 } from '../../services/format';
-import { DAYS, ETA_OPTIONS } from '../../lib/constants';
+import { ETA_OPTIONS } from '../../lib/constants';
 import { ScheduleSlotModal } from '../../components/modals/LeaveReviewModal';
 import SectionLabel from '../../components/ui/SectionLabel';
 import Spinner from '../../components/ui/Spinner';
 import SitterAvatar from '../../components/ui/SitterAvatar';
 import { useFolded } from '../../components/ui/Collapsible';
 import { useMemberLocationShare } from '../../hooks/useMemberLocation';
+import { useT, dayShort } from '../../lib/i18n';
 
 // ─── Schedule manager (sitter side) ──────────────────────────────────────────
 
 export function ScheduleManager({ sitterId, familyId, familyName }) {
+  const t = useT();
   const [slots,    setSlots]    = useState([]);
   const [showAdd,  setShowAdd]  = useState(false);
   const [editSlot, setEditSlot] = useState(null);
@@ -37,20 +39,20 @@ export function ScheduleManager({ sitterId, familyId, familyName }) {
   return (
     <div style={{ marginBottom: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <SectionLabel>📅 Recurring Schedule</SectionLabel>
-        <button className="bp" style={{ padding: '4px 10px', fontSize: 11 }} onClick={() => { setEditSlot(null); setShowAdd(true); }}>+ Add</button>
+        <SectionLabel>📅 {t('Recurring Schedule')}</SectionLabel>
+        <button className="bp" style={{ padding: '4px 10px', fontSize: 11 }} onClick={() => { setEditSlot(null); setShowAdd(true); }}>{t('+ Add')}</button>
       </div>
 
       {loading
         ? <Spinner/>
         : slots.length === 0
-          ? <div style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic', padding: '8px 0' }}>No recurring schedule set yet.</div>
+          ? <div style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic', padding: '8px 0' }}>{t('No recurring schedule set yet.')}</div>
           : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {slots.map(s => (
                 <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', background: 'var(--card-bg)', borderRadius: 10, border: '1px solid var(--border)' }}>
                   <div style={{ width: 36, height: 36, borderRadius: 10, background: 'color-mix(in srgb,var(--accent) 12%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>
-                    {DAYS[s.day_of_week]}
+                    {dayShort(s.day_of_week)}
                   </div>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 13, fontWeight: 500 }}>{fmt12(s.start_time)} – {fmt12(s.end_time)}</div>
@@ -74,6 +76,7 @@ export function ScheduleManager({ sitterId, familyId, familyName }) {
 // ─── Weekly schedule card (parent side) ──────────────────────────────────────
 
 export function WeeklyScheduleCard({ familyId, sitters }) {
+  const t = useT();
   const [slots,     setSlots]     = useState([]);
   const [loading,   setLoading]   = useState(true);
   const [collapsed, toggleCollapsed] = useFolded('parent-week');
@@ -95,7 +98,7 @@ export function WeeklyScheduleCard({ familyId, sitters }) {
   const week  = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
-    return { dow: d.getDay(), date: d, label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : DAYS[d.getDay()] };
+    return { dow: d.getDay(), date: d, isToday: i === 0 };
   });
 
   const byDow = {};
@@ -112,10 +115,10 @@ export function WeeklyScheduleCard({ familyId, sitters }) {
         style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: collapsed ? 0 : 14, cursor: 'pointer', userSelect: 'none' }}
       >
         <span style={{ fontSize: 18 }}>📅</span>
-        <span style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 17, fontWeight: 600, flex: 1 }}>This Week</span>
+        <span style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 17, fontWeight: 600, flex: 1 }}>{t('This Week')}</span>
         {collapsed && todayCount > 0 && (
           <span style={{ fontSize: 11, color: 'var(--accent)', background: 'color-mix(in srgb,var(--accent) 12%,transparent)', borderRadius: 10, padding: '2px 8px' }}>
-            {todayCount} today
+            {t('{n} today', { n: todayCount })}
           </span>
         )}
         <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>{collapsed ? '▸' : '▾'}</span>
@@ -123,24 +126,23 @@ export function WeeklyScheduleCard({ familyId, sitters }) {
 
       {!collapsed && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {upcoming.map(({ dow, date, label: dayLabel }) =>
+          {upcoming.map(({ dow, date, isToday }) =>
             (byDow[dow] || []).map(s => {
               const sitter  = (sitters || []).find(st => st.id === s.sitter_id);
-              const isToday = dayLabel === 'Today';
               return (
                 <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, background: isToday ? 'color-mix(in srgb,var(--accent) 10%,transparent)' : 'var(--input-bg)', border: isToday ? '1px solid color-mix(in srgb,var(--accent) 30%,transparent)' : '1px solid var(--border)' }}>
                   <div style={{ width: 40, textAlign: 'center', flexShrink: 0 }}>
-                    <div style={{ fontSize: 10, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: .5 }}>{DAYS[dow]}</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: .5 }}>{dayShort(dow)}</div>
                     <div style={{ fontSize: 16, fontWeight: 700, color: isToday ? 'var(--accent)' : 'var(--text-dim)', lineHeight: 1.2 }}>{date.getDate()}</div>
                   </div>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 13, fontWeight: 500 }}>
                       {fmt12(s.start_time)} – {fmt12(s.end_time)}
-                      {isToday && <span style={{ marginLeft: 6, fontSize: 10, background: 'color-mix(in srgb,var(--accent) 20%,transparent)', color: 'var(--accent)', borderRadius: 4, padding: '1px 6px' }}>Today</span>}
+                      {isToday && <span style={{ marginLeft: 6, fontSize: 10, background: 'color-mix(in srgb,var(--accent) 20%,transparent)', color: 'var(--accent)', borderRadius: 4, padding: '1px 6px' }}>{t('Today')}</span>}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{sitter?.name || 'Sitter'}{s.label && ` · ${s.label}`}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{sitter?.name || t('Sitter')}{s.label && ` · ${s.label}`}</div>
                   </div>
-                  <SitterAvatar url={sitter?.avatar_url} name={sitter?.name || 'Sitter'} size={28}/>
+                  <SitterAvatar url={sitter?.avatar_url} name={sitter?.name || t('Sitter')} size={28}/>
                 </div>
               );
             })
@@ -154,6 +156,7 @@ export function WeeklyScheduleCard({ familyId, sitters }) {
 // ─── On My Way button (family side) ──────────────────────────────────────────
 
 export function OnMyWayButton({ familyId, memberId, memberName }) {
+  const t = useT();
   const [expanded,      setExpanded]      = useState(false);
   const [sent,          setSent]          = useState(false);
   const [current,       setCurrent]       = useState(null);
@@ -233,27 +236,27 @@ export function OnMyWayButton({ familyId, memberId, memberName }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 18 }}>🚗</span>
               <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ok-text)' }}>On the way!</div>
-                <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{minsLeft > 0 ? `~${minsLeft} min away` : 'Arriving soon'}</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ok-text)' }}>{t('On the way!')}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{minsLeft > 0 ? t('~{n} min away', { n: minsLeft }) : t('Arriving soon')}</div>
               </div>
             </div>
-            <button onClick={cancel} style={{ background: 'none', border: 'none', fontSize: 11, color: 'var(--text-faint)', cursor: 'pointer', textDecoration: 'underline' }}>Cancel</button>
+            <button onClick={cancel} style={{ background: 'none', border: 'none', fontSize: 11, color: 'var(--text-faint)', cursor: 'pointer', textDecoration: 'underline' }}>{t('Cancel')}</button>
           </div>
 
           {isSharing && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTop: '1px solid rgba(94,207,170,.2)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ok-text)', fontWeight: 600 }}>
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#5ECFAA', display: 'inline-block' }}/>
-                Sharing live location with sitter
+                {t('Sharing live location with sitter')}
               </div>
-              <button onClick={stopSharing} style={{ background: 'none', border: 'none', fontSize: 11, color: 'var(--text-faint)', cursor: 'pointer', textDecoration: 'underline' }}>Stop</button>
+              <button onClick={stopSharing} style={{ background: 'none', border: 'none', fontSize: 11, color: 'var(--text-faint)', cursor: 'pointer', textDecoration: 'underline' }}>{t('Stop')}</button>
             </div>
           )}
 
           {!isSharing && (
             <div style={{ paddingTop: 8, borderTop: '1px solid rgba(94,207,170,.2)' }}>
               <button onClick={startSharing} style={{ background: 'none', border: 'none', fontSize: 12, color: 'var(--ok-text)', cursor: 'pointer', fontWeight: 600 }}>
-                📍 Share my location with sitter
+                📍 {t('Share my location with sitter')}
               </button>
             </div>
           )}
@@ -271,15 +274,15 @@ export function OnMyWayButton({ familyId, memberId, memberName }) {
     <div style={{ marginTop: 12 }}>
       {!expanded
         ? <button onClick={() => setExpanded(true)} style={{ width: '100%', padding: '10px 14px', borderRadius: 12, border: '1px solid rgba(94,207,170,.3)', background: 'rgba(58,158,122,.08)', color: 'var(--ok-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <span>🚗</span>{sent ? 'Sitter notified! ✓' : 'On My Way — notify sitter'}
+            <span>🚗</span>{sent ? t('Sitter notified! ✓') : t('On My Way: notify sitter')}
           </button>
         : <div style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid rgba(94,207,170,.3)', background: 'rgba(58,158,122,.06)' }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ok-text)', marginBottom: 10 }}>How far away are you?</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ok-text)', marginBottom: 10 }}>{t('How far away are you?')}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
               {ETA_OPTIONS.map(o => (
                 <button key={o.minutes} onClick={() => send(o.minutes)} disabled={loading}
                   style={{ padding: '7px 14px', borderRadius: 20, border: '1px solid rgba(94,207,170,.3)', background: 'rgba(58,158,122,.1)', color: 'var(--ok-text)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                  {loading ? <Spinner size={10}/> : o.label}
+                  {loading ? <Spinner size={10}/> : t(o.label)}
                 </button>
               ))}
             </div>
@@ -301,11 +304,11 @@ export function OnMyWayButton({ familyId, memberId, memberName }) {
                 }}/>
               </button>
               <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>
-                📍 Share my live location with sitter
+                📍 {t('Share my live location with sitter')}
               </span>
             </div>
 
-            <button onClick={() => setExpanded(false)} style={{ background: 'none', border: 'none', fontSize: 11, color: 'var(--text-faint)', cursor: 'pointer' }}>Cancel</button>
+            <button onClick={() => setExpanded(false)} style={{ background: 'none', border: 'none', fontSize: 11, color: 'var(--text-faint)', cursor: 'pointer' }}>{t('Cancel')}</button>
           </div>
       }
     </div>

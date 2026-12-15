@@ -6,6 +6,7 @@ import Field from '../ui/Field';
 import Spinner from '../ui/Spinner';
 import SectionLabel from '../ui/SectionLabel';
 import SitterAvatar from '../ui/SitterAvatar';
+import { useT } from '../../lib/i18n';
 
 // ─── New Conversation Modal ───────────────────────────────────────────────────
 
@@ -13,6 +14,7 @@ export function NewConversationModal({
   open, onClose, familyId, currentUserId, isSitter,
   families = [], members, sitterName, sitterAvatar, onCreated,
 }) {
+  const t = useT();
   const [title,           setTitle]           = useState('');
   const [selected,        setSelected]        = useState([]);
   const [loading,         setLoading]         = useState(false);
@@ -56,7 +58,7 @@ export function NewConversationModal({
 
   async function create(e) {
     e.preventDefault();
-    if (isSitter && selected.length === 0) { setAlert({ t: 'e', m: 'Select at least one family member.' }); return; }
+    if (isSitter && selected.length === 0) { setAlert({ t: 'e', m: t('Select at least one family member.') }); return; }
     setLoading(true);
     setAlert(null);
     try {
@@ -88,7 +90,7 @@ export function NewConversationModal({
       onCreated(conv.id);
       onClose();
     } catch (err) {
-      setAlert({ t: 'e', m: err.message || 'Something went wrong.' });
+      setAlert({ t: 'e', m: err.message || t('Something went wrong.') });
     } finally {
       setLoading(false);
     }
@@ -96,18 +98,18 @@ export function NewConversationModal({
 
   return (
     <Modal open={open} onClose={close}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 24, fontWeight: 600, marginBottom: 4 }}>New Conversation</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 24, fontWeight: 600, marginBottom: 4 }}>{t('New Conversation')}</div>
       <p style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 20, lineHeight: 1.6 }}>
-        {isSitter ? 'Start a conversation with family members.' : 'Start a conversation with your sitter and family members.'}
+        {isSitter ? t('Start a conversation with family members.') : t('Start a conversation with your sitter and family members.')}
       </p>
       {alert && <div className={`al al-${alert.t}`}>{alert.m}</div>}
 
       <form onSubmit={create}>
         {isSitter && families.length > 1 && (
           <div style={{ marginBottom: 14 }}>
-            <SectionLabel>Family</SectionLabel>
+            <SectionLabel>{t('Family')}</SectionLabel>
             <select className="fi" value={selectedFamily} onChange={e => { setSelectedFamily(e.target.value); setSelected([]); }} style={{ marginBottom: 0 }}>
-              <option value="">Select a family…</option>
+              <option value="">{t('Select a family…')}</option>
               {families.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </div>
@@ -115,7 +117,7 @@ export function NewConversationModal({
 
         {!isSitter && availableSitters.length > 1 && (
           <div style={{ marginBottom: 14 }}>
-            <SectionLabel>Message which sitter?</SectionLabel>
+            <SectionLabel>{t('Message which sitter?')}</SectionLabel>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {availableSitters.map(s => {
                 const sel = selectedSitters.includes(s.id);
@@ -135,18 +137,18 @@ export function NewConversationModal({
         )}
 
         {!isSitter && availableSitters.length === 0 && (
-          <div className="al al-i" style={{ marginBottom: 12 }}>No connected sitters yet. Connect with a sitter from the Home tab first.</div>
+          <div className="al al-i" style={{ marginBottom: 12 }}>{t('No connected sitters yet. Connect with a sitter from the Home tab first.')}</div>
         )}
 
-        <Field label="Title (optional)" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Emma's schedule" required={false} autoComplete="off"/>
+        <Field label={t('Title (optional)')} value={title} onChange={e => setTitle(e.target.value)} placeholder={t("e.g. Emma's schedule")} required={false} autoComplete="off"/>
 
         <div style={{ marginBottom: 16 }}>
-          <SectionLabel>{isSitter ? 'Add family members' : 'Add more family members (optional)'}</SectionLabel>
+          <SectionLabel>{isSitter ? t('Add family members') : t('Add more family members (optional)')}</SectionLabel>
           {!isSitter && availableSitters.length === 1 && (
-            <p style={{ fontSize: 11, color: 'rgba(88,158,122,.8)', marginBottom: 8 }}>✓ {availableSitters[0]?.name || 'Your sitter'} will be included</p>
+            <p style={{ fontSize: 11, color: 'rgba(88,158,122,.8)', marginBottom: 8 }}>✓ {t('{name} will be included', { name: availableSitters[0]?.name || t('Your sitter') })}</p>
           )}
           {availableMembers.length === 0
-            ? <p style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>{isSitter ? 'No family members available yet.' : 'No other members to add.'}</p>
+            ? <p style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>{isSitter ? t('No family members available yet.') : t('No other members to add.')}</p>
             : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {availableMembers.map(m => {
@@ -157,7 +159,7 @@ export function NewConversationModal({
                       <span style={{ fontSize: 22 }}>{m.avatar || '👤'}</span>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 13, fontWeight: 500 }}>{m.name}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{ROLE_LABELS[m.role]}</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t(ROLE_LABELS[m.role] || m.role)}</div>
                       </div>
                       <span style={{ fontSize: 16 }}>{sel ? '✅' : '○'}</span>
                     </div>
@@ -170,9 +172,9 @@ export function NewConversationModal({
 
         <div style={{ display: 'flex', gap: 10 }}>
           <button type="submit" className="bp full" disabled={loading || (isSitter && selected.length === 0)}>
-            {loading ? <><Spinner/> Creating…</> : 'Start Conversation'}
+            {loading ? <><Spinner/> {t('Creating…')}</> : t('Start Conversation')}
           </button>
-          <button type="button" className="bg" onClick={close}>Cancel</button>
+          <button type="button" className="bg" onClick={close}>{t('Cancel')}</button>
         </div>
       </form>
     </Modal>
@@ -182,6 +184,7 @@ export function NewConversationModal({
 // ─── Add Participant Modal ────────────────────────────────────────────────────
 
 export function AddParticipantModal({ open, onClose, convId, familyId, currentParticipants, currentUserId, isSitter, onAdded }) {
+  const t = useT();
   const [members,  setMembers]  = useState([]);
   const [selected, setSelected] = useState([]);
   const [loading,  setLoading]  = useState(false);
@@ -218,9 +221,9 @@ export function AddParticipantModal({ open, onClose, convId, familyId, currentPa
 
   return (
     <Modal open={open} onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 16 }}>Add People</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 16 }}>{t('Add People')}</div>
       {members.length === 0
-        ? <p style={{ fontSize: 13, color: 'var(--text-faint)', marginBottom: 20 }}>Everyone is already in this conversation.</p>
+        ? <p style={{ fontSize: 13, color: 'var(--text-faint)', marginBottom: 20 }}>{t('Everyone is already in this conversation.')}</p>
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
             {members.map(m => {
@@ -238,8 +241,8 @@ export function AddParticipantModal({ open, onClose, convId, familyId, currentPa
         )
       }
       <div style={{ display: 'flex', gap: 10 }}>
-        <button className="bp full" onClick={add} disabled={loading || selected.length === 0}>{loading ? <Spinner/> : 'Add'}</button>
-        <button className="bg" onClick={onClose}>Cancel</button>
+        <button className="bp full" onClick={add} disabled={loading || selected.length === 0}>{loading ? <Spinner/> : t('Add')}</button>
+        <button className="bg" onClick={onClose}>{t('Cancel')}</button>
       </div>
     </Modal>
   );
