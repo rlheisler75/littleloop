@@ -29,6 +29,7 @@ import TransportTab from './TransportTab';
 import MedicationsTab from './MedicationsTab';
 import AttendanceTab from './AttendanceTab';
 import MessagesTab from './MessagesTab';
+import TeamChatTab, { loadStaffUnread } from './TeamChatTab';
 import DaycarePlanCard, { trialDaysLeft } from './DaycarePlanCard';
 import { loadFacilityPlan } from '../../lib/plan';
 import { isManagerRole, isChildcareRole, isKitchenRole, roleLabel } from './api';
@@ -64,6 +65,17 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
   }, [me?.facility_id]);
   useEffect(() => { setPlan(null); loadPlan(); }, [loadPlan]);
 
+  // Unread team chats, for the tab badge (every 60 s while the page is visible)
+  const [chatUnread, setChatUnread] = useState(0);
+  const loadChatUnread = useCallback(async () => {
+    if (me?.facility_id) setChatUnread(await loadStaffUnread(me.facility_id));
+  }, [me?.facility_id]);
+  useEffect(() => {
+    loadChatUnread();
+    const t = setInterval(() => { if (document.visibilityState === 'visible') loadChatUnread(); }, 60000);
+    return () => clearInterval(t);
+  }, [loadChatUnread]);
+
   if (rows === null) return (
     <><Bg/><div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spinner size={28}/></div></>
   );
@@ -85,6 +97,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
     { id: 'compliance', icon: '🛡️', label: 'Compliance' },
     { id: 'training',   icon: '🎓', label: 'Training' },
     { id: 'clock',      icon: '⏱️', label: 'Clock' },
+    { id: 'team',       icon: '🗨️', label: 'Team chat' },
     { id: 'center',     icon: '⚙️', label: 'Center' },
   ] : [
     { id: 'today',      icon: '🏫', label: 'Today' },
@@ -103,6 +116,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
     { id: 'families',   icon: '👨‍👩‍👧', label: 'Families' },
     { id: 'feed',       icon: '🌸', label: 'Updates' },
     { id: 'messages',   icon: '💬', label: 'Messages' },
+    { id: 'team',       icon: '🗨️', label: 'Team chat' },
     { id: 'resources',  icon: '📚', label: 'Resources' },
     ...(manager ? [
       { id: 'billing',    icon: '💵', label: 'Billing' },
@@ -153,7 +167,9 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
           {NAV.map(n => (
             <div key={n.id} className={`nav-tab ${activeTab === n.id ? 'active' : ''}`} onClick={() => setTab(n.id)}>
               <span style={{ fontSize: 18 }}>{n.icon}</span>
-              <span>{n.label}</span>
+              <span>{n.label}{n.id === 'team' && chatUnread > 0 && (
+                <span aria-label={`${chatUnread} unread`} style={{ marginLeft: 4, background: 'var(--accent)', color: '#fff', borderRadius: 10, padding: '0 6px', fontSize: 10, fontWeight: 800 }}>{chatUnread}</span>
+              )}</span>
             </div>
           ))}
         </ScrollRow>
@@ -189,6 +205,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
           {activeTab === 'families'   && <DaycareFamilies {...props}/>}
           {activeTab === 'feed'       && <DaycareFeed {...props}/>}
           {activeTab === 'messages'   && <MessagesTab {...props}/>}
+          {activeTab === 'team'       && <TeamChatTab {...props} onUnreadChanged={loadChatUnread}/>}
           {activeTab === 'billing'    && <DaycareBillingTab {...props}/>}
           {activeTab === 'office'     && <OfficeTab {...props}/>}
           {activeTab === 'records'    && <RecordsTab {...props}/>}
