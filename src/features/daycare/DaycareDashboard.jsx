@@ -26,6 +26,7 @@ import ComplianceTab from './ComplianceTab';
 import EmergencyTab from './EmergencyTab';
 import TrainingTab from './TrainingTab';
 import TransportTab from './TransportTab';
+import MedicationsTab from './MedicationsTab';
 import AttendanceTab from './AttendanceTab';
 import MessagesTab from './MessagesTab';
 import DaycarePlanCard, { trialDaysLeft } from './DaycarePlanCard';
@@ -91,6 +92,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
     { id: 'clock',      icon: '⏱️', label: 'Clock' },
     { id: 'daily',      icon: '📒', label: 'Daily' },
     { id: 'incidents',  icon: '🩹', label: 'Incidents' },
+    { id: 'meds',       icon: '💊', label: 'Medications' },
     { id: 'learning',   icon: '🌱', label: 'Learning' },
     { id: 'kitchen',    icon: '🍎', label: 'Kitchen' },
     { id: 'cleaning',   icon: '🧽', label: 'Cleaning' },
@@ -174,6 +176,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
           {activeTab === 'clock'      && <TimeClockTab {...props}/>}
           {activeTab === 'daily'      && <DailyReportsTab {...props}/>}
           {activeTab === 'incidents'  && <IncidentsTab {...props}/>}
+          {activeTab === 'meds'       && <MedicationsTab {...props}/>}
           {activeTab === 'learning'   && <LearningTab {...props}/>}
           {activeTab === 'kitchen'    && <KitchenTab {...props}/>}
           {activeTab === 'cleaning'   && <CleaningTab {...props}/>}

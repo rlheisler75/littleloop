@@ -13,6 +13,7 @@ import { loadCleaning, summarize as cleaningSummary } from './cleaning';
 import { loadStatus as loadCompliance, tally as complianceTally } from './compliance';
 import { loadCheckinSettings, SETTINGS_DEFAULTS, deviceText } from './attendance';
 import { CheckModal } from './AttendanceModals';
+import { loadMeds, todaysSlots, permState } from './meds';
 
 // Today: each classroom's children (checked in or not), who's in the room, and whether
 // the room is within its staff ratio. Counts only this daycare's own check-ins.
@@ -167,6 +168,7 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
 
       <FieldTripBanner ft={ft} kids={kids} rooms={rooms} userId={userId} manager={manager}/>
 
+      <MedsLine facilityId={facilityId} onGoTo={onGoTo}/>
       {manager && <CleaningLine facilityId={facilityId} onGoTo={onGoTo}/>}
       {manager && <ComplianceLine facilityId={facilityId} onGoTo={onGoTo}/>}
 
@@ -372,6 +374,37 @@ function ChildRow({ child, noPhoto, last, today, busy, onToggle, onInfo, logs = 
           background: isIn ? 'linear-gradient(135deg,#E05A5A,#B03030)' : 'linear-gradient(135deg,#3A9E7A,#2A7A5A)', opacity: busy ? .6 : 1 }}>
         {busy ? <Spinner size={10}/> : isIn ? 'Check out' : 'Check in'}
       </button>
+    </div>
+  );
+}
+
+// Childcare staff: medicine due now or late, and forms waiting for the medicine to be checked in.
+function MedsLine({ facilityId, onGoTo }) {
+  const [s, setS] = useState(null);
+  useEffect(() => {
+    let live = true;
+    const run = () => loadMeds(facilityId, { days: 2 }).then(d => {
+      if (!live) return;
+      const slots = todaysSlots(d.perms, d.doses);
+      setS({ due: slots.filter(x => x.state === 'due').length, late: slots.filter(x => x.state === 'late').length,
+             pending: d.perms.filter(p => permState(p) === 'pending').length });
+    }).catch(e => console.error('meds summary:', e));
+    run();
+    const id = setInterval(run, 5 * 60000);
+    return () => { live = false; clearInterval(id); };
+  }, [facilityId]);
+  if (!s || (!s.due && !s.late && !s.pending)) return null;
+  return (
+    <div className="card" style={{ padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
+      border: s.late ? '1px solid #D8513C' : s.due ? '1px solid rgba(224,160,60,.6)' : undefined }}>
+      <span style={{ fontSize: 16 }}>💊</span>
+      <span style={{ fontSize: 13, flex: 1, minWidth: 180, color: 'var(--text-dim)' }}>
+        {s.late > 0 && <strong style={{ color: '#D8513C' }}>{s.late} late · </strong>}
+        {s.due > 0 && <strong style={{ color: 'var(--text)' }}>{s.due} due now · </strong>}
+        {s.pending > 0 && <span>{s.pending} form{s.pending === 1 ? '' : 's'} waiting for the medicine</span>}
+        {!s.pending && 'Medications'}
+      </span>
+      <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => onGoTo('meds')}>Open</button>
     </div>
   );
 }

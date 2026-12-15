@@ -20,6 +20,7 @@ import { money, longDate, periodText, entryLabel, printStatement, printTaxStatem
 import { payCall, takeParams } from './payments';
 import { MEALS, conflictsFor, dayLabel, weekDays } from './kitchen';
 import { WeeklyView } from './WeeklyOverview';
+import ParentMedications from './ParentMedications';
 import { EntryCard } from './Portfolios';
 import { loadStandards, photoUrls, printPortfolio, printWeeklyOverview } from './standards';
 
@@ -63,6 +64,9 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
       supabase.from('daycare_menu_weeks').select('week_start').eq('facility_id', facility.id).eq('week_start', weekStart()).not('shared_at', 'is', null).maybeSingle(),
       supabase.from('daycare_menus').select('meal, foods').eq('facility_id', facility.id).eq('day', localDate()),
     ]);
+    const { data: meds } = isParent && ids.length
+      ? await supabase.from('daycare_med_permissions').select('status, end_on').eq('facility_id', facility.id).in('child_id', ids).neq('status', 'stopped').gte('end_on', localDate())
+      : { data: [] };
     const { data: plans } = rooms.length
       ? await supabase.from('lesson_plans').select('id, classroom_id, theme').in('classroom_id', rooms.map(r => r.id)).eq('week_start', weekStart()).eq('status', 'published')
       : { data: [] };
@@ -77,6 +81,7 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
       cards: (cards || []).length, unread: (cards || []).filter(c => !c.parent_seen_at).length,
       weeks: (weeks || []).length, newWeeks: (weeks || []).filter(w => !w.parent_seen_at).length,
       entries: entryCount || 0,
+      meds: { active: (meds || []).filter(m => m.status === 'active').length, pending: (meds || []).filter(m => m.status === 'pending').length },
       billing: (bill || []).length || lastSt ? { balance: (bill || []).reduce((s, e) => s + (e.kind === 'charge' ? 1 : -1) * Number(e.amount), 0), due: lastSt?.due_date || null } : null,
     });
   }, [facility.id, kidIds, isParent]);
@@ -107,6 +112,12 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
     isParent && counts.incidents > 0 && {
       id: 'incidents', icon: '🩹', title: t('Incident reports'), alert: counts.toSign > 0, action: counts.toSign > 0 ? t('Sign') : t('Open'),
       sub: counts.toSign ? t('{n} waiting for your signature', { n: counts.toSign }) : t('All signed'),
+    },
+    isParent && kids.length > 0 && {
+      id: 'meds', icon: '💊', title: t('Medications'), action: t('Open'),
+      sub: counts.meds.pending ? n('{n} form waiting for the medicine to be checked in', '{n} forms waiting for the medicine to be checked in', counts.meds.pending)
+         : counts.meds.active ? n('{n} medicine being given', '{n} medicines being given', counts.meds.active)
+         : t('Give the daycare permission to give medicine'),
     },
     counts.plans.length > 0 && {
       id: 'plans', icon: '🗓️', title: t("This week's lesson plan"),
@@ -159,7 +170,8 @@ export default function ParentDaycareExtras({ facility, kids, memberRole }) {
       {open === 'announce'  && <ParentAnnouncements facility={facility} onClose={() => { setOpen(null); reloadMsg(); }}/>}
       {open === 'daily'     && <ParentDaily facility={facility} kids={kids} userId={msg?.userId} onClose={() => { setOpen(null); load(); }}/>}
       {open === 'incidents' && <ParentIncidents facility={facility} kids={kids} onClose={() => { setOpen(null); load(); }}/>}
-      {open === 'resources' && <ParentResources facility={facility} onClose={() => setOpen(null)}/>}
+      {open === 'meds'      && <ParentMedications facility={facility} kids={kids} onClose={() => { setOpen(null); load(); }}/>}
+      {open === 'resources' &&<ParentResources facility={facility} onClose={() => setOpen(null)}/>}
       {open === 'plans'     && <ParentLessonPlans facility={facility} rooms={counts.rooms} onClose={() => setOpen(null)}/>}
       {open === 'menu'      && <ParentMenu facility={facility} kids={kids} onClose={() => setOpen(null)}/>}
       {open === 'weekly'    && <ParentWeekly facility={facility} kids={kids} rooms={counts.rooms} onClose={() => { setOpen(null); load(); }}/>}
