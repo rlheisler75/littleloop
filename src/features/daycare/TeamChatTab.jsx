@@ -78,8 +78,8 @@ export default function TeamChatTab({ facilityId, userId, manager, onUnreadChang
     <div>
       {alert && <div className="al al-e">{alert}</div>}
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-        <button className="bp" style={{ fontSize: 13 }} onClick={() => setPickDm(true)} disabled={!others.length}>+ Message someone</button>
-        <button className="bg" style={{ fontSize: 13 }} onClick={() => setNewGrp(true)} disabled={!others.length}>+ New group</button>
+        <button className="bp" style={{ fontSize: 13 }} onClick={() => setPickDm(true)}>+ Message someone</button>
+        <button className="bg" style={{ fontSize: 13 }} onClick={() => others.length ? setNewGrp(true) : setPickDm(true)}>+ New group</button>
       </div>
       <p style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 0 }}>
         For staff only. Families never see these. Only the people in a chat can read it.
@@ -105,7 +105,14 @@ export default function TeamChatTab({ facilityId, userId, manager, onUnreadChang
         ))}
       </div>
 
-      <Modal open={pickDm} onClose={() => setPickDm(false)} title="Message someone">
+      <Modal open={pickDm} onClose={() => setPickDm(false)} title={others.length ? 'Message someone' : 'No one else to message yet'}>
+        {!others.length && <>
+          <p style={{ fontSize: 14, lineHeight: 1.6, marginTop: 0 }}>
+            Nobody else on staff has a littleloop login here yet. Staff show up here once they accept their invite
+            {manager ? '. Invite them in the Staff tab.' : '.'}
+          </p>
+          <button className="bg" onClick={() => setPickDm(false)}>OK</button>
+        </>}
         {others.map(s => (
           <button key={s.user_id} className="bg" onClick={() => startDirect(s.user_id)}
             style={{ width: '100%', textAlign: 'left', marginBottom: 6, display: 'flex', justifyContent: 'space-between' }}>
