@@ -6,6 +6,8 @@ import Spinner from '../../components/ui/Spinner';
 import ThemePicker from '../../components/ui/ThemePicker';
 import { DEFAULT_THEME } from '../../styles/themes';
 import { EmailPreferencesCard, PushPreferencesCard } from '../notifications/index';
+import LangToggle from '../../components/ui/LangToggle';
+import { useT } from '../../lib/i18n';
 
 // ─── Version stamp ────────────────────────────────────────────────────────────
 const FILE_VERSION = 'members/MemberProfileTab.jsx @ 2026-04-08-v1';
@@ -21,6 +23,7 @@ if (typeof window !== 'undefined') {
 const CUSTOM_ID = 'custom';
 
 function ThemeSection({ currentTheme, onSelect }) {
+  const t = useT();
   const [tab, setTab] = useState('presets');
   const [customColors, setCustomColors] = useState(() => {
     try { return JSON.parse(localStorage.getItem('ll_custom_theme') || 'null') || defaultCustom(); }
@@ -118,19 +121,19 @@ function ThemeSection({ currentTheme, onSelect }) {
 
   return (
     <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 4 }}>🎨 App Theme</div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 14 }}>Choose a preset or build your own.</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 4 }}>🎨 {t('App Theme')}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 14 }}>{t('Choose a preset or build your own.')}</div>
 
       {/* Tabs */}
       <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', marginBottom: 18 }}>
-        {[{ id: 'presets', label: '🗂 Presets' }, { id: 'custom', label: '🎛 Custom' }].map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)} style={{
+        {[{ id: 'presets', label: '🗂 Presets' }, { id: 'custom', label: '🎛 Custom' }].map(tb => (
+          <button key={tb.id} onClick={() => setTab(tb.id)} style={{
             padding: '7px 16px', border: 'none', cursor: 'pointer', background: 'transparent',
-            fontSize: 13, fontWeight: tab === t.id ? 700 : 400,
-            color: tab === t.id ? 'var(--accent)' : 'var(--text-dim)',
-            borderBottom: `2px solid ${tab === t.id ? 'var(--accent)' : 'transparent'}`,
+            fontSize: 13, fontWeight: tab === tb.id ? 700 : 400,
+            color: tab === tb.id ? 'var(--accent)' : 'var(--text-dim)',
+            borderBottom: `2px solid ${tab === tb.id ? 'var(--accent)' : 'transparent'}`,
             marginBottom: -1, transition: 'all .15s',
-          }}>{t.label}</button>
+          }}>{t(tb.label)}</button>
         ))}
       </div>
 
@@ -149,8 +152,8 @@ function ThemeSection({ currentTheme, onSelect }) {
           {/* Dark / light toggle */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', background: 'var(--input-bg)', borderRadius: 10, border: '1px solid var(--border)', marginBottom: 14 }}>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 500 }}>Mode</div>
-              <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Affects text and surface contrast</div>
+              <div style={{ fontSize: 13, fontWeight: 500 }}>{t('Mode')}</div>
+              <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Affects text and surface contrast')}</div>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
               {[{ val: true, label: '🌙 Dark' }, { val: false, label: '☀️ Light' }].map(o => (
@@ -159,14 +162,14 @@ function ThemeSection({ currentTheme, onSelect }) {
                   cursor: 'pointer', border: '1px solid var(--border)', transition: 'all .15s',
                   background: isDark === o.val ? 'var(--accent)' : 'var(--input-bg)',
                   color: isDark === o.val ? '#fff' : 'var(--text-dim)',
-                }}>{o.label}</button>
+                }}>{t(o.label)}</button>
               ))}
             </div>
           </div>
 
           {/* Theme name */}
           <div style={{ marginBottom: 14 }}>
-            <label className="fl">Theme name</label>
+            <label className="fl">{t('Theme name')}</label>
             <input className="fi" value={customName} onChange={e => setCustomName(e.target.value)} placeholder="My Theme" style={{ marginBottom: 0 }}/>
           </div>
 
@@ -180,8 +183,8 @@ function ThemeSection({ currentTheme, onSelect }) {
                     style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', width: '100%', height: '100%' }}/>
                 </label>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 1 }}>{label}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{hint}</div>
+                  <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 1 }}>{t(label)}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t(hint)}</div>
                 </div>
                 <input value={customColors[key]}
                   onChange={e => { const v = e.target.value; if (/^#[0-9A-Fa-f]{0,6}$/.test(v)) handleColorChange(key, v); }}
@@ -193,7 +196,7 @@ function ThemeSection({ currentTheme, onSelect }) {
 
           {/* Quick seeds */}
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.8px', color: 'var(--text-faint)', textTransform: 'uppercase', marginBottom: 8 }}>Quick seeds</div>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.8px', color: 'var(--text-faint)', textTransform: 'uppercase', marginBottom: 8 }}>{t('Quick seeds')}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {seeds.map(s => (
                 <button key={s.label} onClick={() => { setCustomColors(s.colors); setIsDark(s.dark); if (currentTheme === CUSTOM_ID) applyCustom(s.colors, s.dark); }}
@@ -208,10 +211,10 @@ function ThemeSection({ currentTheme, onSelect }) {
 
           {/* Apply */}
           <button className="bp full" onClick={saveAndApply} style={{ fontSize: 13 }}>
-            ✓ Apply{customName && customName !== 'My Theme' ? ` "${customName}"` : ' Custom Theme'}
+            {customName && customName !== 'My Theme' ? t('✓ Apply "{name}"', { name: customName }) : t('✓ Apply Custom Theme')}
           </button>
           {currentTheme === CUSTOM_ID && (
-            <div style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'center', marginTop: 8 }}>Custom theme is active</div>
+            <div style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'center', marginTop: 8 }}>{t('Custom theme is active')}</div>
           )}
         </div>
       )}
@@ -258,6 +261,7 @@ export function FamilyNameEditor({ familyId, name, onSaved }) {
 // ─── Member profile / settings tab ───────────────────────────────────────────
 
 export function MemberProfileTab({ memberId, memberName, onNameChange }) {
+  const t = useT();
   const [theme,         setTheme]         = useState(localStorage.getItem('ll_theme') || DEFAULT_THEME);
   const [name,          setName]          = useState('');
   const [email,         setEmail]         = useState('');
@@ -292,7 +296,7 @@ export function MemberProfileTab({ memberId, memberName, onNameChange }) {
 
   async function saveProfile(e) {
     e.preventDefault();
-    if (!name.trim()) { setProfileAlert({ t: 'e', m: 'Name is required.' }); return; }
+    if (!name.trim()) { setProfileAlert({ t: 'e', m: t('Name is required.') }); return; }
     setProfileSaving(true);
     setProfileAlert(null);
     try {
@@ -304,10 +308,10 @@ export function MemberProfileTab({ memberId, memberName, onNameChange }) {
       if (email.trim() !== user.email) {
         const { error: authErr } = await supabase.auth.updateUser({ email: email.trim() });
         if (authErr) throw authErr;
-        setProfileAlert({ t: 's', m: 'Profile updated! Check your new email for a confirmation link.' });
+        setProfileAlert({ t: 's', m: t('Profile updated! Check your new email for a confirmation link.') });
       } else {
         await supabase.auth.updateUser({ data: { name: name.trim() } });
-        setProfileAlert({ t: 's', m: 'Profile updated!' });
+        setProfileAlert({ t: 's', m: t('Profile updated!') });
         onNameChange?.(name.trim());
       }
     } catch (err) {
@@ -319,17 +323,17 @@ export function MemberProfileTab({ memberId, memberName, onNameChange }) {
 
   async function savePassword(e) {
     e.preventDefault();
-    if (newPassword.length < 8) { setPassAlert({ t: 'e', m: 'Password must be at least 8 characters.' }); return; }
-    if (newPassword !== confirmPass) { setPassAlert({ t: 'e', m: 'Passwords do not match.' }); return; }
+    if (newPassword.length < 8) { setPassAlert({ t: 'e', m: t('Password must be at least 8 characters.') }); return; }
+    if (newPassword !== confirmPass) { setPassAlert({ t: 'e', m: t('Passwords do not match.') }); return; }
     setPassSaving(true);
     setPassAlert(null);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       const { error: signInErr } = await supabase.auth.signInWithPassword({ email: user.email, password: curPassword });
-      if (signInErr) throw new Error('Current password is incorrect.');
+      if (signInErr) throw new Error(t('Current password is incorrect.'));
       const { error: updateErr } = await supabase.auth.updateUser({ password: newPassword });
       if (updateErr) throw updateErr;
-      setPassAlert({ t: 's', m: 'Password changed successfully!' });
+      setPassAlert({ t: 's', m: t('Password changed successfully!') });
       setCurPassword(''); setNewPassword(''); setConfirmPass('');
     } catch (err) {
       setPassAlert({ t: 'e', m: err.message });
@@ -340,29 +344,34 @@ export function MemberProfileTab({ memberId, memberName, onNameChange }) {
 
   return (
     <div>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 20 }}>Profile & Settings</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 20 }}>{t('Profile & Settings')}</div>
+
+      <div className="card" style={{ padding: '16px 18px', marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600 }}>🌐 {t('Language')}</div>
+        <LangToggle/>
+      </div>
 
       <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 16 }}>👤 Your Profile</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 16 }}>👤 {t('Your Profile')}</div>
         {profileAlert && <div className={`al al-${profileAlert.t}`}>{profileAlert.m}</div>}
         <form onSubmit={saveProfile}>
-          <Field label="Display name" value={name} onChange={e => setName(e.target.value)} placeholder="Your name"/>
-          <Field label="Email address" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/>
+          <Field label={t('Display name')} value={name} onChange={e => setName(e.target.value)} placeholder={t('Your name')}/>
+          <Field label={t('Email address')} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/>
           <button type="submit" className="bp" disabled={profileSaving}>
-            {profileSaving ? <><Spinner/> Saving…</> : 'Save Profile'}
+            {profileSaving ? <><Spinner/> {t('Saving…')}</> : t('Save Profile')}
           </button>
         </form>
       </div>
 
       <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 16 }}>🔒 Change Password</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 16 }}>🔒 {t('Change Password')}</div>
         {passAlert && <div className={`al al-${passAlert.t}`}>{passAlert.m}</div>}
         <form onSubmit={savePassword}>
-          <Field label="Current password" type="password" value={curPassword} onChange={e => setCurPassword(e.target.value)} placeholder="Your current password"/>
-          <Field label="New password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters"/>
-          <Field label="Confirm new password" type="password" value={confirmPass} onChange={e => setConfirmPass(e.target.value)} placeholder="Repeat new password"/>
+          <Field label={t('Current password')} type="password" value={curPassword} onChange={e => setCurPassword(e.target.value)} placeholder={t('Your current password')}/>
+          <Field label={t('New password')} type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder={t('At least 8 characters')}/>
+          <Field label={t('Confirm new password')} type="password" value={confirmPass} onChange={e => setConfirmPass(e.target.value)} placeholder={t('Repeat new password')}/>
           <button type="submit" className="bp" disabled={passSaving}>
-            {passSaving ? <><Spinner/> Saving…</> : 'Change Password'}
+            {passSaving ? <><Spinner/> {t('Saving…')}</> : t('Change Password')}
           </button>
         </form>
       </div>
@@ -375,9 +384,9 @@ export function MemberProfileTab({ memberId, memberName, onNameChange }) {
       <DeleteFamilyAccountCard/>
 
       <div style={{ fontSize: 12, textAlign: 'center', margin: '4px 0 10px', display: 'flex', justifyContent: 'center', gap: 14 }}>
-        <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--text-dim)' }}>Privacy</a>
-        <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--text-dim)' }}>Terms</a>
-        <a href="mailto:littleloop@loopwaresolutions.com" style={{ color: 'var(--text-dim)' }}>Contact support</a>
+        <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--text-dim)' }}>{t('Privacy')}</a>
+        <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--text-dim)' }}>{t('Terms')}</a>
+        <a href="mailto:littleloop@loopwaresolutions.com" style={{ color: 'var(--text-dim)' }}>{t('Contact support')}</a>
       </div>
       {/* Version stamp */}
       <div style={{ fontSize: 9, color: 'var(--text-faint)', textAlign: 'center', marginBottom: 8, opacity: .5, letterSpacing: '.5px' }}>
@@ -398,6 +407,7 @@ async function invokeDelete(body) {
 }
 
 export function DeleteFamilyAccountCard() {
+  const t = useT();
   const [open,     setOpen]     = useState(false);
   const [plan,     setPlan]     = useState(null);   // { blocked, closesFamily }
   const [text,     setText]     = useState('');
@@ -422,29 +432,29 @@ export function DeleteFamilyAccountCard() {
 
   return (
     <div className="card" style={{ padding: '20px 18px', marginBottom: 14, border: '1px solid rgba(192,80,80,.2)', background: 'rgba(192,80,80,.04)' }}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 8, color: 'var(--err-text)' }}>⚠️ Delete Account</div>
-      <p style={{ fontSize: 12, color: 'var(--text-faint)', lineHeight: 1.6, marginBottom: 14 }}>Permanently deletes your login. Cannot be undone.</p>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 8, color: 'var(--err-text)' }}>⚠️ {t('Delete Account')}</div>
+      <p style={{ fontSize: 12, color: 'var(--text-faint)', lineHeight: 1.6, marginBottom: 14 }}>{t('Permanently deletes your login. Cannot be undone.')}</p>
       {!open
-        ? <button className="bd" onClick={start}>Delete my account</button>
+        ? <button className="bd" onClick={start}>{t('Delete my account')}</button>
         : !plan && !err
           ? <Spinner size={16}/>
           : plan?.blocked
             ? <>
-                <div className="al al-w">You're the only admin of your family. Make another member an admin first (Home → Family Members → ✏️), then come back to delete your account.</div>
+                <div className="al al-w">{t("You're the only admin of your family. Make another member an admin first (Home → Family Members → ✏️), then come back to delete your account.")}</div>
                 <button className="bg" onClick={() => setOpen(false)}>OK</button>
               </>
             : <div>
                 <div className="al al-e" style={{ marginBottom: 12, lineHeight: 1.6 }}>
                   {plan?.closesFamily
-                    ? <>You're the last member of your family, so this also <strong>deletes your family's data</strong>: children, photos, posts, messages, check-ins, emergency info and agreements. Your sitters are disconnected. Invoices are kept so your sitter has their payment records.</>
-                    : <>Your login and membership are deleted. Your family's information stays for the other members.</>}
-                  <br/>Type <strong>DELETE</strong> to confirm.
+                    ? t("You're the last member of your family, so this also deletes your family's data: children, photos, posts, messages, check-ins, emergency info and agreements. Your sitters are disconnected. Invoices are kept so your sitter has their payment records.")
+                    : t("Your login and membership are deleted. Your family's information stays for the other members.")}
+                  <br/>{t('Type DELETE to confirm.')}
                 </div>
                 {err && <div className="al al-e">{err}</div>}
-                <input className="fi" value={text} onChange={e => setText(e.target.value)} placeholder="Type DELETE to confirm" style={{ marginBottom: 10 }}/>
+                <input className="fi" value={text} onChange={e => setText(e.target.value)} placeholder={t('Type DELETE to confirm')} style={{ marginBottom: 10 }}/>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="bd" disabled={text !== 'DELETE' || deleting || !plan} onClick={confirmDelete}>{deleting ? <><Spinner size={12}/> Deleting…</> : 'Permanently delete'}</button>
-                  <button className="bg" onClick={() => setOpen(false)}>Cancel</button>
+                  <button className="bd" disabled={text !== 'DELETE' || deleting || !plan} onClick={confirmDelete}>{deleting ? <><Spinner size={12}/> {t('Deleting…')}</> : t('Permanently delete')}</button>
+                  <button className="bg" onClick={() => setOpen(false)}>{t('Cancel')}</button>
                 </div>
               </div>}
       {open && !plan && err && <div className="al al-e" style={{ marginTop: 10 }}>{err}</div>}
