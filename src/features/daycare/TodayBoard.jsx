@@ -5,7 +5,7 @@ import SectionLabel from '../../components/ui/SectionLabel';
 import ChildInfoModal from './ChildInfoModal';
 import CareLogModal from './CareLogModal';
 import { loadCareLogs, summarize, clock } from './care';
-import { ageText, ratioCheck, startOfToday, timeText, dayText, latestByChild, errText } from './api';
+import { ageText, ratioCheck, roomRule, startOfToday, timeText, dayText, latestByChild, errText } from './api';
 import { loadPhotoConsent, localDate } from './enrollment';
 import { useFieldTripDaycare } from '../../hooks/useFieldTrip';
 import { FieldTripBanner, StartTripModal } from './FieldTrips';
@@ -135,7 +135,8 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
     const roomKids  = kids.filter(k => k.classroom_id === r.id);
     const inCount   = roomKids.filter(isIn).length;
     const roomShift = shifts.filter(s => s.classroom_id === r.id);
-    return { room: r, roomKids, inCount, roomShift, check: ratioCheck(inCount, roomShift.length, r.ratio) };
+    const rule      = roomRule(r, roomKids.filter(isIn));
+    return { room: r, roomKids, inCount, roomShift, rule, check: ratioCheck(inCount, roomShift.length, rule.ratio, rule.group) };
   });
   const shortRooms = roomStats.filter(s => !s.check.ok).length;
   const freeStaff  = staff.filter(s => !shifts.some(sh => sh.staff_id === s.id));
@@ -154,7 +155,7 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10, marginBottom: 14 }}>
         <Stat value={`${kidsIn}`} sub={`of ${kids.length} here`} label="Children"/>
         <Stat value={`${shifts.length}`} sub={`of ${staff.length} staff`} label="In rooms"/>
-        <Stat value={shortRooms ? `${shortRooms}` : '✓'} sub={shortRooms ? (shortRooms === 1 ? 'room needs staff' : 'rooms need staff') : 'all in ratio'}
+        <Stat value={shortRooms ? `${shortRooms}` : '✓'} sub={shortRooms ? (shortRooms === 1 ? 'room out of ratio' : 'rooms out of ratio') : 'all in ratio'}
           label="Ratio" tone={shortRooms ? 'bad' : 'ok'}/>
       </div>
 
@@ -177,7 +178,7 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 14 }}>
-        {roomStats.map(({ room, roomKids, inCount, roomShift, check }) => {
+        {roomStats.map(({ room, roomKids, inCount, roomShift, rule, check }) => {
           const color = room.color || '#8B78D4';
           const amIn  = roomShift.some(s => s.staff_id === myStaffId);
           const tone  = !inCount ? 'idle' : check.ok ? 'ok' : 'bad';
@@ -189,10 +190,12 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600 }}>{room.name}</div>
                     <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>
-                      {[room.age_group, `1:${room.ratio}`, room.capacity ? `${roomKids.length}/${room.capacity} enrolled` : `${roomKids.length} enrolled`].filter(Boolean).join(' · ')}
+                      {[room.age_group, `1:${rule.ratio}`, rule.group ? `max ${rule.group}` : null, room.capacity ? `${roomKids.length}/${room.capacity} enrolled` : `${roomKids.length} enrolled`].filter(Boolean).join(' · ')}
                     </div>
+                    {rule.auto && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Missouri chart: {rule.label}</div>}
+                    {rule.missingDob > 0 && <div style={{ fontSize: 11, color: 'var(--warn-text)' }}>{rule.missingDob} here {rule.missingDob === 1 ? 'has' : 'have'} no birth date, so the room's own 1:{room.ratio} is used</div>}
                   </div>
-                  <RatioPill tone={tone} inCount={inCount} staffCount={roomShift.length} short={check.short}/>
+                  <RatioPill tone={tone} inCount={inCount} staffCount={roomShift.length} short={check.short} overGroup={check.overGroup}/>
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 10 }}>
@@ -282,13 +285,15 @@ function Stat({ value, sub, label, tone }) {
   );
 }
 
-function RatioPill({ tone, inCount, staffCount, short }) {
+function RatioPill({ tone, inCount, staffCount, short, overGroup = 0 }) {
   const styles = {
     ok:   { bg: 'rgba(58,158,122,.14)', fg: 'var(--ok-text)',  bd: 'rgba(58,158,122,.3)' },
     bad:  { bg: 'rgba(192,80,80,.14)',  fg: 'var(--err-text)', bd: 'rgba(192,80,80,.3)' },
     idle: { bg: 'var(--input-bg)',      fg: 'var(--text-faint)', bd: 'var(--border)' },
   }[tone];
-  const text = tone === 'bad' ? `Needs ${short} more staff` : tone === 'ok' ? 'In ratio' : 'Empty';
+  const text = tone === 'bad'
+    ? [short ? `Needs ${short} more staff` : null, overGroup ? `${overGroup} over group size` : null].filter(Boolean).join(' · ')
+    : tone === 'ok' ? 'In ratio' : 'Empty';
   return (
     <div style={{ textAlign: 'right', flexShrink: 0 }}>
       <div style={{ display: 'inline-block', padding: '3px 9px', borderRadius: 20, fontSize: 11, fontWeight: 800, background: styles.bg, color: styles.fg, border: `1px solid ${styles.bd}` }}>{text}</div>

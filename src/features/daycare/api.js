@@ -35,9 +35,59 @@ export function ageText(dob) {
 }
 
 // Staff needed for this many children at 1:ratio, and whether the room is covered.
-export function ratioCheck(kidsIn, staffIn, ratio) {
+// maxGroup (optional): more children than this in the group is over the group size.
+export function ratioCheck(kidsIn, staffIn, ratio, maxGroup = null) {
   const needed = kidsIn > 0 ? Math.ceil(kidsIn / Math.max(1, ratio || 1)) : 0;
-  return { needed, ok: staffIn >= needed, short: Math.max(0, needed - staffIn) };
+  const overGroup = maxGroup ? Math.max(0, kidsIn - maxGroup) : 0;
+  return { needed, ok: staffIn >= needed && !overGroup, short: Math.max(0, needed - staffIn), overGroup };
+}
+
+// Whole months old on a date (null without a birth date).
+export function ageMonths(dob, on = new Date()) {
+  if (!dob) return null;
+  const d = new Date(dob + 'T12:00:00');
+  let m = (on.getFullYear() - d.getFullYear()) * 12 + (on.getMonth() - d.getMonth());
+  if (on.getDate() < d.getDate()) m -= 1;
+  return Math.max(0, m);
+}
+
+// Missouri 5 CSR 25-500.112 (effective Jan 30, 2024): staff/child ratio and maximum group size.
+export const MO_CHART = [
+  { id: 'birth_36', label: 'Birth to 36 months',                  ratio: 4,  group: 8 },
+  { id: 'twos',     label: '2-year-olds only (24–36 months)',     ratio: 8,  group: 16 },
+  { id: 'three_4',  label: '3- and 4-year-olds only',             ratio: 10, group: 20 },
+  { id: 'five_up',  label: '5 and older only',                    ratio: 16, group: 32 },
+  { id: 'mixed_1',  label: 'Mixed ages, no more than four 2-year-olds', ratio: 10, group: 20 },
+  { id: 'mixed_2',  label: 'Mixed ages, more than four 2-year-olds',    ratio: 8,  group: 16 },
+];
+const chartRow = id => MO_CHART.find(r => r.id === id);
+
+// Which Missouri row applies to a group of children, from their ages in months.
+// Under 24 months mixed with older children isn't in the chart: the strictest row (1:4, 8) is used.
+// 3–4-year-olds mixed with 5+ (no 2-year-olds) isn't either: the 3–4 row (1:10, 20) is used.
+export function moRule(months) {
+  const m = months.filter(x => x != null);
+  if (!m.length) return null;
+  const under2 = m.filter(x => x < 24).length, twos = m.filter(x => x >= 24 && x < 36).length;
+  const threeFour = m.filter(x => x >= 36 && x < 60).length, fivePlus = m.filter(x => x >= 60).length;
+  if (under2) return { ...chartRow('birth_36'), note: threeFour + fivePlus ? 'children under 2 with older children' : null };
+  if (twos === m.length) return chartRow('twos');
+  if (twos) return chartRow(twos <= 4 ? 'mixed_1' : 'mixed_2');
+  if (threeFour === m.length) return chartRow('three_4');
+  if (fivePlus === m.length) return chartRow('five_up');
+  return { ...chartRow('three_4'), label: 'Mixed 3 and older', note: 'using the 3–4-year-old numbers' };
+}
+
+// The ratio and group size a room must meet for these children (the ones checked in, or enrolled).
+// { ratio, group, label, auto, missingDob }
+export function roomRule(room, kids, on = new Date()) {
+  const own = { ratio: room.ratio || 1, group: room.max_group || null, label: null, auto: false, missingDob: 0 };
+  if (room.ratio_mode !== 'mo_chart' || !kids.length) return own;
+  const months = kids.map(k => ageMonths(k.dob, on));
+  const missing = months.filter(x => x == null).length;
+  if (missing) return { ...own, missingDob: missing };
+  const r = moRule(months);
+  return { ratio: r.ratio, group: r.group, label: r.label + (r.note ? ` (${r.note})` : ''), auto: true, missingDob: 0 };
 }
 
 export function startOfToday() {
