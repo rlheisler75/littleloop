@@ -1,6 +1,7 @@
 import { esc } from '../../services/format';
 import { loopMarkSvg } from '../../lib/loopMark';
 import { ACKNOWLEDGMENT, LEGAL_NOTE } from './defaultTemplate';
+import { useT, t, locale, getLang } from '../../lib/i18n';
 
 // Split "[blank]" markers out so they can be highlighted.
 function Inline({ text }) {
@@ -52,10 +53,12 @@ export function termsRows(terms = {}) {
 
 // Full read-only agreement. `signatures` = [{signed_name, signed_at}]
 export default function AgreementView({ agreement, signatures = [] }) {
+  useT();
   if (!agreement) return null;
   const rows = termsRows(agreement.terms);
   return (
     <div style={{ fontSize: 13, lineHeight: 1.65, color: 'var(--text-dim)' }}>
+      {getLang() === 'es' && <div className="al al-i" style={{ marginBottom: 12 }}>{t('This agreement is shown as your provider wrote it. The printed copy is the official version.')}</div>}
       {agreement.business_name && <div style={{ fontSize: 11, letterSpacing: '1.2px', textTransform: 'uppercase', color: 'var(--text-faint)', fontWeight: 700 }}>{agreement.business_name}</div>}
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, color: 'var(--text)', margin: '2px 0 14px' }}>{agreement.title}</div>
 
@@ -63,7 +66,7 @@ export default function AgreementView({ agreement, signatures = [] }) {
         <div style={{ border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', marginBottom: 18 }}>
           {rows.map(([k, v], i) => (
             <div key={k} style={{ display: 'flex', gap: 10, padding: '8px 12px', borderTop: i ? '1px solid var(--border)' : 'none', fontSize: 12 }}>
-              <div style={{ width: 130, flexShrink: 0, color: 'var(--text-faint)', fontWeight: 600 }}>{k}</div>
+              <div style={{ width: 130, flexShrink: 0, color: 'var(--text-faint)', fontWeight: 600 }}>{t(k)}</div>
               <div style={{ color: 'var(--text)' }}>{v}</div>
             </div>
           ))}
@@ -78,12 +81,12 @@ export default function AgreementView({ agreement, signatures = [] }) {
       ))}
 
       <div style={{ marginTop: 18, padding: '12px 14px', borderRadius: 12, background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
-        <div style={{ fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>Acknowledgment</div>
+        <div style={{ fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>{t('Acknowledgment')}</div>
         <div>{ACKNOWLEDGMENT}</div>
         {(agreement.sitter_signed_name || signatures.length > 0) && (
           <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {signatures.map((s, i) => <SigLine key={i} who="Parent/Guardian" name={s.signed_name} at={s.signed_at}/>)}
-            {agreement.sitter_signed_name && <SigLine who="Provider" name={agreement.sitter_signed_name} at={agreement.sitter_signed_at}/>}
+            {signatures.map((s, i) => <SigLine key={i} who={t('Parent/Guardian')} name={s.signed_name} at={s.signed_at}/>)}
+            {agreement.sitter_signed_name && <SigLine who={t('Provider')} name={agreement.sitter_signed_name} at={agreement.sitter_signed_at}/>}
           </div>
         )}
       </div>
@@ -96,7 +99,7 @@ function SigLine({ who, name, at }) {
   return (
     <div style={{ fontSize: 12 }}>
       <span style={{ color: 'var(--ok-text)' }}>✓</span> <strong style={{ color: 'var(--text)' }}>{name}</strong>
-      <span style={{ color: 'var(--text-faint)' }}> · {who}{at ? ` · signed ${new Date(at).toLocaleDateString()}` : ''}</span>
+      <span style={{ color: 'var(--text-faint)' }}> · {who}{at ? ` · ${t('signed {date}', { date: new Date(at).toLocaleDateString(locale()) })}` : ''}</span>
     </div>
   );
 }

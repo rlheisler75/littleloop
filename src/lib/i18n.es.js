@@ -1333,5 +1333,27 @@ const ES = {
   "Everything you paid this year, with your provider's name, address and tax ID. Use it for your Dependent Care FSA or Form 2441.": 'Todo lo que pagó este año, con el nombre, la dirección y el número fiscal de quien cuida a sus niños. Úselo para su Dependent Care FSA o el Formulario 2441.',
   'Building…': 'Preparando…',
   'Download': 'Descargar',
+
+  // ── Care agreements (parent side) ────────────────────────────────────────────
+  'Not sent': 'No enviado',
+  'Signed on paper': 'Firmado en papel',
+  'Care agreements': 'Acuerdos de cuidado',
+  '{n} to sign': '{n} por firmar',
+  "Review & sign {name}'s care agreement": 'Revise y firme el acuerdo de cuidado de {name}',
+  "{name}'s care agreement": 'Acuerdo de cuidado de {name}',
+  'Tick the box to confirm you agree.': 'Marque la casilla para confirmar que está de acuerdo.',
+  'View signed paper copy': 'Ver la copia firmada en papel',
+  'Sign with your full name': 'Firme con su nombre completo',
+  'Type your full name': 'Escriba su nombre completo',
+  "I've read {name}'s agreement and agree to it. Typing my name counts as my signature.": 'Leí el acuerdo de {name} y estoy de acuerdo. Escribir mi nombre cuenta como mi firma.',
+  'Sign agreement': 'Firmar el acuerdo',
+  'This agreement is shown as your provider wrote it. The printed copy is the official version.': 'Este acuerdo se muestra tal como lo escribió quien cuida a sus niños. La copia impresa es la versión oficial.',
+  'Usual schedule': 'Horario habitual',
+  'Drop-off / pick-up': 'Entrega / recogida',
+  'Payment method': 'Forma de pago',
+  'Acknowledgment': 'Reconocimiento',
+  'Parent/Guardian': 'Padre/madre/tutor',
+  'Provider': 'Proveedor de cuidado',
+  'signed {date}': 'firmado el {date}',
 };
 export default ES;

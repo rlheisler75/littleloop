@@ -9,6 +9,7 @@ import AgreementView, { printAgreement, PERIODS } from './AgreementView';
 import { loadTemplate } from './AgreementEditor';
 import { findBlanks } from './defaultTemplate';
 import { EmergencyCardModal } from './FamilyInfo';
+import { useT, t, locale } from '../../lib/i18n';
 
 async function loadCurrent(familyId, sitterId) {
   const { data } = await supabase.from('family_agreements').select('*')
@@ -25,12 +26,12 @@ async function openScan(path) {
 }
 
 export function agreementStatus(agreement, signatures) {
-  if (!agreement) return { label: 'Not sent', cls: 'i' };
+  if (!agreement) return { label: t('Not sent'), cls: 'i' };
   if (agreement.status === 'signed') {
     const paper = !signatures.length && agreement.scan_path;
-    return { label: `${paper ? 'Signed on paper' : 'Signed'} ${agreement.signed_at ? new Date(agreement.signed_at).toLocaleDateString() : ''}`.trim(), cls: 'a' };
+    return { label: `${paper ? t('Signed on paper') : t('Signed')} ${agreement.signed_at ? new Date(agreement.signed_at).toLocaleDateString(locale()) : ''}`.trim(), cls: 'a' };
   }
-  return { label: 'Waiting for signature', cls: 'p' };
+  return { label: t('Waiting for signature'), cls: 'p' };
 }
 
 // ─── Sitter: one family's agreement ──────────────────────────────────────────
@@ -208,6 +209,7 @@ function SendAgreementModal({ open, onClose, family, children, sitterId, sitterN
 // ─── Parent: agreements from connected sitters ───────────────────────────────
 
 export function ParentAgreementsCard({ familyId, sitters = [], userId, canSign }) {
+  useT();
   const [items, setItems] = useState(null);
   const [open,  setOpen]  = useState(null);
 
@@ -223,13 +225,13 @@ export function ParentAgreementsCard({ familyId, sitters = [], userId, canSign }
   useEffect(() => { load(); }, [load]);
 
   if (!items?.length) return null;
-  const sitterName = id => sitters.find(s => s.id === id)?.name || 'Your sitter';
+  const sitterName = id => sitters.find(s => s.id === id)?.name || t('Your sitter');
   const current = items.find(a => a.id === open);
   const toSign = items.filter(a => canSign && !a.signatures.some(s => s.user_id === userId) && a.status === 'sent' && a.sections?.length > 0).length;
 
   return (
     <>
-      <Collapsible id="parent-agreements" title="Care agreements" summary={toSign ? `${toSign} to sign` : `${items.length}`} forceOpen={toSign > 0}>
+      <Collapsible id="parent-agreements" title={t('Care agreements')} summary={toSign ? t('{n} to sign', { n: toSign }) : `${items.length}`} forceOpen={toSign > 0}>
       {items.map(a => {
         const mine = a.signatures.some(s => s.user_id === userId);
         const needs = canSign && !mine && a.status === 'sent' && a.sections?.length > 0;
@@ -239,12 +241,12 @@ export function ParentAgreementsCard({ familyId, sitters = [], userId, canSign }
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontSize: 24 }}>📜</span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{needs ? `Review & sign ${sitterName(a.sitter_id)}'s care agreement` : `${sitterName(a.sitter_id)}'s care agreement`}</div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{needs ? t("Review & sign {name}'s care agreement", { name: sitterName(a.sitter_id) }) : t("{name}'s care agreement", { name: sitterName(a.sitter_id) })}</div>
                 <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{a.title} · <span>{st.label}</span></div>
               </div>
               {a.sections?.length > 0
-                ? <button className={needs ? 'bp' : 'bg'} style={{ fontSize: 11, padding: '5px 12px', flexShrink: 0 }} onClick={() => setOpen(a.id)}>{needs ? 'Review' : 'View'}</button>
-                : a.scan_path && <button className="bg" style={{ fontSize: 11, padding: '5px 12px', flexShrink: 0 }} onClick={() => openScan(a.scan_path)}>📎 View</button>}
+                ? <button className={needs ? 'bp' : 'bg'} style={{ fontSize: 11, padding: '5px 12px', flexShrink: 0 }} onClick={() => setOpen(a.id)}>{needs ? t('Review') : t('View')}</button>
+                : a.scan_path && <button className="bg" style={{ fontSize: 11, padding: '5px 12px', flexShrink: 0 }} onClick={() => openScan(a.scan_path)}>📎 {t('View')}</button>}
             </div>
           </div>
         );
@@ -256,6 +258,7 @@ export function ParentAgreementsCard({ familyId, sitters = [], userId, canSign }
 }
 
 function SignModal({ agreement, sitterName, userId, canSign, onClose, onSigned }) {
+  useT();
   const [name,   setName]   = useState('');
   const [agree,  setAgree]  = useState(false);
   const [saving, setSaving] = useState(false);
@@ -265,8 +268,8 @@ function SignModal({ agreement, sitterName, userId, canSign, onClose, onSigned }
   const mine = agreement.signatures.some(s => s.user_id === userId);
 
   async function sign() {
-    if (name.trim().length < 2) { setErr('Type your full name to sign.'); return; }
-    if (!agree) { setErr('Tick the box to confirm you agree.'); return; }
+    if (name.trim().length < 2) { setErr(t('Type your full name to sign.')); return; }
+    if (!agree) { setErr(t('Tick the box to confirm you agree.')); return; }
     setSaving(true); setErr(null);
     const { error } = await supabase.rpc('sign_family_agreement', { p_agreement_id: agreement.id, p_name: name.trim() });
     setSaving(false);
@@ -278,22 +281,22 @@ function SignModal({ agreement, sitterName, userId, canSign, onClose, onSigned }
   return (
     <Modal open={!!agreement} onClose={onClose}>
       <AgreementView agreement={agreement} signatures={agreement.signatures}/>
-      {agreement.scan_path && <button className="bg" style={{ fontSize: 11, marginTop: 10 }} onClick={() => openScan(agreement.scan_path)}>📎 View signed paper copy</button>}
+      {agreement.scan_path && <button className="bg" style={{ fontSize: 11, marginTop: 10 }} onClick={() => openScan(agreement.scan_path)}>📎 {t('View signed paper copy')}</button>}
       {canSign && !mine && (
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
-          <label className="fl">Sign with your full name</label>
-          <input className="fi" value={name} onChange={e => setName(e.target.value)} placeholder="Type your full name" style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16 }}/>
+          <label className="fl">{t('Sign with your full name')}</label>
+          <input className="fi" value={name} onChange={e => setName(e.target.value)} placeholder={t('Type your full name')} style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16 }}/>
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12, color: 'var(--text-dim)', marginBottom: 12, cursor: 'pointer' }}>
             <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ accentColor: 'var(--accent)', marginTop: 2 }}/>
-            I've read {sitterName}'s agreement and agree to it. Typing my name counts as my signature.
+            {t("I've read {name}'s agreement and agree to it. Typing my name counts as my signature.", { name: sitterName })}
           </label>
           {err && <div className="al al-e">{err}</div>}
         </div>
       )}
       <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-        {canSign && !mine && <button className="bp full" onClick={sign} disabled={saving}>{saving ? <Spinner/> : 'Sign agreement'}</button>}
+        {canSign && !mine && <button className="bp full" onClick={sign} disabled={saving}>{saving ? <Spinner/> : t('Sign agreement')}</button>}
         <button className="bg" onClick={() => printAgreement(agreement, agreement.signatures)}>🖨️</button>
-        <button className="bg" onClick={onClose}>Close</button>
+        <button className="bg" onClick={onClose}>{t('Close')}</button>
       </div>
     </Modal>
   );
