@@ -5,11 +5,13 @@ import { invokeNotification, sendPushNotification } from '../../services/push';
 import { Modal } from '../ui/Modal';
 import Spinner from '../ui/Spinner';
 import SectionLabel from '../ui/SectionLabel';
+import { useT, t as tr } from '../../lib/i18n';
 
 export default function NewPostModal({
   open, onClose, familyId, sitterId, sitterName, familyName,
   children, onPosted, startWithPhoto = false,
 }) {
+  useT();
   const [type,    setType]    = useState('note');
   const [mood,    setMood]    = useState('');
   const [text,    setText]    = useState('');
@@ -36,7 +38,7 @@ export default function NewPostModal({
   function handleFile(e) {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 10 * 1024 * 1024) { setAlert({ t: 'e', m: 'Photo must be under 10MB.' }); return; }
+    if (f.size > 10 * 1024 * 1024) { setAlert({ t: 'e', m: tr('Photo must be under 10MB.') }); return; }
     setPhoto(f);
     setPreview(URL.createObjectURL(f));
   }
@@ -47,7 +49,7 @@ export default function NewPostModal({
 
   async function submit(e) {
     e.preventDefault();
-    if (!text.trim() && !photo) { setAlert({ t: 'e', m: 'Add some text or a photo.' }); return; }
+    if (!text.trim() && !photo) { setAlert({ t: 'e', m: tr('Add some text or a photo.') }); return; }
     setLoading(true);
     setAlert(null);
     try {
@@ -89,7 +91,7 @@ export default function NewPostModal({
       onPosted();
       onClose();
     } catch (err) {
-      setAlert({ t: 'e', m: err.message || 'Something went wrong.' });
+      setAlert({ t: 'e', m: err.message || tr('Something went wrong.') });
     } finally {
       setLoading(false);
     }
@@ -98,17 +100,17 @@ export default function NewPostModal({
   return (
     <Modal open={open} onClose={close}>
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 24, fontWeight: 600, marginBottom: 4 }}>
-        {startWithPhoto && !preview ? '📷 Add a Photo' : 'New Post'}
+        {startWithPhoto && !preview ? `📷 ${tr('Add a Photo')}` : tr('New Post')}
       </div>
       <p style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 20, lineHeight: 1.6 }}>
-        {startWithPhoto && !preview ? 'Choose a photo to share with this family.' : 'Share an update with this family.'}
+        {startWithPhoto && !preview ? tr('Choose a photo to share with this family.') : tr('Share an update with this family.')}
       </p>
       {alert && <div className={`al al-${alert.t}`}>{alert.m}</div>}
 
       <form onSubmit={submit}>
         {/* Photo — shown first in photo mode */}
         <div style={{ marginBottom: 16, order: startWithPhoto ? -1 : 0 }}>
-          {!startWithPhoto && <SectionLabel>Photo (optional)</SectionLabel>}
+          {!startWithPhoto && <SectionLabel>{tr('Photo (optional)')}</SectionLabel>}
           {preview
             ? (
               <div style={{ position: 'relative' }}>
@@ -116,13 +118,13 @@ export default function NewPostModal({
                 <button type="button" onClick={() => { setPhoto(null); setPreview(null); }}
                   style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,.6)', border: 'none', borderRadius: '50%', width: 28, height: 28, cursor: 'pointer', color: '#fff', fontSize: 14 }}>✕</button>
                 <label style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(0,0,0,.5)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontSize: 11, color: '#fff' }}>
-                  Change <input type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }}/>
+                  {tr('Change')} <input type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }}/>
                 </label>
               </div>
             ) : (
               <label style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: startWithPhoto ? '40px 16px' : '12px 16px', borderRadius: 12, border: `1px dashed ${startWithPhoto ? 'color-mix(in srgb,var(--accent) 40%,transparent)' : 'var(--border)'}`, cursor: 'pointer', color: 'var(--text-dim)', fontSize: 13, background: startWithPhoto ? 'color-mix(in srgb,var(--accent) 5%,transparent)' : 'transparent' }}>
                 <span style={{ fontSize: startWithPhoto ? 36 : 20 }}>📷</span>
-                <span>{startWithPhoto ? 'Tap to choose a photo' : 'Choose a photo'}</span>
+                <span>{startWithPhoto ? tr('Tap to choose a photo') : tr('Choose a photo')}</span>
                 <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }}/>
               </label>
             )
@@ -130,19 +132,19 @@ export default function NewPostModal({
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <SectionLabel>Type</SectionLabel>
+          <SectionLabel>{tr('Type')}</SectionLabel>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {POST_TYPES.map(t => (
               <button key={t.id} type="button" onClick={() => setType(t.id)}
                 style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 20, border: `1px solid ${type === t.id ? 'var(--accent)' : 'var(--border)'}`, background: type === t.id ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'var(--input-bg)', color: type === t.id ? 'var(--accent)' : 'var(--text-dim)', fontSize: 12, cursor: 'pointer' }}>
-                {t.icon} {t.label}
+                {t.icon} {tr(t.label)}
               </button>
             ))}
           </div>
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <SectionLabel>Mood (optional)</SectionLabel>
+          <SectionLabel>{tr('Mood (optional)')}</SectionLabel>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {POST_MOODS.map(m => (
               <button key={m.id} type="button" onClick={() => setMood(mood === m.id ? '' : m.id)}
@@ -155,7 +157,7 @@ export default function NewPostModal({
 
         {children.length > 0 && (
           <div style={{ marginBottom: 14 }}>
-            <SectionLabel>Tag children (optional)</SectionLabel>
+            <SectionLabel>{tr('Tag children (optional)')}</SectionLabel>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {children.map(c => (
                 <button key={c.id} type="button" onClick={() => toggleChild(c.id)}
@@ -168,17 +170,17 @@ export default function NewPostModal({
         )}
 
         <div>
-          <label className="fl">{startWithPhoto ? 'Caption (optional)' : 'Update'}</label>
+          <label className="fl">{startWithPhoto ? tr('Caption (optional)') : tr('Update')}</label>
           <textarea className="fi" value={text} onChange={e => setText(e.target.value)}
-            placeholder={startWithPhoto ? 'Add a caption…' : "What's happening today?"}
+            placeholder={startWithPhoto ? tr('Add a caption…') : tr("What's happening today?")}
             rows={3} style={{ resize: 'vertical', marginBottom: 14 }}/>
         </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
           <button type="submit" className="bp full" disabled={loading}>
-            {loading ? <><Spinner/> Posting…</> : 'Post Update'}
+            {loading ? <><Spinner/> {tr('Posting…')}</> : tr('Post Update')}
           </button>
-          <button type="button" className="bg" onClick={close}>Cancel</button>
+          <button type="button" className="bg" onClick={close}>{tr('Cancel')}</button>
         </div>
       </form>
     </Modal>

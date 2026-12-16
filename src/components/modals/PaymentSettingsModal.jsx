@@ -5,8 +5,10 @@ import { Modal } from '../ui/Modal';
 import Field from '../ui/Field';
 import Spinner from '../ui/Spinner';
 import SectionLabel from '../ui/SectionLabel';
+import { useT, t } from '../../lib/i18n';
 
 export default function PaymentSettingsModal({ open, onClose, sitterId, onSaved }) {
+  useT();
   const [legalName, setLegalName] = useState('');
   const [addr1,     setAddr1]     = useState('');
   const [addr2,     setAddr2]     = useState('');
@@ -63,7 +65,7 @@ export default function PaymentSettingsModal({ open, onClose, sitterId, onSaved 
     setAlert(null);
     const missing = PAYMENT_TYPES.filter(pt => missingHandle(pt.id)).map(pt => pt.label);
     if (missing.length) {
-      setAlert({ t: 'e', m: `Add your ${missing.join(' and ')} username so families can pay you in one tap, or uncheck it.` });
+      setAlert({ t: 'e', m: t('Add your {apps} username so families can pay you in one tap, or uncheck it.', { apps: missing.join(t(' and ')) }) });
       return;
     }
     setLoading(true);
@@ -73,28 +75,28 @@ export default function PaymentSettingsModal({ open, onClose, sitterId, onSaved 
     }).eq('id', sitterId);
     setLoading(false);
     if (error) { setAlert({ t: 'e', m: error.message }); return; }
-    setAlert({ t: 's', m: 'Settings saved!' });
+    setAlert({ t: 's', m: t('Settings saved!') });
     setTimeout(() => { onSaved(); onClose(); }, 1000);
   }
 
   return (
     <Modal open={open} onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>Invoice Settings</div>
-      <p style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 20, lineHeight: 1.6 }}>This info appears on your invoices for FSA reimbursement.</p>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>{t('Invoice Settings')}</div>
+      <p style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 20, lineHeight: 1.6 }}>{t('This info appears on your invoices for FSA reimbursement.')}</p>
       {alert && <div className={`al al-${alert.t}`}>{alert.m}</div>}
 
       <form onSubmit={save}>
-        <Field label="Legal full name" value={legalName} onChange={e => setLegalName(e.target.value)} placeholder="Jane Smith"/>
-        <Field label="Address line 1" value={addr1} onChange={e => setAddr1(e.target.value)} placeholder="123 Main St"/>
-        <Field label="Address line 2 (optional)" value={addr2} onChange={e => setAddr2(e.target.value)} placeholder="Apt 4B" required={false}/>
+        <Field label={t('Legal full name')} value={legalName} onChange={e => setLegalName(e.target.value)} placeholder="Jane Smith"/>
+        <Field label={t('Address line 1')} value={addr1} onChange={e => setAddr1(e.target.value)} placeholder="123 Main St"/>
+        <Field label={t('Address line 2 (optional)')} value={addr2} onChange={e => setAddr2(e.target.value)} placeholder="Apt 4B" required={false}/>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px 80px', gap: 8, marginBottom: 14 }}>
-          <div><label className="fl">City</label><input className="fi" value={city} onChange={e => setCity(e.target.value)} style={{ marginBottom: 0 }}/></div>
-          <div><label className="fl">State</label><input className="fi" value={state} onChange={e => setState(e.target.value)} maxLength={2} style={{ marginBottom: 0 }}/></div>
-          <div><label className="fl">ZIP</label><input className="fi" value={zip} onChange={e => setZip(e.target.value)} maxLength={10} style={{ marginBottom: 0 }}/></div>
+          <div><label className="fl">{t('City')}</label><input className="fi" value={city} onChange={e => setCity(e.target.value)} style={{ marginBottom: 0 }}/></div>
+          <div><label className="fl">{t('State')}</label><input className="fi" value={state} onChange={e => setState(e.target.value)} maxLength={2} style={{ marginBottom: 0 }}/></div>
+          <div><label className="fl">{t('ZIP')}</label><input className="fi" value={zip} onChange={e => setZip(e.target.value)} maxLength={10} style={{ marginBottom: 0 }}/></div>
         </div>
 
         <div style={{ marginBottom: 16 }}>
-          <SectionLabel>Accepted payment methods</SectionLabel>
+          <SectionLabel>{t('Accepted payment methods')}</SectionLabel>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {PAYMENT_TYPES.map(pt => {
               const m = getMethod(pt.id);
@@ -102,19 +104,19 @@ export default function PaymentSettingsModal({ open, onClose, sitterId, onSaved 
                 <div key={pt.id} style={{ borderRadius: 12, border: `1px solid ${m.enabled ? 'color-mix(in srgb,var(--accent) 30%,transparent)' : 'var(--border)'}`, background: m.enabled ? 'color-mix(in srgb,var(--accent) 6%,transparent)' : 'var(--input-bg)', padding: '10px 14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: m.enabled ? 8 : 0 }}>
                     <span style={{ fontSize: 20 }}>{pt.icon}</span>
-                    <span style={{ fontSize: 13, fontWeight: 500, flex: 1 }}>{pt.label}</span>
+                    <span style={{ fontSize: 13, fontWeight: 500, flex: 1 }}>{t(pt.label)}</span>
                     <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
                       <input type="checkbox" checked={m.enabled} onChange={() => toggleMethod(pt.id)} style={{ accentColor: 'var(--accent)', width: 16, height: 16 }}/>
-                      <span style={{ fontSize: 11, color: 'var(--text-faint)' }}>Accept</span>
+                      <span style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Accept')}</span>
                     </label>
                   </div>
                   {m.enabled && pt.placeholder !== '(no handle needed)' && (
                     <>
                       <input className="fi" value={m.handle} onChange={e => setHandle(pt.id, e.target.value)}
-                        placeholder={pt.placeholder}
+                        placeholder={t(pt.placeholder)}
                         style={{ marginBottom: 0, fontSize: 12, ...(missingHandle(pt.id) ? { borderColor: '#E05A5A' } : {}) }}/>
                       {missingHandle(pt.id) && (
-                        <div style={{ fontSize: 11, color: '#E05A5A', marginTop: 4 }}>Required, so the family's "Pay with {pt.label}" button knows who to pay.</div>
+                        <div style={{ fontSize: 11, color: '#E05A5A', marginTop: 4 }}>{t('Required, so the family\'s "Pay with {app}" button knows who to pay.', { app: pt.label })}</div>
                       )}
                     </>
                   )}
@@ -125,8 +127,8 @@ export default function PaymentSettingsModal({ open, onClose, sitterId, onSaved 
         </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button type="submit" className="bp full" disabled={loading}>{loading ? <Spinner/> : 'Save Settings'}</button>
-          <button type="button" className="bg" onClick={onClose}>Cancel</button>
+          <button type="submit" className="bp full" disabled={loading}>{loading ? <Spinner/> : t('Save Settings')}</button>
+          <button type="button" className="bg" onClick={onClose}>{t('Cancel')}</button>
         </div>
       </form>
     </Modal>
