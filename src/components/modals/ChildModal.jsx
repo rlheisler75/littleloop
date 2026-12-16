@@ -6,10 +6,12 @@ import { Confirm } from '../ui/Modal';
 import Field from '../ui/Field';
 import Spinner from '../ui/Spinner';
 import SectionLabel from '../ui/SectionLabel';
+import { useT, t, locale } from '../../lib/i18n';
 
 // ─── Child Profile (view notes, allergies, medical info) ──────────────────────
 
 export function ChildProfileModal({ open, onClose, child, sitterId, canEdit, isParent }) {
+  useT();
   const [tab,          setTab]          = useState('info');
   const [notes,        setNotes]        = useState([]);
   const [newNote,      setNewNote]      = useState('');
@@ -71,13 +73,13 @@ export function ChildProfileModal({ open, onClose, child, sitterId, canEdit, isP
         </div>
         <div>
           <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600 }}>{child.name}{child.preferred_name && child.preferred_name !== child.name && <span style={{ fontSize: 14, fontWeight: 400, color: 'var(--text-faint)' }}> “{child.preferred_name}”</span>}</div>
-          {age !== null && <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>Age {age} · Born {dob.toLocaleDateString()}</div>}
+          {age !== null && <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t('Age {n} · Born {date}', { n: age, date: dob.toLocaleDateString(locale()) })}</div>}
         </div>
       </div>
 
       <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', marginBottom: 20 }}>
         {[['info', '📋 Info'], ['notes', isParent ? '📝 Sitter Notes' : '📝 My Notes']].map(([id, label]) => (
-          <div key={id} className={`tab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>{label}</div>
+          <div key={id} className={`tab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>{t(label)}</div>
         ))}
       </div>
 
@@ -85,7 +87,7 @@ export function ChildProfileModal({ open, onClose, child, sitterId, canEdit, isP
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {child.allergies?.length > 0 && (
             <div>
-              <SectionLabel>Allergies</SectionLabel>
+              <SectionLabel>{t('Allergies')}</SectionLabel>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {child.allergies.map((a, i) => (
                   <span key={i} className="chip" style={{ background: 'rgba(192,80,80,.1)', borderColor: 'rgba(192,80,80,.2)', color: 'var(--err-text)' }}>⚠️ {a}</span>
@@ -95,23 +97,23 @@ export function ChildProfileModal({ open, onClose, child, sitterId, canEdit, isP
           )}
           {child.dietary_restrictions && (
             <div>
-              <SectionLabel>Dietary Restrictions</SectionLabel>
+              <SectionLabel>{t('Dietary Restrictions')}</SectionLabel>
               <p style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.6 }}>{child.dietary_restrictions}</p>
             </div>
           )}
           {child.medical_notes && (
             <div>
-              <SectionLabel>Medical Notes</SectionLabel>
+              <SectionLabel>{t('Medical Notes')}</SectionLabel>
               <p style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.6 }}>{child.medical_notes}</p>
             </div>
           )}
-          {child.allergy_reaction && <InfoBlock label="Allergy symptoms & emergency steps" value={child.allergy_reaction}/>}
-          {child.medications && <InfoBlock label="Medications" value={child.medications}/>}
-          {(child.doctor_name || child.doctor_phone) && <InfoBlock label="Doctor" value={[child.doctor_name, child.doctor_phone].filter(Boolean).join(' · ')} href={child.doctor_phone ? `tel:${child.doctor_phone.replace(/[^\d+]/g, '')}` : null}/>}
-          {child.preferred_hospital && <InfoBlock label="Preferred hospital" value={child.preferred_hospital}/>}
-          {child.insurance_info && <InfoBlock label="Insurance" value={child.insurance_info}/>}
+          {child.allergy_reaction && <InfoBlock label={t('Allergy symptoms & emergency steps')} value={child.allergy_reaction}/>}
+          {child.medications && <InfoBlock label={t('Medications')} value={child.medications}/>}
+          {(child.doctor_name || child.doctor_phone) && <InfoBlock label={t('Doctor')} value={[child.doctor_name, child.doctor_phone].filter(Boolean).join(' · ')} href={child.doctor_phone ? `tel:${child.doctor_phone.replace(/[^\d+]/g, '')}` : null}/>}
+          {child.preferred_hospital && <InfoBlock label={t('Preferred hospital')} value={child.preferred_hospital}/>}
+          {child.insurance_info && <InfoBlock label={t('Insurance')} value={child.insurance_info}/>}
           {!child.allergies?.length && !child.dietary_restrictions && !child.medical_notes && !child.medications && !child.doctor_name && (
-            <p style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>No medical info added yet.</p>
+            <p style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>{t('No medical info added yet.')}</p>
           )}
         </div>
       )}
@@ -120,14 +122,14 @@ export function ChildProfileModal({ open, onClose, child, sitterId, canEdit, isP
         <div>
           {!isParent && (
             <div style={{ marginBottom: 16 }}>
-              <Field label="Add a note" as="textarea" rows={3} value={newNote} onChange={e => setNewNote(e.target.value)} placeholder="Write a note about this child…" required={false}/>
+              <Field label={t('Add a note')} as="textarea" rows={3} value={newNote} onChange={e => setNewNote(e.target.value)} placeholder={t('Write a note about this child…')} required={false}/>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: -8 }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--text-dim)' }}>
                   <input type="checkbox" checked={visible} onChange={e => setVisible(e.target.checked)} style={{ accentColor: 'var(--accent)' }}/>
-                  Visible to family
+                  {t('Visible to family')}
                 </label>
                 <button className="bp" onClick={addNote} disabled={saving || !newNote.trim()} style={{ padding: '8px 16px', fontSize: 12 }}>
-                  {saving ? <Spinner/> : 'Add note'}
+                  {saving ? <Spinner/> : t('Add note')}
                 </button>
               </div>
             </div>
@@ -136,7 +138,7 @@ export function ChildProfileModal({ open, onClose, child, sitterId, canEdit, isP
             ? <div style={{ textAlign: 'center', padding: 20 }}><Spinner size={20}/></div>
             : notes.length === 0
               ? <p style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic', textAlign: 'center', padding: '20px 0' }}>
-                  {isParent ? 'No notes shared with your family yet.' : 'No notes yet.'}
+                  {isParent ? t('No notes shared with your family yet.') : t('No notes yet.')}
                 </p>
               : notes.map(n => (
                 <div key={n.id} className="note-card">
@@ -144,14 +146,14 @@ export function ChildProfileModal({ open, onClose, child, sitterId, canEdit, isP
                     <p style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.6, flex: 1 }}>{n.note}</p>
                     {!isParent && (
                       <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                        <button title={n.visible_to_family ? 'Hide from family' : 'Share with family'} onClick={() => toggleVisibility(n)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, opacity: n.visible_to_family ? 1 : .4 }}>👁️</button>
+                        <button title={n.visible_to_family ? t('Hide from family') : t('Share with family')} onClick={() => toggleVisibility(n)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, opacity: n.visible_to_family ? 1 : .4 }}>👁️</button>
                         <button onClick={() => deleteNote(n.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, opacity: .4 }}>🗑️</button>
                       </div>
                     )}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                    <span style={{ fontSize: 10, color: 'var(--text-faint)' }}>{new Date(n.created_at).toLocaleString()}</span>
-                    {n.visible_to_family && <span style={{ fontSize: 10, color: 'var(--ok-text)' }}>👁️ Shared with family</span>}
+                    <span style={{ fontSize: 10, color: 'var(--text-faint)' }}>{new Date(n.created_at).toLocaleString(locale())}</span>
+                    {n.visible_to_family && <span style={{ fontSize: 10, color: 'var(--ok-text)' }}>👁️ {t('Shared with family')}</span>}
                   </div>
                 </div>
               ))
@@ -159,7 +161,7 @@ export function ChildProfileModal({ open, onClose, child, sitterId, canEdit, isP
         </div>
       )}
 
-      <button className="bg" onClick={onClose} style={{ width: '100%', justifyContent: 'center', marginTop: 20 }}>Close</button>
+      <button className="bg" onClick={onClose} style={{ width: '100%', justifyContent: 'center', marginTop: 20 }}>{t('Close')}</button>
     </Modal>
   );
 }
@@ -193,6 +195,7 @@ const COLORS = ['#8B78D4','#3A9E7A','#3A6FD4','#D4783A','#D43A6F','#7AC4D4','#D4
 // markHealthConfirmed: saving also records that a parent reviewed the health & diet
 // details (children.health_confirmed_at), for a daycare's enrollment packet.
 export function ChildModal({ open, onClose, familyId, child, onSaved, markHealthConfirmed = false }) {
+  useT();
   const isEdit = !!child;
   const [dietTypes, setDietTypes] = useState(child?.diet_types || []);
   const [severe,    setSevere]    = useState(!!child?.allergy_severe);
@@ -265,15 +268,15 @@ export function ChildModal({ open, onClose, familyId, child, onSaved, markHealth
     <>
       <Modal open={open && !confirmDel} onClose={onClose}>
         <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 20 }}>
-          {isEdit ? 'Edit Child' : 'Add Child'}
+          {isEdit ? t('Edit Child') : t('Add Child')}
         </div>
         {alert && <div className={`al al-${alert.t}`}>{alert.m}</div>}
         <form onSubmit={save}>
-          <Field label="Name" value={name} onChange={e => setName(e.target.value)} placeholder="Child's name"/>
-          <Field label="Date of birth (optional)" type="date" value={dob} onChange={e => setDob(e.target.value)} required={false}/>
+          <Field label={t('Name')} value={name} onChange={e => setName(e.target.value)} placeholder={t("Child's name")}/>
+          <Field label={t('Date of birth (optional)')} type="date" value={dob} onChange={e => setDob(e.target.value)} required={false}/>
 
           <div style={{ marginBottom: 14 }}>
-            <SectionLabel>Avatar</SectionLabel>
+            <SectionLabel>{t('Avatar')}</SectionLabel>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {CHILD_AVATARS.map(a => (
                 <button key={a} type="button" onClick={() => setAvatar(a)}
@@ -285,7 +288,7 @@ export function ChildModal({ open, onClose, familyId, child, onSaved, markHealth
           </div>
 
           <div style={{ marginBottom: 14 }}>
-            <SectionLabel>Color</SectionLabel>
+            <SectionLabel>{t('Color')}</SectionLabel>
             <div style={{ display: 'flex', gap: 8 }}>
               {COLORS.map(c => (
                 <button key={c} type="button" onClick={() => setColor(c)}
@@ -295,50 +298,50 @@ export function ChildModal({ open, onClose, familyId, child, onSaved, markHealth
           </div>
 
           {markHealthConfirmed && (
-            <div className="al al-i">Please check each section below, update anything that changed, and press Save to confirm.</div>
+            <div className="al al-i">{t('Please check each section below, update anything that changed, and press Save to confirm.')}</div>
           )}
-          <Field label="Allergies (comma separated)" value={allergies} onChange={e => setAllergies(e.target.value)} placeholder="e.g. peanuts, dairy" required={false}/>
+          <Field label={t('Allergies (comma separated)')} value={allergies} onChange={e => setAllergies(e.target.value)} placeholder={t('e.g. peanuts, dairy')} required={false}/>
           {allergies.trim() && (
             <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, marginTop: -6, marginBottom: 14, cursor: 'pointer' }}>
               <input type="checkbox" checked={severe} onChange={e => setSevere(e.target.checked)} style={{ marginTop: 3 }}/>
-              <span><strong>Severe allergy</strong><span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>Can cause a life-threatening reaction (EpiPen, call 911). Shown in red to caregivers.</span></span>
+              <span><strong>{t('Severe allergy')}</strong><span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>{t('Can cause a life-threatening reaction (EpiPen, call 911). Shown in red to caregivers.')}</span></span>
             </label>
           )}
           <div style={{ marginBottom: 14 }}>
-            <SectionLabel>Diet</SectionLabel>
+            <SectionLabel>{t('Diet')}</SectionLabel>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {DIET_TYPES.map(d => {
                 const on = dietTypes.includes(d);
                 return (
-                  <button key={d} type="button" aria-pressed={on} onClick={() => setDietTypes(t => on ? t.filter(x => x !== d) : [...t, d])}
+                  <button key={d} type="button" aria-pressed={on} onClick={() => setDietTypes(ts => on ? ts.filter(x => x !== d) : [...ts, d])}
                     style={{ padding: '5px 11px', borderRadius: 20, fontSize: 12, cursor: 'pointer', border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
                       background: on ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'var(--input-bg)', color: on ? 'var(--accent)' : 'var(--text-dim)' }}>
-                    {d}
+                    {t(d)}
                   </button>
                 );
               })}
             </div>
           </div>
-          <Field label="Other dietary needs" as="textarea" rows={2} value={diet} onChange={e => setDiet(e.target.value)} placeholder="e.g. no juice, small pieces only" required={false}/>
-          <Field label="Feeding notes (bottles, formula, schedule)" as="textarea" rows={2} value={feeding} onChange={e => setFeeding(e.target.value)} placeholder="e.g. 6 oz formula at 9 and 1; breast milk in the fridge" required={false}/>
-          <Field label="Medical conditions or special needs" as="textarea" rows={3} value={medical} onChange={e => setMedical(e.target.value)} placeholder="Conditions, special needs, important notes…" required={false}/>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.8px', textTransform: 'uppercase', color: 'var(--text-faint)', margin: '4px 0 10px' }}>🚑 Emergency details</div>
+          <Field label={t('Other dietary needs')} as="textarea" rows={2} value={diet} onChange={e => setDiet(e.target.value)} placeholder={t('e.g. no juice, small pieces only')} required={false}/>
+          <Field label={t('Feeding notes (bottles, formula, schedule)')} as="textarea" rows={2} value={feeding} onChange={e => setFeeding(e.target.value)} placeholder={t('e.g. 6 oz formula at 9 and 1; breast milk in the fridge')} required={false}/>
+          <Field label={t('Medical conditions or special needs')} as="textarea" rows={3} value={medical} onChange={e => setMedical(e.target.value)} placeholder={t('Conditions, special needs, important notes…')} required={false}/>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.8px', textTransform: 'uppercase', color: 'var(--text-faint)', margin: '4px 0 10px' }}>🚑 {t('Emergency details')}</div>
           {EXTRA_FIELDS.map(([k, label, ph, area]) => (
-            <Field key={k} label={label} as={area ? 'textarea' : 'input'} rows={2} type={k === 'doctor_phone' ? 'tel' : 'text'} value={extra[k] || ''} onChange={e => setExtra(x => ({ ...x, [k]: e.target.value }))} placeholder={ph} required={false}/>
+            <Field key={k} label={t(label)} as={area ? 'textarea' : 'input'} rows={2} type={k === 'doctor_phone' ? 'tel' : 'text'} value={extra[k] || ''} onChange={e => setExtra(x => ({ ...x, [k]: e.target.value }))} placeholder={ph ? t(ph) : ''} required={false}/>
           ))}
 
           <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
-            <button type="submit" className="bp full" disabled={loading}>{loading ? <Spinner/> : isEdit ? 'Save Changes' : 'Add Child'}</button>
-            {isEdit && <button type="button" className="bd" onClick={() => setConfirmDel(true)}>Remove</button>}
-            <button type="button" className="bg" onClick={onClose}>Cancel</button>
+            <button type="submit" className="bp full" disabled={loading}>{loading ? <Spinner/> : isEdit ? t('Save Changes') : t('Add Child')}</button>
+            {isEdit && <button type="button" className="bd" onClick={() => setConfirmDel(true)}>{t('Remove')}</button>}
+            <button type="button" className="bg" onClick={onClose}>{t('Cancel')}</button>
           </div>
         </form>
       </Modal>
 
       <Confirm
         open={confirmDel}
-        title="Remove child?"
-        message={`This will permanently remove ${child?.name} and all their data.`}
+        title={t('Remove child?')}
+        message={t('This will permanently remove {name} and all their data.', { name: child?.name })}
         danger
         onConfirm={deleteChild}
         onCancel={() => setConfirmDel(false)}

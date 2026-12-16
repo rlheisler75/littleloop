@@ -6,10 +6,12 @@ import { Confirm } from '../ui/Modal';
 import Field from '../ui/Field';
 import Spinner from '../ui/Spinner';
 import SectionLabel from '../ui/SectionLabel';
+import { useT, t } from '../../lib/i18n';
 
 export default function MemberModal({
   open, onClose, familyId, familyName, member, adminName, onSaved, canEditRole = true,
 }) {
+  useT();
   const isEdit = !!member;
 
   const [name,            setName]            = useState(member?.name || '');
@@ -69,7 +71,7 @@ export default function MemberModal({
   async function handleAvatarUpload(e) {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 5 * 1024 * 1024) { alert('Photo must be under 5MB'); return; }
+    if (f.size > 5 * 1024 * 1024) { setAlert({ t: 'e', m: t('Photo must be under 5MB') }); return; }
     setAvatarUploading(true);
     const ext  = f.name.split('.').pop();
     const path = `members/${member?.id || Date.now()}.${ext}`;
@@ -86,16 +88,16 @@ export default function MemberModal({
     <>
       <Modal open={open && !confirmDel} onClose={onClose}>
         <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 20 }}>
-          {isEdit ? 'Edit Member' : 'Add Member'}
+          {isEdit ? t('Edit Member') : t('Add Member')}
         </div>
         {alert && <div className={`al al-${alert.t}`}>{alert.m}</div>}
 
         <form onSubmit={save}>
-          <Field label="Name" value={name} onChange={e => setName(e.target.value)} placeholder="Full name"/>
-          {!isEdit && <Field label="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="their@email.com"/>}
+          <Field label={t('Name')} value={name} onChange={e => setName(e.target.value)} placeholder={t('Full name')}/>
+          {!isEdit && <Field label={t('Email')} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="their@email.com"/>}
 
           <div style={{ marginBottom: 14 }}>
-            <SectionLabel>Avatar</SectionLabel>
+            <SectionLabel>{t('Avatar')}</SectionLabel>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
               <div style={{ width: 48, height: 48, borderRadius: 14, overflow: 'hidden', background: 'var(--card-bg)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, flexShrink: 0 }}>
                 {photoUrl
@@ -105,14 +107,14 @@ export default function MemberModal({
               </div>
               <div>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 10, background: 'var(--card-bg)', border: '1px solid var(--border)', cursor: 'pointer', fontSize: 12, color: 'var(--text-dim)' }}>
-                  📷 Upload photo
+                  📷 {t('Upload photo')}
                   <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarUpload}/>
                 </label>
-                {avatarUploading && <span style={{ fontSize: 11, color: 'var(--text-faint)', marginLeft: 8 }}><Spinner size={10}/> Uploading…</span>}
+                {avatarUploading && <span style={{ fontSize: 11, color: 'var(--text-faint)', marginLeft: 8 }}><Spinner size={10}/> {t('Uploading…')}</span>}
                 {photoUrl && (
                   <button type="button" onClick={() => setPhotoUrl(null)}
                     style={{ marginLeft: 8, background: 'none', border: 'none', fontSize: 11, color: 'var(--text-faint)', cursor: 'pointer', textDecoration: 'underline' }}>
-                    Remove
+                    {t('Remove')}
                   </button>
                 )}
               </div>
@@ -131,40 +133,40 @@ export default function MemberModal({
 
           {canEditRole && (
             <div style={{ marginBottom: 14 }}>
-              <SectionLabel>Role</SectionLabel>
+              <SectionLabel>{t('Role')}</SectionLabel>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {Object.entries(ROLE_LABELS).map(([r, l]) => (
                   <button key={r} type="button" onClick={() => setRole(r)}
                     style={{ padding: '7px 14px', borderRadius: 20, border: `1px solid ${role === r ? 'var(--accent)' : 'var(--border)'}`, background: role === r ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'var(--input-bg)', color: role === r ? 'var(--accent)' : 'var(--text-dim)', fontSize: 12, cursor: 'pointer' }}>
-                    {l}
+                    {t(l)}
                   </button>
                 ))}
               </div>
               <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8, lineHeight: 1.6 }}>
-                <strong style={{ color: 'var(--text-dim)' }}>Admin</strong> — full access ·{' '}
-                <strong style={{ color: 'var(--text-dim)' }}>Member</strong> — view all ·{' '}
-                <strong style={{ color: 'var(--text-dim)' }}>Feed Only</strong> — feed tab ·{' '}
-                <strong style={{ color: 'var(--text-dim)' }}>Pickup</strong> — messages only
+                <strong style={{ color: 'var(--text-dim)' }}>{t('Admin')}</strong> — {t('full access')} ·{' '}
+                <strong style={{ color: 'var(--text-dim)' }}>{t('Member')}</strong> — {t('view all')} ·{' '}
+                <strong style={{ color: 'var(--text-dim)' }}>{t('Feed Only')}</strong> — {t('feed tab')} ·{' '}
+                <strong style={{ color: 'var(--text-dim)' }}>{t('Pickup')}</strong> — {t('messages only')}
               </div>
             </div>
           )}
 
           <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
             <button type="submit" className="bp full" disabled={loading}>
-              {loading ? <Spinner/> : isEdit ? 'Save Changes' : 'Add & Send Invite'}
+              {loading ? <Spinner/> : isEdit ? t('Save Changes') : t('Add & Send Invite')}
             </button>
             {isEdit && member?.role !== 'admin' && (
-              <button type="button" className="bd" onClick={() => setConfirmDel(true)}>Remove</button>
+              <button type="button" className="bd" onClick={() => setConfirmDel(true)}>{t('Remove')}</button>
             )}
-            <button type="button" className="bg" onClick={onClose}>Cancel</button>
+            <button type="button" className="bg" onClick={onClose}>{t('Cancel')}</button>
           </div>
         </form>
       </Modal>
 
       <Confirm
         open={confirmDel}
-        title="Remove member?"
-        message={`Remove ${member?.name} from this family?`}
+        title={t('Remove member?')}
+        message={t('Remove {name} from this family?', { name: member?.name })}
         danger
         onConfirm={removeMember}
         onCancel={() => setConfirmDel(false)}
