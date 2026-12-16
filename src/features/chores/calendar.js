@@ -3,6 +3,7 @@
 // Everything becomes "items" on local calendar days, so the Calendar tab and the home screen agree.
 import { supabase } from '../../lib/supabase';
 import { dayKey, parseKey, addDays } from './chores';
+import { t, getLang } from '../../lib/i18n';
 
 export const REPEATS = [
   { id: 'none', label: 'Does not repeat' },
@@ -11,10 +12,11 @@ export const REPEATS = [
   { id: 'yearly', label: 'Every year' },
 ];
 
-export const timeLabel = t => {
-  if (!t) return '';
-  const [h, m] = String(t).split(':').map(Number);
-  return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`;
+export const timeLabel = tm => {
+  if (!tm) return '';
+  const [h, m] = String(tm).split(':').map(Number);
+  const es = getLang() === 'es';
+  return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, '0')}` : ''}${es ? (h < 12 ? ' a.m.' : ' p.m.') : (h < 12 ? 'am' : 'pm')}`;
 };
 const hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
@@ -67,7 +69,7 @@ export function familyItems(events, people, from, to) {
 }
 
 export function sitterItems(slots, sitters, from, to) {
-  const name = id => sitters.find(s => s.id === id)?.name || 'Sitter';
+  const name = id => sitters.find(s => s.id === id)?.name || t('Sitter');
   const list = [];
   for (let d = from; d <= to; d = addDays(d, 1)) {
     for (const s of slots) if (s.active !== false && s.day_of_week === d.getDay()) {
