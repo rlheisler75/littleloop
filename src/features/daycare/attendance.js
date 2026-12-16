@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { t, dateLocale } from '../../lib/i18n';
 
 // Check-in rules (migration 20261211_daycare_checkin_kiosk.sql)
 export const SETTINGS_DEFAULTS = {
@@ -66,7 +67,7 @@ export function auditIssues({ kids, rows, prior = [] }, settings, now = new Date
   const name = Object.fromEntries(kids.map(k => [k.id, k.preferred_name || k.name]));
   const closes = settings.closes_at || '18:00';
   const closeOf = day => new Date(`${day}T${closes}:00`);
-  const tm = s => new Date(s).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const tm = s => new Date(s).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
   const byChild = {};
   for (const r of [...prior.map(r => ({ ...r, _prior: true })), ...rows]) (byChild[r.child_id] ||= []).push(r);
   const issues = [];
@@ -78,20 +79,20 @@ export function auditIssues({ kids, rows, prior = [] }, settings, now = new Date
       const day = iso(new Date(r.checked_at));
       const push = (kind, text, row = r) => { if (!row._prior) issues.push({ kind, day: iso(new Date(row.checked_at)), childId, kid, row, text }); };
       if (r.status === 'in') {
-        if (open) push('double_in', `Checked in again at ${tm(r.checked_at)} without a check-out since ${tm(open.checked_at)}`);
+        if (open) push('double_in', t('Checked in again at {time} without a check-out since {since}', { time: tm(r.checked_at), since: tm(open.checked_at) }));
         open = r;
       } else {
-        if (!open) push('out_no_in', 'Checked out with no check-in before it');
+        if (!open) push('out_no_in', t('Checked out with no check-in before it'));
         else if (iso(new Date(open.checked_at)) !== day && closeOf(iso(new Date(open.checked_at))) < new Date(r.checked_at))
-          push('open', `Stayed checked in overnight: checked in ${tm(open.checked_at)}, out ${new Date(r.checked_at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}`, open);
+          push('open', t('Stayed checked in overnight: checked in {time}, out {day}', { time: tm(open.checked_at), day: new Date(r.checked_at).toLocaleDateString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) }), open);
         open = null;
-        if (new Date(r.checked_at) > closeOf(day)) push('late', `Picked up after closing (${tm(r.checked_at)})`);
-        if (r.pickup_kind === 'other') push('other_pickup', `Picked up by ${r.pickup_name}, who isn't on the family's list`);
+        if (new Date(r.checked_at) > closeOf(day)) push('late', t('Picked up after closing ({time})', { time: tm(r.checked_at) }));
+        if (r.pickup_kind === 'other') push('other_pickup', t("Picked up by {name}, who isn't on the family's list", { name: r.pickup_name }));
       }
-      if (r.edited) push('edited', `Changed by ${r.edited_by_name || 'staff'}: ${r.edit_note || ''}`);
+      if (r.edited) push('edited', t('Changed by {name}: {note}', { name: r.edited_by_name || t('staff'), note: r.edit_note || '' }));
     }
     if (open && closeOf(iso(new Date(open.checked_at))) < now && !open._prior)
-      issues.push({ kind: 'open', day: iso(new Date(open.checked_at)), childId, kid, row: open, text: 'Never checked out' });
+      issues.push({ kind: 'open', never: true, day: iso(new Date(open.checked_at)), childId, kid, row: open, text: t('Never checked out') });
   }
   const order = { open: 0, out_no_in: 1, double_in: 2, other_pickup: 3, late: 4, edited: 5 };
   return issues.sort((a, b) => b.day.localeCompare(a.day) || order[a.kind] - order[b.kind] || a.kid.localeCompare(b.kid));
