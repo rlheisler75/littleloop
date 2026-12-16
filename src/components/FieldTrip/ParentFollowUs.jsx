@@ -1,6 +1,7 @@
 // src/components/FieldTrip/ParentFollowUs.jsx
 import { useEffect, useRef } from 'react';
 import { useFieldTripParent } from '../../hooks/useFieldTrip';
+import { useT, t, locale } from '../../lib/i18n';
 
 function ensureLeafletLoaded() {
   return new Promise((resolve) => {
@@ -96,12 +97,13 @@ export function MapView({ locations, currentLocation }) {
 }
 
 export default function ParentFollowUs({ familyId }) {
+  useT();
   const { session, locations, currentLocation, status } = useFieldTripParent(familyId);
 
   // No trip — show nothing at all so it doesn't take up space
   if (status === 'loading' || status === 'none') return null;
 
-  const fmt = (ts) => ts ? new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+  const fmt = (ts) => ts ? new Date(ts).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }) : '—';
 
   return (
     <div style={{
@@ -122,7 +124,7 @@ export default function ParentFollowUs({ familyId }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 20 }}>📍</span>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>Follow Us</div>
+            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{t('Follow Us')}</div>
             {session?.note && (
               <div style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>"{session.note}"</div>
             )}
@@ -131,11 +133,11 @@ export default function ParentFollowUs({ familyId }) {
         {status === 'active' ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(22,163,74,0.15)', color: '#4ade80', padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700 }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4ade80', display: 'inline-block' }}/>
-            Live
+            {t('Live')}
           </div>
         ) : (
           <div style={{ background: 'var(--input-bg)', color: 'var(--text-faint)', padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600 }}>
-            Trip Ended
+            {t('Trip Ended')}
           </div>
         )}
       </div>
@@ -146,22 +148,22 @@ export default function ParentFollowUs({ familyId }) {
       {/* Footer */}
       <div style={{ padding: '10px 16px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-          <span style={{ color: 'var(--text-faint)' }}>{status === 'ended' ? 'Trip ended' : 'Last updated'}</span>
+          <span style={{ color: 'var(--text-faint)' }}>{status === 'ended' ? t('Trip ended') : t('Last updated')}</span>
           <span style={{ color: 'var(--text)', fontWeight: 600 }}>{status === 'ended' ? fmt(session?.ended_at) : fmt(currentLocation?.created_at)}</span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-          <span style={{ color: 'var(--text-faint)' }}>Trip started</span>
+          <span style={{ color: 'var(--text-faint)' }}>{t('Trip started')}</span>
           <span style={{ color: 'var(--text)', fontWeight: 600 }}>{fmt(session?.started_at)}</span>
         </div>
         {currentLocation?.accuracy && status === 'active' && (
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-            <span style={{ color: 'var(--text-faint)' }}>GPS accuracy</span>
+            <span style={{ color: 'var(--text-faint)' }}>{t('GPS accuracy')}</span>
             <span style={{ color: 'var(--text)', fontWeight: 600 }}>±{Math.round(currentLocation.accuracy)}m</span>
           </div>
         )}
         {status === 'ended' && (
           <div style={{ marginTop: 6, padding: '8px 12px', background: 'var(--input-bg)', borderRadius: 8, fontSize: 12, color: 'var(--text-faint)', textAlign: 'center' }}>
-            Everyone is back. The field trip is over.
+            {t('Everyone is back. The field trip is over.')}
           </div>
         )}
       </div>

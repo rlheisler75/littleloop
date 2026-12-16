@@ -12,6 +12,8 @@ import SitterAvatar from '../../components/ui/SitterAvatar';
 import { DEFAULT_THEME } from '../../styles/themes';
 import CareAgreementEditor from '../agreements/AgreementEditor';
 import { SitterTrainingCard } from '../agreements/HomePlan';
+import { useT, t } from '../../lib/i18n';
+import LangToggle from '../../components/ui/LangToggle';
 
 // ─── Version stamp ────────────────────────────────────────────────────────────
 // Bump this string every time you deploy a new version of this file.
@@ -1515,6 +1517,7 @@ export function PublicSitterProfile({ username, session = null }) {
 // ─── Browse Sitters page ──────────────────────────────────────────────────────
 
 export function BrowseSitters({ session = null, familyId = null, familyName = '', onConnected }) {
+  useT();
   const [sitters,     setSitters]     = useState([]);
   const [connections, setConnections] = useState({});  // sitter_id → status
   const [loading,     setLoading]     = useState(true);
@@ -1577,22 +1580,23 @@ export function BrowseSitters({ session = null, familyId = null, familyName = ''
     <div style={{ maxWidth: 720, margin: '0 auto', padding: '24px 16px', position: 'relative', zIndex: 1 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: isLoggedInFamily ? 22 : 28, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>Find a Sitter <LoopMark size={isLoggedInFamily ? 16 : 20}/></div>
-          <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>Browse independent sitters in your area</div>
+          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: isLoggedInFamily ? 22 : 28, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>{t('Find a Sitter')} <LoopMark size={isLoggedInFamily ? 16 : 20}/></div>
+          <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('Browse independent sitters in your area')}</div>
         </div>
-        {isPublic && <button className="bp" onClick={() => window.location.href = '/?portal=parent'} style={{ fontSize: 12, whiteSpace: 'nowrap' }}>Sign Up Free</button>}
+        {!isLoggedInFamily && <LangToggle/>}
+        {isPublic && <button className="bp" onClick={() => window.location.href = '/?portal=parent'} style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{t('Sign Up Free')}</button>}
       </div>
 
       {/* Search + filters */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-        <input className="fi" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, city, or keyword…" style={{ flex: 1, minWidth: 180, marginBottom: 0, fontSize: 13 }}/>
+        <input className="fi" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search by name, city, or keyword…')} style={{ flex: 1, minWidth: 180, marginBottom: 0, fontSize: 13 }}/>
         <select className="fi" value={filterAge} onChange={e => setFilterAge(e.target.value)} style={{ width: 160, marginBottom: 0, fontSize: 12 }}>
-          <option value="">All ages</option>
-          {AGE_RANGES.map(r => <option key={r.id} value={r.id}>{r.icon} {r.label}</option>)}
+          <option value="">{t('All ages')}</option>
+          {AGE_RANGES.map(r => <option key={r.id} value={r.id}>{r.icon} {t(r.label)}</option>)}
         </select>
         <select className="fi" value={filterSvc} onChange={e => setFilterSvc(e.target.value)} style={{ width: 180, marginBottom: 0, fontSize: 12 }}>
-          <option value="">All services</option>
-          {SERVICES.slice(0, 10).map(s => <option key={s} value={s}>{s}</option>)}
+          <option value="">{t('All services')}</option>
+          {SERVICES.slice(0, 10).map(s => <option key={s} value={s}>{t(s)}</option>)}
         </select>
       </div>
 
@@ -1601,8 +1605,8 @@ export function BrowseSitters({ session = null, familyId = null, familyName = ''
         : filtered.length === 0
           ? <div className="card" style={{ padding: 32, textAlign: 'center' }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>🔍</div>
-              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>No sitters found</div>
-              <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{search || filterAge || filterSvc ? 'Try adjusting your search.' : 'No sitters have created public profiles yet.'}</div>
+              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{t('No sitters found')}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{search || filterAge || filterSvc ? t('Try adjusting your search.') : t('No sitters have created public profiles yet.')}</div>
             </div>
           : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1628,7 +1632,7 @@ export function BrowseSitters({ session = null, familyId = null, familyName = ''
                           </button>
                           {(s.hourly_rate_min || s.hourly_rate_max) && (
                             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', flexShrink: 0, whiteSpace: 'nowrap' }}>
-                              from ${s.hourly_rate_min || s.hourly_rate_max}/hr
+                              {t('from ${rate}/hr', { rate: s.hourly_rate_min || s.hourly_rate_max })}
                             </div>
                           )}
                         </div>
@@ -1638,33 +1642,33 @@ export function BrowseSitters({ session = null, familyId = null, familyName = ''
                         {s.bio && <div style={{ fontSize: 12, color: 'var(--text-dim)', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', lineHeight: 1.5 }}>{s.bio}</div>}
                         {/* Tags */}
                         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                          {s.years_experience > 0 && <Tag label={`🏅 ${s.years_experience}yr`}/>}
-                          {s.background_check && <Tag label="✅ Checked" color="rgba(60,180,100,.15)" textColor="#5EE89A" borderColor="rgba(60,180,100,.25)"/>}
+                          {s.years_experience > 0 && <Tag label={`🏅 ${t('{n} yr', { n: s.years_experience })}`}/>}
+                          {s.background_check && <Tag label={`✅ ${t('Checked')}`} color="rgba(60,180,100,.15)" textColor="#5EE89A" borderColor="rgba(60,180,100,.25)"/>}
                           {(s.age_ranges || []).slice(0, 2).map(id => {
                             const r = AGE_RANGES.find(a => a.id === id);
-                            return r ? <Tag key={id} label={`${r.icon} ${r.label}`} color="color-mix(in srgb,var(--accent) 10%,transparent)" textColor="var(--accent,#7BAAEE)" borderColor="color-mix(in srgb,var(--accent) 20%,transparent)"/> : null;
+                            return r ? <Tag key={id} label={`${r.icon} ${t(r.label)}`} color="color-mix(in srgb,var(--accent) 10%,transparent)" textColor="var(--accent,#7BAAEE)" borderColor="color-mix(in srgb,var(--accent) 20%,transparent)"/> : null;
                           })}
                         </div>
                         {/* CTA — own row, right-aligned, never overflows */}
                         <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', marginTop: 2 }}>
                           {s.username && (
                             <button onClick={() => window.open(`/?sitter=${s.username}`, '_blank')} className="bg" style={{ fontSize: 11, padding: '5px 10px' }}>
-                              View profile
+                              {t('View profile')}
                             </button>
                           )}
                           {isLoggedInFamily && (
                             connStatus === 'active'
-                              ? <span style={{ fontSize: 11, color: 'var(--ok-text)', fontWeight: 600, alignSelf: 'center' }}>✓ Connected</span>
+                              ? <span style={{ fontSize: 11, color: 'var(--ok-text)', fontWeight: 600, alignSelf: 'center' }}>✓ {t('Connected')}</span>
                               : connStatus === 'requested'
-                                ? <span style={{ fontSize: 11, color: 'var(--text-faint)', alignSelf: 'center' }}>Requested…</span>
+                                ? <span style={{ fontSize: 11, color: 'var(--text-faint)', alignSelf: 'center' }}>{t('Requested')}…</span>
                                 : <button className="bp" style={{ fontSize: 11, padding: '5px 12px' }} disabled={requesting[s.id]}
                                     onClick={() => requestConnection(s)}>
-                                    {requesting[s.id] ? <Spinner size={10}/> : '+ Connect'}
+                                    {requesting[s.id] ? <Spinner size={10}/> : t('+ Connect')}
                                   </button>
                           )}
                           {isPublic && (
                             <button className="bp" style={{ fontSize: 11, padding: '5px 12px' }} onClick={() => window.location.href = '/?portal=parent'}>
-                              Get started
+                              {t('Get started')}
                             </button>
                           )}
                         </div>
@@ -1679,8 +1683,8 @@ export function BrowseSitters({ session = null, familyId = null, familyName = ''
 
       {isPublic && (
         <div style={{ textAlign: 'center', marginTop: 32, padding: '20px', borderTop: '1px solid var(--border)' }}>
-          <div style={{ fontSize: 13, color: 'var(--text-faint)', marginBottom: 10 }}>Are you a sitter? Create your free public profile.</div>
-          <button className="bp" onClick={() => window.location.href = '/?portal=sitter'}>Sign Up as a Sitter</button>
+          <div style={{ fontSize: 13, color: 'var(--text-faint)', marginBottom: 10 }}>{t('Are you a sitter? Create your free public profile.')}</div>
+          <button className="bp" onClick={() => window.location.href = '/?portal=sitter'}>{t('Sign Up as a Sitter')}</button>
         </div>
       )}
     </div>
