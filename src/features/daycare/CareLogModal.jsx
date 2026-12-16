@@ -5,11 +5,13 @@ import Spinner from '../../components/ui/Spinner';
 import { CARE_KINDS, careKind, timeInput, stamp } from './care';
 import { errText } from './api';
 import { loadKitchenSettings, loadMenus, loadSubs, servedMeals, guessMeal, conflictsFor } from './kitchen';
+import { useT, t, locale } from '../../lib/i18n';
 
 // Log a meal, nap, diaper, etc. for one child or several at once, or edit one entry.
 //   kids:    children to log for (each { id, name, preferred_name, avatar, allergies, allergy_severe, diet_types, ... })
 //   editing: an existing care_logs row (kids is then that one child)
 export default function CareLogModal({ open, facilityId, day, kids = [], editing = null, startKind = null, onClose, onSaved }) {
+  useT();
   const [kind,    setKind]    = useState(null);
   const [picked,  setPicked]  = useState({});      // child id -> included
   const [time,    setTime]    = useState(timeInput());
@@ -81,14 +83,14 @@ export default function CareLogModal({ open, facilityId, day, kids = [], editing
 
   async function save(e) {
     e.preventDefault();
-    if (!k) { setError('Choose what you\'re logging.'); return; }
-    if (!chosen.length) { setError('Choose at least one child.'); return; }
-    if (k.detailRequired && !detail.trim()) { setError(`Fill in ${k.detailLabel.toLowerCase()}.`); return; }
-    if (k.noteRequired && !note.trim()) { setError('Write the note.'); return; }
-    if (k.id === 'bottle' && amount && !/^\d{1,2}(\.\d{1,2})?$/.test(amount.trim())) { setError('Ounces should be a number, like 4 or 5.5.'); return; }
+    if (!k) { setError(t("Choose what you're logging.")); return; }
+    if (!chosen.length) { setError(t('Choose at least one child.')); return; }
+    if (k.detailRequired && !detail.trim()) { setError(t('Fill in: {field}.', { field: t(k.detailLabel) })); return; }
+    if (k.noteRequired && !note.trim()) { setError(t('Write the note.')); return; }
+    if (k.id === 'bottle' && amount && !/^\d{1,2}(\.\d{1,2})?$/.test(amount.trim())) { setError(t('Ounces should be a number, like 4 or 5.5.')); return; }
     const started = stamp(day, time);
     const ended = k.id === 'nap' && endTime ? stamp(day, endTime) : null;
-    if (ended && ended < started) { setError('Wake-up time is before the nap started.'); return; }
+    if (ended && ended < started) { setError(t('Wake-up time is before the nap started.')); return; }
     const fields = {
       started_at: started, ended_at: ended,
       amount: amount.trim() || null, detail: detail.trim() || null, note: note.trim() || null,
@@ -123,17 +125,17 @@ export default function CareLogModal({ open, facilityId, day, kids = [], editing
       style={{ cursor: 'pointer', fontSize: 12, padding: '6px 12px', fontWeight: 700,
         background: current === value ? 'var(--accent)' : undefined, color: current === value ? '#fff' : undefined,
         borderColor: current === value ? 'var(--accent)' : undefined }}>
-      {value}
+      {t(value)}
     </button>
   );
 
   return (
     <Modal open={open} onClose={() => !saving && onClose()}>
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 2 }}>
-        {editing ? `Edit ${careKind(editing.kind).label.toLowerCase()}` : kids.length === 1 ? `Log for ${name(kids[0])}` : `Log for ${chosen.length} of ${kids.length} children`}
+        {editing ? t('Edit: {what}', { what: t(careKind(editing.kind).label) }) : kids.length === 1 ? t('Log for {name}', { name: name(kids[0]) }) : t('Log for {n} of {total} children', { n: chosen.length, total: kids.length })}
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>
-        {new Date(day + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })} · parents see this in their daily report
+        {new Date(day + 'T12:00:00').toLocaleDateString(locale(), { weekday: 'long', month: 'short', day: 'numeric' })} · {t('parents see this in their daily report')}
       </div>
       {error && <div className="al al-e">{error}</div>}
 
@@ -156,7 +158,7 @@ export default function CareLogModal({ open, facilityId, day, kids = [], editing
                 style={{ padding: '9px 4px', borderRadius: 12, cursor: 'pointer', fontSize: 12, fontWeight: 700, color: 'var(--text)',
                   border: `1px solid ${kind === o.id ? 'var(--accent)' : 'var(--border)'}`,
                   background: kind === o.id ? 'color-mix(in srgb,var(--accent) 16%,transparent)' : 'var(--input-bg)' }}>
-                <div style={{ fontSize: 20 }}>{o.icon}</div>{o.label}
+                <div style={{ fontSize: 20 }}>{o.icon}</div>{t(o.label)}
               </button>
             ))}
           </div>
@@ -166,13 +168,13 @@ export default function CareLogModal({ open, facilityId, day, kids = [], editing
           <>
             {k.id === 'meal' && kitchen && (
               <>
-                <label className="fl">Which meal</label>
+                <label className="fl">{t('Which meal')}</label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
                   {kitchen.meals.map(m => (
                     <button key={m.id} type="button" onClick={() => setMeal(meal === m.id ? '' : m.id)} className="chip" aria-pressed={meal === m.id}
                       style={{ cursor: 'pointer', fontSize: 12, padding: '6px 12px', fontWeight: 700,
                         background: meal === m.id ? 'var(--accent)' : undefined, color: meal === m.id ? '#fff' : undefined, borderColor: meal === m.id ? 'var(--accent)' : undefined }}>
-                      {m.icon} {m.short}
+                      {m.icon} {t(m.short)}
                     </button>
                   ))}
                 </div>
@@ -182,8 +184,8 @@ export default function CareLogModal({ open, facilityId, day, kids = [], editing
               <div className="al al-e" style={{ fontSize: 12 }}>
                 {conflicts.map(({ c, hits, sub }) => (
                   <div key={c.id} style={{ marginBottom: 2 }}>
-                    {c.allergy_severe ? '🚨' : '⚠️'} <strong>{name(c)}</strong> can't have {hits.map(h => `${h.food} (${h.why.join(', ')})`).join('; ')}.
-                    {sub ? <> Gets instead: <strong>{sub.substitute}</strong></> : ' No substitute set: check with the kitchen.'}
+                    {c.allergy_severe ? '🚨' : '⚠️'} <strong>{name(c)}</strong> {t("can't have {foods}.", { foods: hits.map(h => `${h.food} (${h.why.join(', ')})`).join('; ') })}
+                    {sub ? <> {t('Gets instead:')} <strong>{sub.substitute}</strong></> : ' ' + t('No substitute set: check with the kitchen.')}
                   </div>
                 ))}
               </div>
@@ -196,8 +198,8 @@ export default function CareLogModal({ open, facilityId, day, kids = [], editing
                   return (
                     <div key={c.id}>
                       <strong>{name(c)}:</strong>
-                      {allergies.length > 0 && <> {c.allergy_severe ? '🚨 SEVERE ' : '⚠️ '}{allergies.join(', ')}</>}
-                      {diet.length > 0 && <> · 🍽 {diet.join('; ')}</>}
+                      {allergies.length > 0 && <> {c.allergy_severe ? '🚨 ' + t('SEVERE') + ' ' : '⚠️ '}{allergies.join(', ')}</>}
+                      {diet.length > 0 && <> · 🍽 {diet.map(d => t(d)).join('; ')}</>}
                     </div>
                   );
                 })}
@@ -206,26 +208,26 @@ export default function CareLogModal({ open, facilityId, day, kids = [], editing
 
             <div style={{ display: 'flex', gap: 10 }}>
               <div style={{ flex: 1 }}>
-                <label className="fl">{k.id === 'nap' ? 'Fell asleep' : 'Time'}</label>
+                <label className="fl">{k.id === 'nap' ? t('Fell asleep') : t('Time')}</label>
                 <input className="fi" type="time" value={time} onChange={e => setTime(e.target.value)} required/>
               </div>
               {k.id === 'nap' && (
                 <div style={{ flex: 1 }}>
-                  <label className="fl">Woke up <span style={{ fontWeight: 400 }}>(leave empty if asleep)</span></label>
+                  <label className="fl">{t('Woke up')} <span style={{ fontWeight: 400 }}>{t('(leave empty if asleep)')}</span></label>
                   <input className="fi" type="time" value={endTime} onChange={e => setEndTime(e.target.value)}/>
                 </div>
               )}
               {k.id === 'bottle' && (
                 <div style={{ flex: 1 }}>
-                  <label className="fl">{k.amountLabel}</label>
-                  <input className="fi" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 4" maxLength={5}/>
+                  <label className="fl">{t(k.amountLabel)}</label>
+                  <input className="fi" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder={t('e.g. 4')} maxLength={5}/>
                 </div>
               )}
             </div>
 
             {k.amountChoices && (
               <>
-                <label className="fl">How much they ate</label>
+                <label className="fl">{t('How much they ate')}</label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>{k.amountChoices.map(v => chipBtn(v, amount, setAmount))}</div>
               </>
             )}
@@ -234,20 +236,20 @@ export default function CareLogModal({ open, facilityId, day, kids = [], editing
             )}
             {k.detailLabel && (
               <>
-                <label className="fl">{k.detailLabel}{!k.detailRequired && <span style={{ fontWeight: 400 }}> (optional)</span>}</label>
-                <input className="fi" value={detail} onChange={e => setDetail(e.target.value)} placeholder={k.detailPlaceholder} maxLength={200}/>
+                <label className="fl">{t(k.detailLabel)}{!k.detailRequired && <span style={{ fontWeight: 400 }}> {t('(optional)')}</span>}</label>
+                <input className="fi" value={detail} onChange={e => setDetail(e.target.value)} placeholder={t(k.detailPlaceholder)} maxLength={200}/>
               </>
             )}
-            <label className="fl">{k.noteRequired ? 'Note' : <>Note <span style={{ fontWeight: 400 }}>(optional)</span></>}</label>
+            <label className="fl">{k.noteRequired ? t('Note') : <>{t('Note')} <span style={{ fontWeight: 400 }}>{t('(optional)')}</span></>}</label>
             <textarea className="fi" rows={k.noteRequired ? 4 : 2} value={note} onChange={e => setNote(e.target.value)} maxLength={1000}
-              placeholder={k.id === 'medicine' ? 'Given with lunch, no reaction' : k.id === 'diaper' ? 'e.g. a little redness, cream applied' : 'Anything the family should know'}/>
+              placeholder={k.id === 'medicine' ? t('Given with lunch, no reaction') : k.id === 'diaper' ? t('e.g. a little redness, cream applied') : t('Anything the family should know')}/>
           </>
         )}
 
         <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
-          <button type="submit" className="bp full" disabled={saving || !k}>{saving ? <Spinner/> : editing ? 'Save' : chosen.length > 1 ? `Save for ${chosen.length} children` : 'Save'}</button>
-          {editing && <button type="button" className="bd" style={{ padding: '11px 16px' }} disabled={saving} onClick={remove}>Delete</button>}
-          <button type="button" className="bg" onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="submit" className="bp full" disabled={saving || !k}>{saving ? <Spinner/> : editing ? t('Save') : chosen.length > 1 ? t('Save for {n} children', { n: chosen.length }) : t('Save')}</button>
+          {editing && <button type="button" className="bd" style={{ padding: '11px 16px' }} disabled={saving} onClick={remove}>{t('Delete')}</button>}
+          <button type="button" className="bg" onClick={onClose} disabled={saving}>{t('Cancel')}</button>
         </div>
       </form>
     </Modal>

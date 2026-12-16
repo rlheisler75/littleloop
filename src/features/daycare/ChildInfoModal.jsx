@@ -5,6 +5,7 @@ import Spinner from '../../components/ui/Spinner';
 import SectionLabel from '../../components/ui/SectionLabel';
 import { ageText } from './api';
 import { fmtDate, openDocument } from './enrollment';
+import { useT, t } from '../../lib/i18n';
 
 const CONTACT_KINDS = [
   { id: 'guardian',  label: 'Parents / guardians' },
@@ -15,6 +16,7 @@ const ROLE = { admin: 'Parent', member: 'Parent', pickup: 'Pickup', feed_only: '
 
 // What a teacher needs at a glance: allergies, health notes, who may pick up, who to call.
 export default function ChildInfoModal({ child, facilityId, onClose }) {
+  useT();
   const [data, setData] = useState(null);
   const [docError, setDocError] = useState(null);
 
@@ -47,7 +49,7 @@ export default function ChildInfoModal({ child, facilityId, onClose }) {
   const c = data?.full || child;
   const allergies = (c.allergies || []).filter(Boolean);
   const health = [
-    ['Allergy reaction', c.allergy_reaction], ['Diet', [...(c.diet_types || []), c.dietary_restrictions].filter(Boolean).join(' · ')],
+    ['Allergy reaction', c.allergy_reaction], ['Diet', [...(c.diet_types || []).map(d => t(d)), c.dietary_restrictions].filter(Boolean).join(' · ')],
     ['Feeding', c.feeding_notes], ['Medications', c.medications],
     ['Medical notes', c.medical_notes], ['Behavior notes', c.behavioral_notes],
     ['Doctor', [c.doctor_name, c.doctor_phone].filter(Boolean).join(' · ')], ['Hospital', c.preferred_hospital],
@@ -60,7 +62,7 @@ export default function ChildInfoModal({ child, facilityId, onClose }) {
         <div>
           <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600 }}>{c.preferred_name || c.name}</div>
           <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>
-            {[c.preferred_name && c.name !== c.preferred_name ? c.name : null, c.dob ? `${ageText(c.dob)} old` : null].filter(Boolean).join(' · ')}
+            {[c.preferred_name && c.name !== c.preferred_name ? c.name : null, c.dob ? t('{age} old', { age: ageText(c.dob) }) : null].filter(Boolean).join(' · ')}
           </div>
         </div>
       </div>
@@ -68,27 +70,27 @@ export default function ChildInfoModal({ child, facilityId, onClose }) {
       {!data ? <div style={{ textAlign: 'center', padding: 20 }}><Spinner/></div> : (
         <>
           <div className={allergies.length ? 'al al-e' : 'al al-s'} style={{ marginBottom: 14 }}>
-            {allergies.length ? <>{c.allergy_severe && <strong>🚨 SEVERE · </strong>}<strong>Allergies:</strong> {allergies.join(', ')}</> : 'No allergies on file.'}
+            {allergies.length ? <>{c.allergy_severe && <strong>🚨 {t('SEVERE')} · </strong>}<strong>{t('Allergies:')}</strong> {allergies.join(', ')}</> : t('No allergies on file.')}
           </div>
 
           {health.length > 0 && (
             <div style={{ marginBottom: 16 }}>
-              <SectionLabel>Health & care</SectionLabel>
+              <SectionLabel>{t('Health & care')}</SectionLabel>
               {health.map(([k, v]) => (
                 <div key={k} style={{ fontSize: 13, marginBottom: 6, lineHeight: 1.5 }}>
-                  <span style={{ color: 'var(--text-faint)', fontWeight: 700 }}>{k}: </span>{v}
+                  <span style={{ color: 'var(--text-faint)', fontWeight: 700 }}>{t(k)}: </span>{v}
                 </div>
               ))}
             </div>
           )}
 
           <div style={{ marginBottom: 16 }}>
-            <SectionLabel>Family on littleloop</SectionLabel>
+            <SectionLabel>{t('Family on littleloop')}</SectionLabel>
             {data.members.length === 0
-              ? <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>None yet.</div>
+              ? <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t('None yet.')}</div>
               : data.members.map(m => (
                 <div key={m.id} style={{ fontSize: 13, marginBottom: 4 }}>
-                  {m.name} <span style={{ color: 'var(--text-faint)', fontSize: 11 }}>· {ROLE[m.role] || m.role}{m.status === 'pending' ? ' · invited' : ''}</span>
+                  {m.name} <span style={{ color: 'var(--text-faint)', fontSize: 11 }}>· {ROLE[m.role] ? t(ROLE[m.role]) : m.role}{m.status === 'pending' ? ' · ' + t('invited') : ''}</span>
                 </div>
               ))}
           </div>
@@ -98,7 +100,7 @@ export default function ChildInfoModal({ child, facilityId, onClose }) {
             if (!rows.length) return null;
             return (
               <div key={k.id} style={{ marginBottom: 14 }}>
-                <SectionLabel>{k.label}</SectionLabel>
+                <SectionLabel>{t(k.label)}</SectionLabel>
                 {rows.map(p => (
                   <div key={p.id} style={{ fontSize: 13, marginBottom: 4 }}>
                     {p.name}{p.relation ? <span style={{ color: 'var(--text-faint)' }}> ({p.relation})</span> : null}
@@ -108,15 +110,15 @@ export default function ChildInfoModal({ child, facilityId, onClose }) {
               </div>
             );
           })}
-          {!data.contacts.length && <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 14 }}>The family hasn't added emergency contacts or approved pickups yet.</div>}
+          {!data.contacts.length && <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 14 }}>{t("The family hasn't added emergency contacts or approved pickups yet.")}</div>}
 
           {data.consents.length > 0 && (
             <div style={{ marginBottom: 14 }}>
-              <SectionLabel>Permissions</SectionLabel>
+              <SectionLabel>{t('Permissions')}</SectionLabel>
               {data.consents.map(r => (
                 <div key={r.form_id} style={{ fontSize: 13, marginBottom: 4 }}>
                   {r.answer === 'yes' ? '✅' : '🚫'} {r.facility_forms.title}
-                  <span style={{ color: 'var(--text-faint)', fontSize: 11 }}> · {r.answer === 'yes' ? 'Yes' : 'No'}</span>
+                  <span style={{ color: 'var(--text-faint)', fontSize: 11 }}> · {r.answer === 'yes' ? t('Yes') : t('No')}</span>
                 </div>
               ))}
             </div>
@@ -124,22 +126,22 @@ export default function ChildInfoModal({ child, facilityId, onClose }) {
 
           {data.docs.length > 0 && (
             <div style={{ marginBottom: 14 }}>
-              <SectionLabel>Documents</SectionLabel>
+              <SectionLabel>{t('Documents')}</SectionLabel>
               {docError && <div className="al al-e">{docError}</div>}
               {data.docs.map(d => (
                 <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 6 }}>
                   <span style={{ flex: 1 }}>
                     {d.facility_doc_types?.name || d.label || d.file_name}
-                    {d.expires_on && <span style={{ fontSize: 11, color: d.expires_on < new Date().toISOString().slice(0, 10) ? 'var(--err-text)' : 'var(--text-faint)' }}> · expires {fmtDate(d.expires_on)}</span>}
+                    {d.expires_on && <span style={{ fontSize: 11, color: d.expires_on < new Date().toISOString().slice(0, 10) ? 'var(--err-text)' : 'var(--text-faint)' }}> · {t('expires {date}', { date: fmtDate(d.expires_on) })}</span>}
                   </span>
-                  <button className="bg" style={{ fontSize: 11, padding: '4px 10px' }} onClick={async () => setDocError(await openDocument(d.file_path))}>View</button>
+                  <button className="bg" style={{ fontSize: 11, padding: '4px 10px' }} onClick={async () => setDocError(await openDocument(d.file_path))}>{t('View')}</button>
                 </div>
               ))}
             </div>
           )}
         </>
       )}
-      <button className="bg" onClick={onClose} style={{ marginTop: 4 }}>Close</button>
+      <button className="bg" onClick={onClose} style={{ marginTop: 4 }}>{t('Close')}</button>
     </Modal>
   );
 }

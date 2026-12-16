@@ -5,12 +5,14 @@ import Spinner from '../../components/ui/Spinner';
 import SignaturePad from '../../components/ui/SignaturePad';
 import { errText } from './api';
 import { deviceText } from './attendance';
+import { useT, t, locale } from '../../lib/i18n';
 
 const OTHER = '__other__';
 
 // Staff check-in / check-out with the daycare's rules: who's picking up (from the family's list),
 // "ID checked", and a drawn signature when the director requires one.
 export function CheckModal({ open, child, status, facilityId, settings, userId, myName, onClose, onDone }) {
+  useT();
   const [people, setPeople] = useState(null);
   const [who,    setWho]    = useState('');
   const [other,  setOther]  = useState('');
@@ -53,11 +55,11 @@ export function CheckModal({ open, child, status, facilityId, settings, userId, 
   const name = child.preferred_name || child.name;
   return (
     <Modal open onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>{out ? `Check out ${name}` : `Check in ${name}`}</div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 14 }}>{new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>{out ? t('Check out {name}', { name }) : t('Check in {name}', { name })}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 14 }}>{new Date().toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })}</div>
       {err && <div className="al al-e">{err}</div>}
 
-      <label className="fl">{out ? 'Who is picking up?' : 'Who dropped off? (optional)'}</label>
+      <label className="fl">{out ? t('Who is picking up?') : t('Who dropped off? (optional)')}</label>
       {people === null ? <Spinner size={14}/> : (
         <div style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
           {people.map(p => {
@@ -69,29 +71,29 @@ export function CheckModal({ open, child, status, facilityId, settings, userId, 
               </label>
             );
           })}
-          {!people.length && <div style={{ fontSize: 12, color: 'var(--warn-text)' }}>This family hasn't listed anyone yet.</div>}
+          {!people.length && <div style={{ fontSize: 12, color: 'var(--warn-text)' }}>{t("This family hasn't listed anyone yet.")}</div>}
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 10, border: `1px solid ${isOther ? '#D8513C' : 'var(--border)'}`, cursor: 'pointer', fontSize: 13 }}>
             <input type="radio" name="who" checked={isOther} onChange={() => setWho(OTHER)}/>
-            Someone else
+            {t('Someone else')}
           </label>
           {isOther && <>
-            <input className="fi" placeholder="Their full name" value={other} onChange={e => setOther(e.target.value)} style={{ marginBottom: 0 }}/>
-            {out && <div className="al al-w" style={{ marginBottom: 0 }}>They aren't on the family's pickup list. Check their ID and confirm with a parent before releasing {name}.</div>}
+            <input className="fi" placeholder={t('Their full name')} value={other} onChange={e => setOther(e.target.value)} style={{ marginBottom: 0 }}/>
+            {out && <div className="al al-w" style={{ marginBottom: 0 }}>{t("They aren't on the family's pickup list. Check their ID and confirm with a parent before releasing {name}.", { name })}</div>}
           </>}
         </div>
       )}
       {out && (
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 12, cursor: 'pointer' }}>
-          <input type="checkbox" checked={idOk} onChange={e => setIdOk(e.target.checked)}/> I checked their photo ID{isOther ? ' (required)' : ''}
+          <input type="checkbox" checked={idOk} onChange={e => setIdOk(e.target.checked)}/> {t('I checked their photo ID')}{isOther ? ' ' + t('(required)') : ''}
         </label>
       )}
       {needSig && <>
-        <label className="fl">{out ? 'Signature of the person picking up' : 'Signature of the person dropping off'}</label>
+        <label className="fl">{out ? t('Signature of the person picking up') : t('Signature of the person dropping off')}</label>
         <SignaturePad onChange={setSig}/>
       </>}
       <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-        <button className="bp full" disabled={!ready || busy} onClick={save}>{busy ? <Spinner size={12}/> : out ? 'Check out' : 'Check in'}</button>
-        <button className="bg" onClick={onClose}>Cancel</button>
+        <button className="bp full" disabled={!ready || busy} onClick={save}>{busy ? <Spinner size={12}/> : out ? t('Check out') : t('Check in')}</button>
+        <button className="bg" onClick={onClose}>{t('Cancel')}</button>
       </div>
     </Modal>
   );
@@ -106,6 +108,7 @@ const localInput = iso => {
 // Fix attendance: add a missed check-in/out, change a time, or remove a wrong record. Always with a
 // reason. Teachers' changes wait for the director/office when the daycare says so.
 export function CorrectionModal({ open, facilityId, kids = [], row = null, childId = null, startStatus = null, startTime = null, manager, needsOk, onClose, onDone }) {
+  useT();
   const [kind,   setKind]   = useState('add');
   const [child,  setChild]  = useState('');
   const [status, setStatus] = useState('in');
@@ -135,43 +138,43 @@ export function CorrectionModal({ open, facilityId, kids = [], row = null, child
   const waits = !manager && needsOk;
   return (
     <Modal open onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>{row ? 'Fix this record' : 'Add a missed check-in or out'}</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>{row ? t('Fix this record') : t('Add a missed check-in or out')}</div>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 14 }}>
-        {row ? `${kidName(row.child_id)} · ${row.status === 'in' ? 'In' : 'Out'} at ${new Date(row.checked_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} by ${row.checked_by_name || 'staff'}` : 'The original stays on record with your reason.'}
+        {row ? t('{child} · {status} at {when} by {who}', { child: kidName(row.child_id), status: row.status === 'in' ? t('In') : t('Out'), when: new Date(row.checked_at).toLocaleString(locale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), who: row.checked_by_name || t('staff') }) : t('The original stays on record with your reason.')}
       </div>
       {err && <div className="al al-e">{err}</div>}
       {row && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
           {[['edit', 'Change the time'], ['remove', 'Remove it']].map(([id, label]) => (
-            <button key={id} className={kind === id ? 'bp' : 'bg'} style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => setKind(id)}>{label}</button>
+            <button key={id} className={kind === id ? 'bp' : 'bg'} style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => setKind(id)}>{t(label)}</button>
           ))}
         </div>
       )}
       {!row && <>
-        <label className="fl">Child</label>
+        <label className="fl">{t('Child')}</label>
         <select className="fi" value={child} onChange={e => setChild(e.target.value)}>
-          <option value="">Choose…</option>
+          <option value="">{t('Choose…')}</option>
           {kids.map(k => <option key={k.id} value={k.id}>{k.preferred_name || k.name}</option>)}
         </select>
       </>}
       {kind !== 'remove' && <>
         {!row && <>
-          <label className="fl">In or out</label>
+          <label className="fl">{t('In or out')}</label>
           <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-            {['in', 'out'].map(s => <button key={s} className={status === s ? 'bp' : 'bg'} style={{ fontSize: 12, padding: '6px 14px' }} onClick={() => setStatus(s)}>{s === 'in' ? 'Checked in' : 'Checked out'}</button>)}
+            {['in', 'out'].map(s => <button key={s} className={status === s ? 'bp' : 'bg'} style={{ fontSize: 12, padding: '6px 14px' }} onClick={() => setStatus(s)}>{s === 'in' ? t('Checked in') : t('Checked out')}</button>)}
           </div>
         </>}
-        <label className="fl">Time</label>
+        <label className="fl">{t('Time')}</label>
         <input className="fi" type="datetime-local" value={time} max={localInput()} onChange={e => setTime(e.target.value)}/>
       </>}
-      <label className="fl">Reason</label>
-      <textarea className="fi" rows={2} maxLength={500} placeholder={kind === 'remove' ? 'e.g. Checked in the wrong child' : 'e.g. Forgot to check out at 5:30; Dad picked up'} value={reason} onChange={e => setReason(e.target.value)}/>
-      {waits && <div className="al al-i" style={{ fontSize: 12 }}>The director or office approves this before it changes the record.</div>}
+      <label className="fl">{t('Reason')}</label>
+      <textarea className="fi" rows={2} maxLength={500} placeholder={kind === 'remove' ? t('e.g. Checked in the wrong child') : t('e.g. Forgot to check out at 5:30; Dad picked up')} value={reason} onChange={e => setReason(e.target.value)}/>
+      {waits && <div className="al al-i" style={{ fontSize: 12 }}>{t('The director or office approves this before it changes the record.')}</div>}
       <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
         <button className="bp full" disabled={busy || reason.trim().length < 3 || (!row && !child) || (kind !== 'remove' && !time)} onClick={save}>
-          {busy ? <Spinner size={12}/> : waits ? 'Send for approval' : 'Save correction'}
+          {busy ? <Spinner size={12}/> : waits ? t('Send for approval') : t('Save correction')}
         </button>
-        <button className="bg" onClick={onClose}>Cancel</button>
+        <button className="bg" onClick={onClose}>{t('Cancel')}</button>
       </div>
     </Modal>
   );
