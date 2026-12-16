@@ -32,7 +32,7 @@ export default function MedForm({ facility, kids, edit = null, staff = false, si
     if (f.kind === 'scheduled' && !f.times.filter(Boolean).length) return setErr(t('Add at least one time to give it.'));
     if (f.kind === 'as_needed' && !f.as_needed_when.trim()) return setErr(t('Say when to give it (for example: a temperature over 101°F).'));
     if (f.end_on < f.start_on) return setErr(t('The last day is before the first day.'));
-    if (!f.parent_signed_name.trim()) return setErr(staff ? 'Type the name of the parent who signed the paper form.' : t('Type your full name to sign.'));
+    if (!f.parent_signed_name.trim()) return setErr(staff ? t('Type the name of the parent who signed the paper form.') : t('Type your full name to sign.'));
     if (!staff && !edit && !f.agree) return setErr(t('Tick the box to give permission.'));
     setBusy(true);
     const row = {
@@ -58,10 +58,10 @@ export default function MedForm({ facility, kids, edit = null, staff = false, si
     <Modal open onClose={onClose}>
       <form onSubmit={save} style={{ maxWidth: 560 }}>
         <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 4 }}>
-          {edit ? t('Change medication form') : staff ? 'Add a signed paper form' : t('Medication permission')}
+          {edit ? t('Change medication form') : staff ? t('Add a signed paper form') : t('Medication permission')}
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12, lineHeight: 1.5 }}>
-          {staff ? 'Copy what the parent wrote on the signed form, and keep the paper in the child\'s file.'
+          {staff ? t("Copy what the parent wrote on the signed form, and keep the paper in the child's file.")
                  : t('{daycare} can only give medicine with your dated, signed permission. Bring it in its original container, labeled with your child\'s name.', { daycare: facility.name })}
         </div>
         {err && <div className="al al-e">{err}</div>}
@@ -121,7 +121,7 @@ export default function MedForm({ facility, kids, edit = null, staff = false, si
         {lab(t('Anything else staff should know'), <textarea className="fi" rows={2} value={f.instructions} maxLength={1000} onChange={e => set('instructions', e.target.value)}
           placeholder={t('e.g. Give with food. Watch for a rash.')}/>)}
 
-        {lab(staff ? 'Parent who signed the paper form' : t('Your full name (your signature)'),
+        {lab(staff ? t('Parent who signed the paper form') : t('Your full name (your signature)'),
           <input className="fi" value={f.parent_signed_name} maxLength={100} onChange={e => set('parent_signed_name', e.target.value)}/>)}
         {!staff && !edit && (
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, marginBottom: 12, lineHeight: 1.5 }}>
@@ -132,11 +132,11 @@ export default function MedForm({ facility, kids, edit = null, staff = false, si
         {staff && !edit && (
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 12 }}>
             <input type="checkbox" checked={f.received} onChange={e => set('received', e.target.checked)}/>
-            The medicine is here, in its original container, labeled with the child's name
+            {t("The medicine is here, in its original container, labeled with the child's name")}
           </label>
         )}
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="bp" type="submit" disabled={busy}>{busy ? <Spinner/> : edit ? t('Save changes') : staff ? 'Save' : t('Sign and send')}</button>
+          <button className="bp" type="submit" disabled={busy}>{busy ? <Spinner/> : edit ? t('Save changes') : staff ? t('Save') : t('Sign and send')}</button>
           <button className="bg" type="button" onClick={onClose}>{t('Cancel')}</button>
         </div>
       </form>
