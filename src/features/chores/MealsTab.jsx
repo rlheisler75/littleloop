@@ -6,20 +6,22 @@ import { supabase } from '../../lib/supabase';
 import Spinner from '../../components/ui/Spinner';
 import { Modal, Confirm } from '../../components/ui/Modal';
 import { Dot } from './ChoresTab';
-import { WEEKDAYS, dayKey, today, addDays, loadChores, makeCtx, assignee, errText } from './chores';
+import { dayKey, today, addDays, loadChores, makeCtx, assignee, errText } from './chores';
+import { useT, t, locale, dayShort, dayLong } from '../../lib/i18n';
 
 export const weekStartOf = (d, ws = 6) => addDays(d, -((d.getDay() - ws + 7) % 7));
-const fmt = (d, o) => d.toLocaleDateString(undefined, o);
+const fmt = (d, o) => d.toLocaleDateString(locale(), o);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // The chore that says who cooks: the one picked in settings, else one named like "Cook dinner".
 export function cookChoreOf(chores, settings) {
   const act = chores.filter(c => c.active);
-  return act.find(c => c.id === settings?.cook_chore_id) || act.find(c => /cook/i.test(c.title) && /dinner|supper/i.test(c.title)) || null;
+  return act.find(c => c.id === settings?.cook_chore_id)
+    || act.find(c => (/cook/i.test(c.title) && /dinner|supper/i.test(c.title)) || (/cocinar/i.test(c.title) && /cena/i.test(c.title))) || null;
 }
 // Who plans this week's menu: the menu chore's most recent day in the 7 days ending on the week's first day.
 export function menuPlanner(chores, people, start) {
-  const menu = chores.filter(c => c.active && /menu/i.test(c.title));
+  const menu = chores.filter(c => c.active && /men[uú]/i.test(c.title));
   if (!menu.length) return null;
   const ctx = makeCtx(chores, people);
   for (let i = 0; i < 7; i++) {
@@ -36,6 +38,7 @@ export async function loadMeals(familyId, from, to) {
 }
 
 export default function MealsTab({ familyId, familyName }) {
+  useT();
   const [base, setBase] = useState(null);        // people, chores, settings
   const [start, setStart] = useState(null);
   const [meals, setMeals] = useState([]);
@@ -69,7 +72,7 @@ export default function MealsTab({ familyId, familyName }) {
   const favorites = useMemo(() => {
     const n = new Map();
     for (const r of history) { const k = r.title.trim(); n.set(k, (n.get(k) || 0) + 1); }
-    return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t);
+    return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
   }, [history]);
 
   if (!base || !start) return <div style={{ textAlign: 'center', padding: 40 }}><Spinner size={22}/></div>;
@@ -87,28 +90,28 @@ export default function MealsTab({ familyId, familyName }) {
   async function copyLastWeek() {
     const rows = days.filter(d => !byDate[dayKey(d)] && byDate[dayKey(addDays(d, -7))])
       .map(d => { const m = byDate[dayKey(addDays(d, -7))]; return { family_id: familyId, meal_date: dayKey(d), slot: 'dinner', title: m.title, notes: m.notes, recipe_url: m.recipe_url }; });
-    if (!rows.length) { setMsg('Nothing to copy: last week had no dinners for the empty days.'); return; }
+    if (!rows.length) { setMsg(t('Nothing to copy: last week had no dinners for the empty days.')); return; }
     setBusy(true);
     const { error } = await supabase.from('family_meals').insert(rows);
     setBusy(false);
-    if (error) setErr(errText(error)); else { setMsg(`Copied ${rows.length} dinner${rows.length === 1 ? '' : 's'} from last week.`); loadWeek(); }
+    if (error) setErr(errText(error)); else { setMsg(rows.length === 1 ? t('Copied 1 dinner from last week.') : t('Copied {n} dinners from last week.', { n: rows.length })); loadWeek(); }
   }
 
   function print() {
     const w = window.open('', '_blank');
-    if (!w) { setErr('Your browser blocked the print window. Allow pop-ups for Littleloop and try again.'); return; }
+    if (!w) { setErr(t('Your browser blocked the print window. Allow pop-ups for Littleloop and try again.')); return; }
     const rows = days.map(d => {
       const m = byDate[dayKey(d)], c = cook && assignee(cook, d, ctx);
       return `<tr><td class="d">${esc(fmt(d, { weekday: 'long' }))}<br><span>${esc(fmt(d, { month: 'short', day: 'numeric' }))}</span></td>
         <td><b>${esc(m?.title || '')}</b>${m?.notes ? `<div class="n">${esc(m.notes)}</div>` : ''}</td><td class="c">${c ? esc(P[c]?.name) : ''}</td></tr>`;
     }).join('');
-    w.document.write(`<!doctype html><html><head><title>Dinner menu</title><style>
+    w.document.write(`<!doctype html><html lang="${locale()}"><head><title>${esc(t('Dinner menu'))}</title><style>
       body{font-family:system-ui,sans-serif;margin:32px;color:#222} h1{margin:0 0 4px;font-size:26px} p{margin:0 0 18px;color:#666}
       table{width:100%;border-collapse:collapse} td{border-bottom:1px solid #ddd;padding:12px 8px;vertical-align:top;font-size:17px}
       td.d{width:130px;font-weight:700} td.d span{font-weight:400;color:#777;font-size:13px} td.c{width:120px;text-align:right;color:#555;font-size:14px}
       .n{font-size:13px;color:#666;margin-top:3px} th{text-align:left;font-size:12px;color:#888;padding:0 8px 6px}</style></head><body>
-      <h1>${esc(familyName || 'Our')} dinner menu</h1><p>${esc(fmt(days[0], { weekday: 'short', month: 'short', day: 'numeric' }))} – ${esc(fmt(days[6], { weekday: 'short', month: 'short', day: 'numeric' }))}</p>
-      <table><tr><th>Day</th><th>Dinner</th><th style="text-align:right">${cook ? 'Cook' : ''}</th></tr>${rows}</table>
+      <h1>${esc(familyName ? t('{name} dinner menu', { name: familyName }) : t('Our dinner menu'))}</h1><p>${esc(fmt(days[0], { weekday: 'short', month: 'short', day: 'numeric' }))} – ${esc(fmt(days[6], { weekday: 'short', month: 'short', day: 'numeric' }))}</p>
+      <table><tr><th>${esc(t('Day'))}</th><th>${esc(t('Dinner'))}</th><th style="text-align:right">${cook ? esc(t('Cook')) : ''}</th></tr>${rows}</table>
       <script>window.onload=()=>{window.print()}</script></body></html>`);
     w.document.close();
   }
@@ -116,30 +119,30 @@ export default function MealsTab({ familyId, familyName }) {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600 }}>Dinner menu</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600 }}>{t('Dinner menu')}</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button className="bg" style={{ padding: '6px 11px', fontSize: 12 }} onClick={copyLastWeek} disabled={busy}>Copy last week</button>
-          <button className="bg" style={{ padding: '6px 11px', fontSize: 12 }} onClick={print}>🖨 Print</button>
-          <button className="bg" style={{ padding: '6px 11px', fontSize: 12 }} onClick={() => setSetup(true)} aria-label="Menu settings">⚙️</button>
+          <button className="bg" style={{ padding: '6px 11px', fontSize: 12 }} onClick={copyLastWeek} disabled={busy}>{t('Copy last week')}</button>
+          <button className="bg" style={{ padding: '6px 11px', fontSize: 12 }} onClick={print}>🖨 {t('Print')}</button>
+          <button className="bg" style={{ padding: '6px 11px', fontSize: 12 }} onClick={() => setSetup(true)} aria-label={t('Menu settings')}>⚙️</button>
         </div>
       </div>
       {err && <div className="al al-e" onClick={() => setErr(null)}>{err}</div>}
       {msg && <div className="al al-s" onClick={() => setMsg(null)}>{msg}</div>}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-        <button className="bg" aria-label="Previous week" style={{ padding: '6px 12px' }} onClick={() => setStart(addDays(start, -7))}>‹</button>
+        <button className="bg" aria-label={t('Previous week')} style={{ padding: '6px 12px' }} onClick={() => setStart(addDays(start, -7))}>‹</button>
         <div style={{ flex: 1, textAlign: 'center' }}>
           <div style={{ fontWeight: 800, fontSize: 15 }}>{fmt(days[0], { weekday: 'short', month: 'short', day: 'numeric' })} – {fmt(days[6], { weekday: 'short', month: 'short', day: 'numeric' })}</div>
-          <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{thisWeek ? 'This week · ' : ''}{planned} of 7 dinners planned</div>
+          <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{thisWeek ? `${t('This week')} · ` : ''}{t('{n} of 7 dinners planned', { n: planned })}</div>
         </div>
-        <button className="bg" aria-label="Next week" style={{ padding: '6px 12px' }} onClick={() => setStart(addDays(start, 7))}>›</button>
-        {!thisWeek && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={() => setStart(weekStartOf(today(), ws))}>This week</button>}
+        <button className="bg" aria-label={t('Next week')} style={{ padding: '6px 12px' }} onClick={() => setStart(addDays(start, 7))}>›</button>
+        {!thisWeek && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={() => setStart(weekStartOf(today(), ws))}>{t('This week')}</button>}
       </div>
 
       {planner && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 12, background: 'var(--input-bg)', border: '1px solid var(--border)', marginBottom: 10, fontSize: 13 }}>
           <Dot p={P[planner.who]} size={24}/>
-          <span><b>{P[planner.who]?.name}</b> plans this week's menu ({fmt(planner.date, { weekday: 'short', month: 'short', day: 'numeric' })})</span>
+          <span><b>{P[planner.who]?.name}</b> {t("plans this week's menu ({date})", { date: fmt(planner.date, { weekday: 'short', month: 'short', day: 'numeric' }) })}</span>
         </div>
       )}
 
@@ -151,16 +154,16 @@ export default function MealsTab({ familyId, familyName }) {
               style={{ textAlign: 'left', cursor: 'pointer', padding: '10px 12px', borderRadius: 14, background: 'var(--card-bg)', color: 'var(--text)',
                 border: `${isToday ? 2 : 1}px solid ${isToday ? 'var(--accent)' : 'var(--border)'}`, minHeight: 104, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                <span style={{ fontSize: 12, fontWeight: 800, color: isToday ? 'var(--accent)' : 'var(--text-dim)' }}>{isToday ? 'Tonight' : WEEKDAYS[d.getDay()]} · {fmt(d, { month: 'short', day: 'numeric' })}</span>
+                <span style={{ fontSize: 12, fontWeight: 800, color: isToday ? 'var(--accent)' : 'var(--text-dim)' }}>{isToday ? t('Tonight') : dayShort(d.getDay())} ·{fmt(d, { month: 'short', day: 'numeric' })}</span>
                 {c && <span style={{ fontSize: 11, fontWeight: 700, color: '#fff', background: P[c]?.color || '#999', borderRadius: 9, padding: '2px 8px' }}>🍳 {P[c]?.name}</span>}
               </div>
               {m ? (
                 <>
                   <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.25 }}>{m.title}</div>
                   {m.notes && <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{m.notes}</div>}
-                  {m.recipe_url && <div style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 700 }}>📖 Recipe</div>}
+                  {m.recipe_url && <div style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 700 }}>📖 {t('Recipe')}</div>}
                 </>
-              ) : <div style={{ fontSize: 13, color: 'var(--text-faint)', fontStyle: 'italic', marginTop: 6 }}>Tap to plan dinner</div>}
+              ) : <div style={{ fontSize: 13, color: 'var(--text-faint)', fontStyle: 'italic', marginTop: 6 }}>{t('Tap to plan dinner')}</div>}
             </button>
           );
         })}
@@ -176,6 +179,7 @@ export default function MealsTab({ familyId, familyName }) {
 }
 
 function MealModal({ familyId, date, meal, favorites, cookName, onClose, onSaved }) {
+  useT();
   const [title, setTitle] = useState(meal?.title || '');
   const [notes, setNotes] = useState(meal?.notes || '');
   const [url, setUrl] = useState(meal?.recipe_url || '');
@@ -186,13 +190,13 @@ function MealModal({ familyId, date, meal, favorites, cookName, onClose, onSaved
   const picks = favorites.filter(f => !q || (f.toLowerCase().includes(q) && f.toLowerCase() !== q)).slice(0, 12);
 
   async function save() {
-    const t = title.trim();
-    if (!t) { setErr('What\'s for dinner?'); return; }
+    const name = title.trim();
+    if (!name) { setErr(t("What's for dinner?")); return; }
     let link = url.trim();
     if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
     setBusy(true); setErr(null);
     const { error } = await supabase.from('family_meals').upsert({
-      family_id: familyId, meal_date: dayKey(date), slot: 'dinner', title: t.slice(0, 120),
+      family_id: familyId, meal_date: dayKey(date), slot: 'dinner', title: name.slice(0, 120),
       notes: notes.trim().slice(0, 300) || null, recipe_url: link.slice(0, 500) || null,
     }, { onConflict: 'family_id,meal_date,slot' });
     setBusy(false);
@@ -208,34 +212,35 @@ function MealModal({ familyId, date, meal, favorites, cookName, onClose, onSaved
   return (
     <Modal open onClose={busy ? undefined : onClose}>
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600 }}>{fmt(date, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-      {cookName && <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 8 }}>🍳 {cookName} is cooking</div>}
-      <label className="fl" htmlFor="meal-title">Dinner</label>
-      <input id="meal-title" className="fi" value={title} maxLength={120} placeholder="Tacos" autoFocus onChange={e => setTitle(e.target.value)}
+      {cookName && <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 8 }}>🍳 {t('{name} is cooking', { name: cookName })}</div>}
+      <label className="fl" htmlFor="meal-title">{t('Dinner')}</label>
+      <input id="meal-title" className="fi" value={title} maxLength={120} placeholder={t('Tacos')} autoFocus onChange={e => setTitle(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter') save(); }}/>
       {picks.length > 0 && (
         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: -4, marginBottom: 10 }}>
-          <span style={{ fontSize: 11, color: 'var(--text-faint)', alignSelf: 'center' }}>{q ? 'Matches:' : 'Favorites:'}</span>
+          <span style={{ fontSize: 11, color: 'var(--text-faint)', alignSelf: 'center' }}>{q ? t('Matches:') : t('Favorites:')}</span>
           {picks.map(f => <button key={f} type="button" className="chip" style={{ cursor: 'pointer', fontSize: 12 }} onClick={() => setTitle(f)}>{f}</button>)}
         </div>
       )}
-      <label className="fl" htmlFor="meal-notes">Notes <span style={{ fontWeight: 400 }}>(optional)</span></label>
-      <input id="meal-notes" className="fi" value={notes} maxLength={300} placeholder="Thaw the chicken in the morning" onChange={e => setNotes(e.target.value)}/>
-      <label className="fl" htmlFor="meal-url">Recipe link <span style={{ fontWeight: 400 }}>(optional)</span></label>
+      <label className="fl" htmlFor="meal-notes">{t('Notes')} <span style={{ fontWeight: 400 }}>({t('optional')})</span></label>
+      <input id="meal-notes" className="fi" value={notes} maxLength={300} placeholder={t('Thaw the chicken in the morning')} onChange={e => setNotes(e.target.value)}/>
+      <label className="fl" htmlFor="meal-url">{t('Recipe link')} <span style={{ fontWeight: 400 }}>({t('optional')})</span></label>
       <input id="meal-url" className="fi" value={url} maxLength={500} placeholder="https://…" inputMode="url" onChange={e => setUrl(e.target.value)}/>
-      {meal?.recipe_url && <a href={meal.recipe_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, fontWeight: 700, display: 'inline-block', marginTop: -4, marginBottom: 10 }}>Open the recipe ↗</a>}
+      {meal?.recipe_url && <a href={meal.recipe_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, fontWeight: 700, display: 'inline-block', marginTop: -4, marginBottom: 10 }}>{t('Open the recipe')} ↗</a>}
       {err && <div className="al al-e">{err}</div>}
       <div style={{ display: 'flex', gap: 8 }}>
-        <button className="bp" style={{ flex: 1 }} onClick={save} disabled={busy}>{busy ? <Spinner/> : 'Save'}</button>
-        <button className="bg" onClick={onClose} disabled={busy}>Cancel</button>
-        {meal && <button className="bd" style={{ padding: '8px 14px' }} onClick={() => setDel(true)} disabled={busy}>Clear</button>}
+        <button className="bp" style={{ flex: 1 }} onClick={save} disabled={busy}>{busy ? <Spinner/> : t('Save')}</button>
+        <button className="bg" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
+        {meal && <button className="bd" style={{ padding: '8px 14px' }} onClick={() => setDel(true)} disabled={busy}>{t('Clear')}</button>}
       </div>
-      <Confirm open={del} title="Clear this dinner?" message={`${meal?.title} comes off ${fmt(date, { weekday: 'long' })}'s menu.`}
+      <Confirm open={del} title={t('Clear this dinner?')} message={t("{dinner} comes off {day}'s menu.", { dinner: meal?.title, day: fmt(date, { weekday: 'long' }) })}
         onConfirm={remove} onCancel={() => setDel(false)}/>
     </Modal>
   );
 }
 
 function MealSetup({ familyId, settings, chores, cook, onClose, onSaved }) {
+  useT();
   const [wsDay, setWsDay] = useState(settings?.meal_week_start ?? 6);
   const [cookId, setCookId] = useState(settings?.cook_chore_id || '');
   const [busy, setBusy] = useState(false);
@@ -252,23 +257,23 @@ function MealSetup({ familyId, settings, chores, cook, onClose, onSaved }) {
 
   return (
     <Modal open onClose={busy ? undefined : onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 8 }}>Menu settings</div>
-      <label className="fl" htmlFor="meal-ws">The menu week starts on</label>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 8 }}>{t('Menu settings')}</div>
+      <label className="fl" htmlFor="meal-ws">{t('The menu week starts on')}</label>
       <select id="meal-ws" className="fi" value={wsDay} onChange={e => setWsDay(Number(e.target.value))}>
-        {WEEKDAYS.map((d, i) => <option key={i} value={i}>{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i]}</option>)}
+        {[0, 1, 2, 3, 4, 5, 6].map(i => <option key={i} value={i}>{dayLong(i)}</option>)}
       </select>
-      <label className="fl" htmlFor="meal-cook">Who's cooking comes from this chore</label>
+      <label className="fl" htmlFor="meal-cook">{t("Who's cooking comes from this chore")}</label>
       <select id="meal-cook" className="fi" value={cookId} onChange={e => setCookId(e.target.value)}>
-        <option value="">{cook && !settings?.cook_chore_id ? `Automatic (${cook.title})` : 'Automatic (a chore named like "Cook dinner")'}</option>
+        <option value="">{cook && !settings?.cook_chore_id ? t('Automatic ({chore})', { chore: cook.title }) : t('Automatic (a chore named like "Cook dinner")')}</option>
         {daily.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
       </select>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: -4, marginBottom: 10, lineHeight: 1.5 }}>
-        Who plans the menu comes from any chore with "menu" in its name, like "Plan the dinner menu".
+        {t('Who plans the menu comes from any chore with "menu" in its name, like "Plan the dinner menu".')}
       </div>
       {err && <div className="al al-e">{err}</div>}
       <div style={{ display: 'flex', gap: 8 }}>
-        <button className="bp" style={{ flex: 1 }} onClick={save} disabled={busy}>{busy ? <Spinner/> : 'Save'}</button>
-        <button className="bg" onClick={onClose} disabled={busy}>Cancel</button>
+        <button className="bp" style={{ flex: 1 }} onClick={save} disabled={busy}>{busy ? <Spinner/> : t('Save')}</button>
+        <button className="bg" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
       </div>
     </Modal>
   );

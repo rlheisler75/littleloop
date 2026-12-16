@@ -1,6 +1,7 @@
 // Family chores: who does which chore when. Shared by the parent Chores tab and the private
 // chore-link page, so both always agree. All dates are local calendar days (never toISOString).
 import { supabase } from '../../lib/supabase';
+import { t, dayShort } from '../../lib/i18n';
 
 export const SEASONS = [
   { id: 'winter', label: 'Winter', months: 'Dec–Feb' },
@@ -114,11 +115,11 @@ function whyText(c, d, ctx, who) {
   if (c.note) bits.push(c.note);
   if (c.not_same_as && baseAssignee(c, d, ctx.active) !== who) {
     const o = ctx.byId.get(c.not_same_as);
-    bits.push(`Covering because they have "${o?.title || 'another chore'}" today`);
-  } else if (c.schedule === 'months') bits.push(`Every ${c.every_months === 1 ? 'month' : `${c.every_months} months`}, one person at a time`);
-  else if (c.assign === 'rotate' && candidates(c, d, ctx.active).length > 1) bits.push('Swaps every week');
-  if (c.week_parity != null && c.schedule !== 'months') bits.push('Every other week');
-  if (c.twice_daily) bits.push('Morning and night');
+    bits.push(t('Covering because they have "{chore}" today', { chore: o?.title || t('another chore') }));
+  } else if (c.schedule === 'months') bits.push(c.every_months === 1 ? t('Every month, one person at a time') : t('Every {n} months, one person at a time', { n: c.every_months }));
+  else if (c.assign === 'rotate' && candidates(c, d, ctx.active).length > 1) bits.push(t('Swaps every week'));
+  if (c.week_parity != null && c.schedule !== 'months') bits.push(t('Every other week'));
+  if (c.twice_daily) bits.push(t('Morning and night'));
   return bits.join(' · ');
 }
 
@@ -135,20 +136,20 @@ export function tally(items, done) {
 // Plain-English summary of a chore's schedule and who does it (Setup list).
 export function scheduleText(c, people) {
   const name = id => people.find(p => p.id === id)?.name || '?';
-  let when = c.schedule === 'daily' ? 'Every day'
-    : c.schedule === 'days' ? WEEK_ORDER.filter(x => (c.days || []).includes(x)).map(x => WEEKDAYS[x]).join(', ') || 'No days picked'
-    : c.schedule === 'weekly' ? 'Once a week'
-    : `Turns every ${c.every_months === 1 ? 'month' : `${c.every_months} months`}`;
-  if (c.week_parity != null && c.schedule !== 'months') when += `, every other week (${weekParity(today()) === c.week_parity ? 'this week' : 'next week'})`;
-  if (c.twice_daily) when += ', morning and night';
-  if ((c.seasons || []).length && c.seasons.length < 4) when += ` · ${c.seasons.map(s => SEASONS.find(x => x.id === s)?.label).join(', ')} only`;
+  let when = c.schedule === 'daily' ? t('Every day')
+    : c.schedule === 'days' ? WEEK_ORDER.filter(x => (c.days || []).includes(x)).map(x => dayShort(x)).join(', ') || t('No days picked')
+    : c.schedule === 'weekly' ? t('Once a week')
+    : c.every_months === 1 ? t('Turns every month') : t('Turns every {n} months', { n: c.every_months });
+  if (c.week_parity != null && c.schedule !== 'months') when += ', ' + (weekParity(today()) === c.week_parity ? t('every other week (this week)') : t('every other week (next week)'));
+  if (c.twice_daily) when += ', ' + t('morning and night');
+  if ((c.seasons || []).length && c.seasons.length < 4) when += ' · ' + t('{seasons} only', { seasons: c.seasons.map(s => t(SEASONS.find(x => x.id === s)?.label || '')).join(', ') });
   let who;
   if (c.assign === 'weekday') {
     who = WEEK_ORDER.filter(x => ((c.weekday_people || {})[x] || []).length)
-      .map(x => `${WEEKDAYS[x]} ${(c.weekday_people[x]).map(name).join('/')}`).join(' · ') || 'Nobody yet';
-  } else if (!(c.people || []).length) who = 'Nobody yet';
+      .map(x => `${dayShort(x)} ${(c.weekday_people[x]).map(name).join('/')}`).join(' · ') || t('Nobody yet');
+  } else if (!(c.people || []).length) who = t('Nobody yet');
   else if (c.assign === 'fixed') who = name(c.people[0]);
-  else who = c.people.map(name).join(c.schedule === 'months' ? ' → ' : ' / ') + (c.schedule === 'months' ? '' : ', taking turns');
+  else who = c.people.map(name).join(c.schedule === 'months' ? ' → ' : ' / ') + (c.schedule === 'months' ? '' : ', ' + t('taking turns'));
   return { when, who };
 }
 
@@ -162,7 +163,7 @@ export function seasonRange(d) {
   return { id: seasonOf(start), start, end };
 }
 export const prevSeason = d => seasonRange(addDays(seasonRange(d).start, -1));
-export const seasonLabel = id => SEASONS.find(s => s.id === id)?.label || '';
+export const seasonLabel = id => t(SEASONS.find(s => s.id === id)?.label || '');
 
 // Stars each person could earn and did earn between two days (inclusive). Daily chores count on
 // each day; weekly and "turns" chores count once, in the week whose Monday falls in the range.
