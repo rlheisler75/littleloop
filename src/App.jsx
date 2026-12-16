@@ -25,6 +25,7 @@ import { syncLangFromUser } from './lib/i18n';
 
 rememberRef(); // keep ?ref= from a referral link until signup
 import LandingPage from './LandingPage';
+import DaycareLanding, { isDaycareLandingPath } from './DaycareLanding';
 import LegalPage, { legalPageFromPath } from './features/legal/LegalPage';
 
 export default function App() {
@@ -136,6 +137,17 @@ export default function App() {
 
   // ── Password reset ───────────────────────────────────────────────────────────
   if (userRole === '__reset__') return <><ResetPasswordForm/><Analytics /></>;
+
+  // ── littleloop.xyz/daycares: the page for daycare directors ──────────────────
+  if (isDaycareLandingPath() && !authPortal) return (
+    <>
+      <DaycareLanding
+        onTrial={() => { if (session) window.location.href = '/'; else { setAuthMode('signup'); setAuthPortal('daycare'); } }}
+        onLogin={() => { if (session) window.location.href = '/'; else { setAuthMode('login'); setAuthPortal('daycare'); } }}
+      />
+      <Analytics />
+    </>
+  );
 
   // ── Public routes — show even when logged in ─────────────────────────────────
   if (sitterParam) return <><Bg/><PublicSitterProfile username={sitterParam} session={session}/><Analytics /></>;

@@ -5,10 +5,12 @@ import AdminFamilies    from './sections/AdminFamilies';
 import AdminInvoices    from './sections/AdminInvoices';
 import AdminConnections from './sections/AdminConnections';
 import AdminBgChecks    from './sections/AdminBgChecks';
+import AdminDemos       from './sections/AdminDemos';
 import { supabase }     from '../lib/supabase';
 
 const NAV = [
   { id: 'overview',     icon: '📊', label: 'Overview' },
+  { id: 'demos',        icon: '🏫', label: 'Demos' },
   { id: 'sitters',      icon: '👤', label: 'Sitters' },
   { id: 'families',     icon: '👨‍👩‍👧', label: 'Families' },
   { id: 'invoices',     icon: '💰', label: 'Invoices' },
@@ -29,8 +31,14 @@ function useIsMobile() {
 export default function AdminDashboard({ adminUser, onSignOut }) {
   const [section, setSection] = useState('overview');
   const [pendingBg, setPendingBg] = useState(0);
+  const [newDemos, setNewDemos] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isMobile = useIsMobile();
+
+  const checkDemos = async () => {
+    const { count } = await supabase.from('demo_requests').select('id', { count: 'exact', head: true }).eq('status', 'new');
+    setNewDemos(count || 0);
+  };
 
   useEffect(() => {
     async function checkPending() {
@@ -40,6 +48,7 @@ export default function AdminDashboard({ adminUser, onSignOut }) {
         .not('background_check_doc_url', 'is', null)
         .eq('background_check_verified', false);
       setPendingBg(count || 0);
+      checkDemos();
     }
     checkPending();
     const interval = setInterval(checkPending, 60000);
@@ -111,9 +120,9 @@ export default function AdminDashboard({ adminUser, onSignOut }) {
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', marginBottom: 2, background: section === n.id ? 'rgba(58,111,212,.2)' : 'transparent', color: section === n.id ? '#7BAAEE' : 'rgba(255,255,255,.45)', fontSize: 13, fontWeight: section === n.id ? 600 : 400, textAlign: 'left', transition: 'all .15s' }}>
               <span style={{ fontSize: 16 }}>{n.icon}</span>
               <span style={{ flex: 1 }}>{n.label}</span>
-              {n.id === 'bgchecks' && pendingBg > 0 && (
+              {(n.id === 'bgchecks' ? pendingBg : n.id === 'demos' ? newDemos : 0) > 0 && (
                 <span style={{ fontSize: 10, fontWeight: 700, background: '#F5924A', color: '#fff', borderRadius: 10, padding: '1px 6px', minWidth: 18, textAlign: 'center' }}>
-                  {pendingBg}
+                  {n.id === 'bgchecks' ? pendingBg : newDemos}
                 </span>
               )}
             </button>
@@ -129,6 +138,7 @@ export default function AdminDashboard({ adminUser, onSignOut }) {
         {/* Main content */}
         <div style={{ flex: 1, overflowY: 'auto', padding: isMobile ? '16px' : '24px', minWidth: 0 }}>
           {section === 'overview'    && <AdminOverview/>}
+          {section === 'demos'       && <AdminDemos onChanged={checkDemos}/>}
           {section === 'sitters'     && <AdminSitters adminRole={adminUser.role}/>}
           {section === 'families'    && <AdminFamilies adminRole={adminUser.role}/>}
           {section === 'invoices'    && <AdminInvoices adminRole={adminUser.role}/>}
