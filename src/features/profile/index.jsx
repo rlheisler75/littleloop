@@ -12,7 +12,7 @@ import SitterAvatar from '../../components/ui/SitterAvatar';
 import { DEFAULT_THEME } from '../../styles/themes';
 import CareAgreementEditor from '../agreements/AgreementEditor';
 import { SitterTrainingCard } from '../agreements/HomePlan';
-import { useT, t } from '../../lib/i18n';
+import { useT, t, tc, locale } from '../../lib/i18n';
 import LangToggle from '../../components/ui/LangToggle';
 
 // ─── Version stamp ────────────────────────────────────────────────────────────
@@ -68,6 +68,7 @@ const RESPONSE_TIMES = ['Within an hour', 'Within a few hours', 'Same day', 'Wit
 const CUSTOM_ID = 'custom';
 
 function ThemeSection({ currentTheme, onSelect }) {
+  useT();
   const [tab, setTab] = useState('presets');
   const [customColors, setCustomColors] = useState(() => {
     try { return JSON.parse(localStorage.getItem('ll_custom_theme') || 'null') || defaultCustom(); }
@@ -165,19 +166,19 @@ function ThemeSection({ currentTheme, onSelect }) {
 
   return (
     <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 4 }}>🎨 App Theme</div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 14 }}>Choose a preset or build your own.</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 4 }}>🎨 {t('App Theme')}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 14 }}>{t('Choose a preset or build your own.')}</div>
 
       {/* Tabs */}
       <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', marginBottom: 18 }}>
-        {[{ id: 'presets', label: '🗂 Presets' }, { id: 'custom', label: '🎛 Custom' }].map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)} style={{
+        {[{ id: 'presets', label: '🗂 Presets' }, { id: 'custom', label: '🎛 Custom' }].map(x => (
+          <button key={x.id} onClick={() => setTab(x.id)} style={{
             padding: '7px 16px', border: 'none', cursor: 'pointer', background: 'transparent',
-            fontSize: 13, fontWeight: tab === t.id ? 700 : 400,
-            color: tab === t.id ? 'var(--accent)' : 'var(--text-dim)',
-            borderBottom: `2px solid ${tab === t.id ? 'var(--accent)' : 'transparent'}`,
+            fontSize: 13, fontWeight: tab === x.id ? 700 : 400,
+            color: tab === x.id ? 'var(--accent)' : 'var(--text-dim)',
+            borderBottom: `2px solid ${tab === x.id ? 'var(--accent)' : 'transparent'}`,
             marginBottom: -1, transition: 'all .15s',
-          }}>{t.label}</button>
+          }}>{t(x.label)}</button>
         ))}
       </div>
 
@@ -196,8 +197,8 @@ function ThemeSection({ currentTheme, onSelect }) {
           {/* Dark / light toggle */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', background: 'var(--input-bg)', borderRadius: 10, border: '1px solid var(--border)', marginBottom: 14 }}>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 500 }}>Mode</div>
-              <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Affects text and surface contrast</div>
+              <div style={{ fontSize: 13, fontWeight: 500 }}>{t('Mode')}</div>
+              <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Affects text and surface contrast')}</div>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
               {[{ val: true, label: '🌙 Dark' }, { val: false, label: '☀️ Light' }].map(o => (
@@ -206,14 +207,14 @@ function ThemeSection({ currentTheme, onSelect }) {
                   cursor: 'pointer', border: '1px solid var(--border)', transition: 'all .15s',
                   background: isDark === o.val ? 'var(--accent)' : 'var(--input-bg)',
                   color: isDark === o.val ? '#fff' : 'var(--text-dim)',
-                }}>{o.label}</button>
+                }}>{t(o.label)}</button>
               ))}
             </div>
           </div>
 
           {/* Theme name */}
           <div style={{ marginBottom: 14 }}>
-            <label className="fl">Theme name</label>
+            <label className="fl">{t('Theme name')}</label>
             <input className="fi" value={customName} onChange={e => setCustomName(e.target.value)} placeholder="My Theme" style={{ marginBottom: 0 }}/>
           </div>
 
@@ -227,8 +228,8 @@ function ThemeSection({ currentTheme, onSelect }) {
                     style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', width: '100%', height: '100%' }}/>
                 </label>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 1 }}>{label}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{hint}</div>
+                  <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 1 }}>{t(label)}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t(hint)}</div>
                 </div>
                 <input value={customColors[key]}
                   onChange={e => { const v = e.target.value; if (/^#[0-9A-Fa-f]{0,6}$/.test(v)) handleColorChange(key, v); }}
@@ -240,7 +241,7 @@ function ThemeSection({ currentTheme, onSelect }) {
 
           {/* Quick seeds */}
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.8px', color: 'var(--text-faint)', textTransform: 'uppercase', marginBottom: 8 }}>Quick seeds</div>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.8px', color: 'var(--text-faint)', textTransform: 'uppercase', marginBottom: 8 }}>{t('Quick seeds')}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {seeds.map(s => (
                 <button key={s.label} onClick={() => { setCustomColors(s.colors); setIsDark(s.dark); if (currentTheme === CUSTOM_ID) applyCustom(s.colors, s.dark); }}
@@ -255,10 +256,10 @@ function ThemeSection({ currentTheme, onSelect }) {
 
           {/* Apply */}
           <button className="bp full" onClick={saveAndApply} style={{ fontSize: 13 }}>
-            ✓ Apply{customName && customName !== 'My Theme' ? ` "${customName}"` : ' Custom Theme'}
+            {customName && customName !== 'My Theme' ? t('✓ Apply "{name}"', { name: customName }) : t('✓ Apply Custom Theme')}
           </button>
           {currentTheme === CUSTOM_ID && (
-            <div style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'center', marginTop: 8 }}>Custom theme is active</div>
+            <div style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'center', marginTop: 8 }}>{t('Custom theme is active')}</div>
           )}
         </div>
       )}
@@ -269,7 +270,8 @@ function ThemeSection({ currentTheme, onSelect }) {
 // ─── Sitter Profile Tab (account settings) ────────────────────────────────────
 
 export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
-  const [theme,         setTheme]         = useState(localStorage.getItem('ll_theme') || DEFAULT_THEME);
+  useT();
+  const [theme,        setTheme]         = useState(localStorage.getItem('ll_theme') || DEFAULT_THEME);
   const [name,          setName]          = useState('');
   const [email,         setEmail]         = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
@@ -300,7 +302,7 @@ export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
 
   async function saveProfile(e) {
     e.preventDefault();
-    if (!name.trim()) { setProfileAlert({ t: 'e', m: 'Name is required.' }); return; }
+    if (!name.trim()) { setProfileAlert({ t: 'e', m: t('Name is required.') }); return; }
     setProfileSaving(true); setProfileAlert(null);
     try {
       const { error: dbErr } = await supabase.from('sitters').update({ name: name.trim() }).eq('id', sitterId);
@@ -309,10 +311,10 @@ export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
       if (email.trim() !== user.email) {
         const { error } = await supabase.auth.updateUser({ email: email.trim() });
         if (error) throw error;
-        setProfileAlert({ t: 's', m: 'Profile updated! Check your new email for a confirmation link.' });
+        setProfileAlert({ t: 's', m: t('Profile updated! Check your new email for a confirmation link.') });
       } else {
         await supabase.auth.updateUser({ data: { name: name.trim() } });
-        setProfileAlert({ t: 's', m: 'Profile updated!' });
+        setProfileAlert({ t: 's', m: t('Profile updated!') });
         onNameChange?.(name.trim());
       }
     } catch (err) { setProfileAlert({ t: 'e', m: err.message }); }
@@ -321,16 +323,16 @@ export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
 
   async function savePassword(e) {
     e.preventDefault();
-    if (newPassword.length < 8)    { setPassAlert({ t: 'e', m: 'Password must be at least 8 characters.' }); return; }
-    if (newPassword !== confirmPass){ setPassAlert({ t: 'e', m: 'Passwords do not match.' }); return; }
+    if (newPassword.length < 8)    { setPassAlert({ t: 'e', m: t('Password must be at least 8 characters.') }); return; }
+    if (newPassword !== confirmPass){ setPassAlert({ t: 'e', m: t('Passwords do not match.') }); return; }
     setPassSaving(true); setPassAlert(null);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       const { error: signInErr } = await supabase.auth.signInWithPassword({ email: user.email, password: curPassword });
-      if (signInErr) throw new Error('Current password is incorrect.');
+      if (signInErr) throw new Error(t('Current password is incorrect.'));
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
-      setPassAlert({ t: 's', m: 'Password changed successfully!' });
+      setPassAlert({ t: 's', m: t('Password changed successfully!') });
       setCurPassword(''); setNewPassword(''); setConfirmPass('');
     } catch (err) { setPassAlert({ t: 'e', m: err.message }); }
     finally { setPassSaving(false); }
@@ -344,31 +346,36 @@ export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
       Object.keys(localStorage).filter(k => k.startsWith('ll_')).forEach(k => localStorage.removeItem(k));
       await supabase.auth.signOut();
       window.location.href = '/';
-    } catch (err) { alert('Error deleting account: ' + err.message); setDeleting(false); setShowDel(false); setDelText(''); }
+    } catch (err) { alert(t('Error deleting account: {msg}', { msg: err.message })); setDeleting(false); setShowDel(false); setDelText(''); }
   }
 
   return (
     <div>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 20 }}>Account Settings</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 20 }}>{t('Account Settings')}</div>
 
       <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 16 }}>👤 Your Account</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 10 }}>🌐 {t('Language')}</div>
+        <LangToggle/>
+      </div>
+
+      <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 16 }}>👤 {t('Your Account')}</div>
         {profileAlert && <div className={`al al-${profileAlert.t}`}>{profileAlert.m}</div>}
         <form onSubmit={saveProfile}>
-          <Field label="Display name" value={name} onChange={e => setName(e.target.value)} placeholder="Your name"/>
-          <Field label="Email address" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/>
-          <button type="submit" className="bp" disabled={profileSaving}>{profileSaving ? <><Spinner/> Saving…</> : 'Save'}</button>
+          <Field label={t('Display name')} value={name} onChange={e => setName(e.target.value)} placeholder={t('Your name')}/>
+          <Field label={t('Email address')} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/>
+          <button type="submit" className="bp" disabled={profileSaving}>{profileSaving ? <><Spinner/> {t('Saving…')}</> : t('Save')}</button>
         </form>
       </div>
 
       <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 16 }}>🔒 Change Password</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 16 }}>🔒 {t('Change Password')}</div>
         {passAlert && <div className={`al al-${passAlert.t}`}>{passAlert.m}</div>}
         <form onSubmit={savePassword}>
-          <Field label="Current password" type="password" value={curPassword} onChange={e => setCurPassword(e.target.value)}/>
-          <Field label="New password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters"/>
-          <Field label="Confirm new password" type="password" value={confirmPass} onChange={e => setConfirmPass(e.target.value)}/>
-          <button type="submit" className="bp" disabled={passSaving}>{passSaving ? <><Spinner/> Saving…</> : 'Change Password'}</button>
+          <Field label={t('Current password')} type="password" value={curPassword} onChange={e => setCurPassword(e.target.value)}/>
+          <Field label={t('New password')} type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder={t('At least 8 characters')}/>
+          <Field label={t('Confirm new password')} type="password" value={confirmPass} onChange={e => setConfirmPass(e.target.value)}/>
+          <button type="submit" className="bp" disabled={passSaving}>{passSaving ? <><Spinner/> {t('Saving…')}</> : t('Change Password')}</button>
         </form>
       </div>
 
@@ -381,9 +388,9 @@ export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
       <ThemeSection currentTheme={theme} onSelect={selectTheme} sitterId={sitterId}/>
 
       <div style={{ fontSize: 12, textAlign: 'center', margin: '4px 0 10px', display: 'flex', justifyContent: 'center', gap: 14 }}>
-        <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--text-dim)' }}>Privacy</a>
-        <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--text-dim)' }}>Terms</a>
-        <a href="mailto:littleloop@loopwaresolutions.com" style={{ color: 'var(--text-dim)' }}>Contact support</a>
+        <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--text-dim)' }}>{t('Privacy')}</a>
+        <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--text-dim)' }}>{t('Terms')}</a>
+        <a href="mailto:littleloop@loopwaresolutions.com" style={{ color: 'var(--text-dim)' }}>{t('Contact support')}</a>
       </div>
       {/* Version stamp — visible in UI until deployment is reliable */}
       <div style={{ fontSize: 9, color: 'var(--text-faint)', textAlign: 'center', marginBottom: 8, opacity: .5, letterSpacing: '.5px' }}>
@@ -391,16 +398,16 @@ export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
       </div>
 
       <div className="card" style={{ padding: '20px 18px', marginBottom: 14, border: '1px solid rgba(192,80,80,.2)', background: 'rgba(192,80,80,.04)' }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 8, color: 'var(--err-text)' }}>⚠️ Delete Account</div>
-        <p style={{ fontSize: 12, color: 'var(--text-faint)', lineHeight: 1.6, marginBottom: 16 }}>Permanently deletes your account and all data. Cannot be undone.</p>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 8, color: 'var(--err-text)' }}>⚠️ {t('Delete Account')}</div>
+        <p style={{ fontSize: 12, color: 'var(--text-faint)', lineHeight: 1.6, marginBottom: 16 }}>{t('Permanently deletes your account and all data. Cannot be undone.')}</p>
         {!showDel
-          ? <button className="bd" onClick={() => setShowDel(true)}>Delete my account</button>
+          ? <button className="bd" onClick={() => setShowDel(true)}>{t('Delete my account')}</button>
           : <div>
-              <div className="al al-e" style={{ marginBottom: 12 }}>Type <strong>DELETE</strong> to confirm.</div>
-              <input className="fi" value={delText} onChange={e => setDelText(e.target.value)} placeholder="Type DELETE to confirm" style={{ marginBottom: 10 }}/>
+              <div className="al al-e" style={{ marginBottom: 12 }}>{t('Type DELETE to confirm.')}</div>
+              <input className="fi" value={delText} onChange={e => setDelText(e.target.value)} placeholder={t('Type DELETE to confirm')} style={{ marginBottom: 10 }}/>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button className="bd" disabled={delText !== 'DELETE' || deleting} onClick={deleteAccount}>{deleting ? <><Spinner size={12}/> Deleting…</> : 'Permanently delete'}</button>
-                <button className="bg" onClick={() => { setShowDel(false); setDelText(''); }}>Cancel</button>
+                <button className="bd" disabled={delText !== 'DELETE' || deleting} onClick={deleteAccount}>{deleting ? <><Spinner size={12}/> {t('Deleting…')}</> : t('Permanently delete')}</button>
+                <button className="bg" onClick={() => { setShowDel(false); setDelText(''); }}>{t('Cancel')}</button>
               </div>
             </div>
         }
@@ -424,7 +431,8 @@ const DOC_TYPES = [
 // ─── Verification Documents Uploader ─────────────────────────────────────────
 
 function BgCheckUploader({ sitterId }) {
-  const [docs,       setDocs]       = useState([]);
+  useT();
+  const [docs,      setDocs]       = useState([]);
   const [verified,   setVerified]   = useState(false);
   const [verifiedAt, setVerifiedAt] = useState(null);
   const [uploading,  setUploading]  = useState(null); // doc_type being uploaded
@@ -450,7 +458,7 @@ function BgCheckUploader({ sitterId }) {
 
   async function uploadDoc(file, docType, label) {
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) { setAlert({ t: 'e', m: 'File must be under 10MB.' }); return; }
+    if (file.size > 10 * 1024 * 1024) { setAlert({ t: 'e', m: t('File must be under 10MB.') }); return; }
     setUploading(docType); setAlert(null);
     try {
       const ext  = file.name.split('.').pop().toLowerCase();
@@ -480,7 +488,7 @@ function BgCheckUploader({ sitterId }) {
         setVerified(false);
       }
 
-      setAlert({ t: 's', m: `${DOC_TYPES.find(d => d.id === docType)?.label || 'Document'} uploaded! An admin will review it shortly.` });
+      setAlert({ t: 's', m: t('{doc} uploaded! An admin will review it shortly.', { doc: t(DOC_TYPES.find(d => d.id === docType)?.label || 'Document') }) });
       setShowAdd(false);
       setCustomLabel('');
       load();
@@ -489,7 +497,7 @@ function BgCheckUploader({ sitterId }) {
   }
 
   async function deleteDoc(doc) {
-    if (!window.confirm(`Remove this ${DOC_TYPES.find(d => d.id === doc.doc_type)?.label || 'document'}?`)) return;
+    if (!window.confirm(t('Remove this document ({doc})?', { doc: t(DOC_TYPES.find(d => d.id === doc.doc_type)?.label || 'Document') }))) return;
     await supabase.from('sitter_documents').delete().eq('id', doc.id);
     setDocs(prev => prev.filter(d => d.id !== doc.id));
   }
@@ -513,14 +521,13 @@ function BgCheckUploader({ sitterId }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 22 }}>🛡️</span>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#0BA5AD' }}>Verified by littleloop</div>
-              {verifiedAt && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Verified {new Date(verifiedAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>}
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#0BA5AD' }}>{t('Verified by littleloop')}</div>
+              {verifiedAt && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Verified {date}', { date: new Date(verifiedAt).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) })}</div>}
             </div>
           </div>
         ) : (
           <div style={{ fontSize: 12, color: 'var(--text-dim)', lineHeight: 1.5 }}>
-            Upload your verification documents to get a <strong>🛡️ Verified</strong> badge on your public profile.
-            You can upload multiple documents — background check, ID, CPR card, etc. Accepted: PDF, JPG, PNG (max 10MB each).
+            {t('Upload your verification documents to get a 🛡️ Verified badge on your public profile. You can upload several: background check, ID, CPR card and so on. Accepted: PDF, JPG, PNG (max 10MB each).')}
           </div>
         )}
       </div>
@@ -528,7 +535,7 @@ function BgCheckUploader({ sitterId }) {
       {/* Document list */}
       {docs.map(doc => {
         const type = DOC_TYPES.find(d => d.id === doc.doc_type) || { icon: '📄', label: 'Document' };
-        const displayLabel = doc.doc_type === 'other' ? (doc.label || 'Other') : type.label;
+        const displayLabel = doc.doc_type === 'other' ? (doc.label || t('Other')) : t(type.label);
         return (
           <div key={doc.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid var(--border)' }}>
             <span style={{ fontSize: 18, flexShrink: 0 }}>{type.icon}</span>
@@ -541,16 +548,16 @@ function BgCheckUploader({ sitterId }) {
                   background: doc.status === 'approved' ? 'rgba(11,165,173,.15)' : doc.status === 'rejected' ? 'rgba(192,80,80,.15)' : 'rgba(245,146,74,.12)',
                   color:      doc.status === 'approved' ? '#0BA5AD'               : doc.status === 'rejected' ? 'var(--err-text)'              : 'var(--pend-text)',
                 }}>
-                  {doc.status === 'approved' ? '✓ Approved' : doc.status === 'rejected' ? '✗ Rejected' : '⏳ Pending'}
+                  {doc.status === 'approved' ? `✓ ${t('Approved')}` : doc.status === 'rejected' ? `✗ ${t('Rejected')}` : `⏳ ${t('Pending')}`}
                 </span>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
               {isPdf(doc.file_url)
-                ? <a href={doc.file_url} target="_blank" rel="noreferrer" style={{ fontSize: 11, padding: '4px 8px', borderRadius: 6, background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--accent)', textDecoration: 'none' }}>View</a>
-                : <button onClick={() => window.open(doc.file_url, '_blank')} style={{ fontSize: 11, padding: '4px 8px', borderRadius: 6, background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--accent)', cursor: 'pointer' }}>View</button>
+                ? <a href={doc.file_url} target="_blank" rel="noreferrer" style={{ fontSize: 11, padding: '4px 8px', borderRadius: 6, background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--accent)', textDecoration: 'none' }}>{t('View')}</a>
+                : <button onClick={() => window.open(doc.file_url, '_blank')} style={{ fontSize: 11, padding: '4px 8px', borderRadius: 6, background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--accent)', cursor: 'pointer' }}>{t('View')}</button>
               }
-              <button onClick={() => deleteDoc(doc)} style={{ fontSize: 11, padding: '4px 8px', borderRadius: 6, background: 'rgba(192,80,80,.08)', border: '1px solid rgba(192,80,80,.2)', color: 'var(--err-text)', cursor: 'pointer' }}>Remove</button>
+              <button onClick={() => deleteDoc(doc)} style={{ fontSize: 11, padding: '4px 8px', borderRadius: 6, background: 'rgba(192,80,80,.08)', border: '1px solid rgba(192,80,80,.2)', color: 'var(--err-text)', cursor: 'pointer' }}>{t('Remove')}</button>
             </div>
           </div>
         );
@@ -559,39 +566,39 @@ function BgCheckUploader({ sitterId }) {
       {/* Add document row */}
       {showAdd ? (
         <div style={{ padding: '12px 14px', background: 'var(--input-bg)' }}>
-          <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 10, color: 'var(--text-dim)' }}>Select document type</div>
+          <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 10, color: 'var(--text-dim)' }}>{t('Select document type')}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
-            {DOC_TYPES.map(t => (
-              <label key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 8, cursor: 'pointer', background: addType === t.id ? 'rgba(11,165,173,.1)' : 'transparent', border: `1px solid ${addType === t.id ? 'rgba(11,165,173,.3)' : 'transparent'}` }}>
-                <input type="radio" name="doctype" value={t.id} checked={addType === t.id} onChange={() => setAddType(t.id)} style={{ accentColor: '#0BA5AD' }}/>
-                <span style={{ fontSize: 16 }}>{t.icon}</span>
+            {DOC_TYPES.map(d => (
+              <label key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 8, cursor: 'pointer', background: addType === d.id ? 'rgba(11,165,173,.1)' : 'transparent', border: `1px solid ${addType === d.id ? 'rgba(11,165,173,.3)' : 'transparent'}` }}>
+                <input type="radio" name="doctype" value={d.id} checked={addType === d.id} onChange={() => setAddType(d.id)} style={{ accentColor: '#0BA5AD' }}/>
+                <span style={{ fontSize: 16 }}>{d.icon}</span>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 600 }}>{t.label}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t.desc}</div>
+                  <div style={{ fontSize: 12, fontWeight: 600 }}>{t(d.label)}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t(d.desc)}</div>
                 </div>
               </label>
             ))}
           </div>
           {addType === 'other' && (
             <div style={{ marginBottom: 10 }}>
-              <input className="fi" value={customLabel} onChange={e => setCustomLabel(e.target.value)} placeholder="Document name (e.g. Teaching Certificate)" style={{ marginBottom: 0 }}/>
+              <input className="fi" value={customLabel} onChange={e => setCustomLabel(e.target.value)} placeholder={t('Document name (e.g. Teaching Certificate)')} style={{ marginBottom: 0 }}/>
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <label style={{ cursor: uploading ? 'not-allowed' : 'pointer' }}>
               <span className="bp" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '8px 14px', opacity: uploading ? .6 : 1 }}>
-                {uploading === addType ? <><Spinner size={11}/> Uploading…</> : '📎 Choose file'}
+                {uploading === addType ? <><Spinner size={11}/> {t('Uploading…')}</> : `📎 ${t('Choose file')}`}
               </span>
               <input type="file" accept=".pdf,.jpg,.jpeg,.png" style={{ display: 'none' }} disabled={!!uploading}
                 onChange={e => uploadDoc(e.target.files[0], addType, customLabel)}/>
             </label>
-            <button className="bg" onClick={() => { setShowAdd(false); setCustomLabel(''); }} style={{ fontSize: 12, padding: '8px 14px' }}>Cancel</button>
+            <button className="bg" onClick={() => { setShowAdd(false); setCustomLabel(''); }} style={{ fontSize: 12, padding: '8px 14px' }}>{t('Cancel')}</button>
           </div>
         </div>
       ) : (
         <div style={{ padding: '10px 14px' }}>
           <button className="bg" onClick={() => setShowAdd(true)} style={{ fontSize: 12, padding: '7px 14px', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            ＋ Add document
+            ＋ {t('Add document')}
           </button>
         </div>
       )}
@@ -602,7 +609,8 @@ function BgCheckUploader({ sitterId }) {
 // ─── Public Profile Editor ────────────────────────────────────────────────────
 
 export function PublicProfileEditor({ sitterId, sitterName }) {
-  const [loading,         setLoading]         = useState(true);
+  useT();
+  const [loading,        setLoading]         = useState(true);
   const [saving,          setSaving]          = useState(false);
   const [alert,           setAlert]           = useState(null);
   const [copied,          setCopied]          = useState(false);
@@ -691,7 +699,7 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
 
   async function uploadPhoto(file, type) {
     if (!file?.type.startsWith('image/')) return;
-    if (file.size > 5 * 1024 * 1024) { setAlert({ t: 'e', m: 'Image must be under 5MB.' }); return; }
+    if (file.size > 5 * 1024 * 1024) { setAlert({ t: 'e', m: t('Image must be under 5MB.') }); return; }
     setUploading(type);
     const ext  = file.name.split('.').pop();
     const path = type === 'avatar'   ? `${sitterId}/avatar.${ext}`
@@ -710,7 +718,7 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
       setGallery(prev => [...prev, url]);
     }
     setUploading(null);
-    setAlert({ t: 's', m: 'Photo uploaded!' });
+    setAlert({ t: 's', m: t('Photo uploaded!') });
   }
 
   async function removeGalleryPhoto(url) {
@@ -719,7 +727,7 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
 
   async function uploadFlyer(file) {
     if (!file?.type.startsWith('image/')) return;
-    if (file.size > 5 * 1024 * 1024) { setAlert({ t: 'e', m: 'Flyer image must be under 5MB.' }); return; }
+    if (file.size > 5 * 1024 * 1024) { setAlert({ t: 'e', m: t('Flyer image must be under 5MB.') }); return; }
     setFlyerUploading(true);
     // Remove old flyer from storage first
     if (promoFlyerUrl) {
@@ -735,23 +743,23 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
     await supabase.from('sitters').update({ promo_flyer_url: url }).eq('id', sitterId);
     setPromoFlyerUrl(url);
     setFlyerUploading(false);
-    setAlert({ t: 's', m: 'Promo flyer uploaded!' });
+    setAlert({ t: 's', m: t('Promo flyer uploaded!') });
   }
 
   async function removeFlyer() {
     if (!promoFlyerUrl) return;
-    if (!window.confirm('Remove your promo flyer?')) return;
+    if (!window.confirm(t('Remove your promo flyer?'))) return;
     const path = promoFlyerUrl.split('/sitter-flyers/')[1]?.split('?')[0];
     if (path) await supabase.storage.from('sitter-flyers').remove([path]);
     await supabase.from('sitters').update({ promo_flyer_url: null }).eq('id', sitterId);
     setPromoFlyerUrl('');
-    setAlert({ t: 's', m: 'Promo flyer removed.' });
+    setAlert({ t: 's', m: t('Promo flyer removed.') });
   }
 
   async function save(e) {
     e?.preventDefault(); setAlert(null);
-    if (pub && !username.trim())                                   { setAlert({ t: 'e', m: 'A username is required for your public profile.' }); return; }
-    if (pub && !/^[a-z0-9_-]+$/.test(username.trim()))            { setAlert({ t: 'e', m: 'Username: lowercase letters, numbers, hyphens and underscores only.' }); return; }
+    if (pub && !username.trim())                                   { setAlert({ t: 'e', m: t('A username is required for your public profile.') }); return; }
+    if (pub && !/^[a-z0-9_-]+$/.test(username.trim()))            { setAlert({ t: 'e', m: t('Username: lowercase letters, numbers, hyphens and underscores only.') }); return; }
     setSaving(true);
     const { error } = await supabase.from('sitters').update({
       public_profile: pub,
@@ -780,7 +788,7 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
     }).eq('id', sitterId);
     setSaving(false);
     if (error) { setAlert({ t: 'e', m: error.message }); return; }
-    setAlert({ t: 's', m: 'Public profile saved!' });
+    setAlert({ t: 's', m: t('Public profile saved!') });
     setTimeout(() => setAlert(null), 3000);
   }
 
@@ -799,16 +807,16 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
 
   return (
     <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 4 }}>🌐 Public Profile</div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16 }}>Let families discover you on littleloop.</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 4 }}>🌐 {t('Public Profile')}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16 }}>{t('Let families discover you on littleloop.')}</div>
 
       {alert && <div className={`al al-${alert.t}`} style={{ marginBottom: 12 }}>{alert.m}</div>}
 
       {/* Public toggle */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, padding: '12px 14px', background: 'var(--card-bg)', borderRadius: 10, border: '1px solid var(--border)' }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Make my profile public</div>
-          <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Families can find and view your profile</div>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>{t('Make my profile public')}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Families can find and view your profile')}</div>
         </div>
         <Toggle isOn={pub} onToggle={() => setPub(v => !v)}/>
       </div>
@@ -821,7 +829,7 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
           </span>
           <button onClick={() => { navigator.clipboard.writeText(`https://littleloop.xyz/?sitter=${username}`); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
             className="bg" style={{ fontSize: 11, padding: '4px 10px', flexShrink: 0 }}>
-            {copied ? '✓ Copied!' : '🔗 Copy link'}
+            {copied ? `✓ ${t('Copied!')}` : `🔗 ${t('Copy link')}`}
           </button>
         </div>
       )}
@@ -829,15 +837,15 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
       {/* Referral link */}
       {refCode && (
         <div style={{ marginBottom: 16, padding: '12px 14px', background: 'var(--card-bg)', borderRadius: 10, border: '1px solid var(--border)' }}>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Know another sitter?</div>
-          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 8 }}>Share your link. Sitters who sign up with it are counted as your referrals.</div>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>{t('Know another sitter?')}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 8 }}>{t('Share your link. Sitters who sign up with it are counted as your referrals.')}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 12, color: 'var(--text-faint)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               littleloop.xyz/?ref={refCode}
             </span>
             <button onClick={() => { navigator.clipboard.writeText(`https://littleloop.xyz/?ref=${refCode}`); setRefCopied(true); setTimeout(() => setRefCopied(false), 2000); }}
               className="bg" style={{ fontSize: 11, padding: '4px 10px', flexShrink: 0 }}>
-              {refCopied ? '✓ Copied!' : '🔗 Copy link'}
+              {refCopied ? `✓ ${t('Copied!')}` : `🔗 ${t('Copy link')}`}
             </button>
           </div>
         </div>
@@ -845,10 +853,10 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
 
       {/* Tab nav */}
       <div style={{ display: 'flex', gap: 2, marginBottom: 20, borderBottom: '1px solid var(--border)', paddingBottom: 0 }}>
-        {TABS.map(t => (
-          <button key={t.id} onClick={() => setActiveTab(t.id)}
-            style={{ padding: '8px 14px', fontSize: 12, fontWeight: activeTab === t.id ? 600 : 400, border: 'none', background: 'none', cursor: 'pointer', color: activeTab === t.id ? 'var(--accent,#7BAAEE)' : 'var(--text-dim)', borderBottom: `2px solid ${activeTab === t.id ? 'var(--accent,#7BAAEE)' : 'transparent'}`, marginBottom: -1 }}>
-            {t.label}
+        {TABS.map(x => (
+          <button key={x.id} onClick={() => setActiveTab(x.id)}
+            style={{ padding: '8px 14px', fontSize: 12, fontWeight: activeTab === x.id ? 600 : 400, border: 'none', background: 'none', cursor: 'pointer', color: activeTab === x.id ? 'var(--accent,#7BAAEE)' : 'var(--text-dim)', borderBottom: `2px solid ${activeTab === x.id ? 'var(--accent,#7BAAEE)' : 'transparent'}`, marginBottom: -1 }}>
+            {t(x.label)}
           </button>
         ))}
       </div>
@@ -856,50 +864,50 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
       {/* ── BASICS TAB ─────────────────────────────────────────────── */}
       {activeTab === 'basics' && (
         <div>
-          <Field label="Username" value={username} onChange={e => setUsername(e.target.value.toLowerCase())} placeholder="your-name (used in your profile URL)"/>
-          <Field label="Headline" value={tagline} onChange={e => setTagline(e.target.value)} placeholder="e.g. Your Favorite Babysitter's Favorite Babysitter"/>
+          <Field label={t('Username')} value={username} onChange={e => setUsername(e.target.value.toLowerCase())} placeholder={t('your-name (used in your profile URL)')}/>
+          <Field label={t('Headline')} value={tagline} onChange={e => setTagline(e.target.value)} placeholder={t("e.g. Your Favorite Babysitter's Favorite Babysitter")}/>
           <div style={{ marginBottom: 14 }}>
-            <label className="fl">About me</label>
-            <textarea className="fi" value={bio} onChange={e => setBio(e.target.value)} placeholder="Tell families about yourself, your experience, your approach…" rows={5} style={{ resize: 'vertical' }}/>
+            <label className="fl">{t('About me')}</label>
+            <textarea className="fi" value={bio} onChange={e => setBio(e.target.value)} placeholder={t('Tell families about yourself, your experience, your approach…')} rows={5} style={{ resize: 'vertical' }}/>
             <div style={{ fontSize: 10, color: 'var(--text-faint)', textAlign: 'right' }}>{bio.length}/600</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-            <Field label="City" value={city} onChange={e => setCity(e.target.value)} placeholder="Springfield" required={false}/>
-            <Field label="State" value={state} onChange={e => setState_(e.target.value)} placeholder="MO" required={false}/>
+            <Field label={t('City')} value={city} onChange={e => setCity(e.target.value)} placeholder="Springfield" required={false}/>
+            <Field label={t('State')} value={state} onChange={e => setState_(e.target.value)} placeholder="MO" required={false}/>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 14 }}>
             <div>
-              <label className="fl">Rate from ($/hr)</label>
+              <label className="fl">{t('Rate from ($/hr)')}</label>
               <input className="fi" type="number" value={rateMin} onChange={e => setRateMin(e.target.value)} placeholder="8"/>
             </div>
             <div>
-              <label className="fl">Rate to ($/hr)</label>
+              <label className="fl">{t('Rate to ($/hr)')}</label>
               <input className="fi" type="number" value={rateMax} onChange={e => setRateMax(e.target.value)} placeholder="20"/>
             </div>
             <div>
-              <label className="fl">Years experience</label>
+              <label className="fl">{t('Years experience')}</label>
               <input className="fi" type="number" value={years} onChange={e => setYears(e.target.value)} placeholder="3"/>
             </div>
           </div>
-          <Field label="Education" value={education} onChange={e => setEducation(e.target.value)} placeholder="e.g. BS in Early Childhood Education, State University" required={false}/>
+          <Field label={t('Education')} value={education} onChange={e => setEducation(e.target.value)} placeholder={t('e.g. BS in Early Childhood Education, State University')} required={false}/>
           <div style={{ marginBottom: 14 }}>
-            <label className="fl">Typical response time</label>
+            <label className="fl">{t('Typical response time')}</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {RESPONSE_TIMES.map(r => (
                 <button key={r} type="button" onClick={() => setResponseTime(responseTime === r ? '' : r)}
                   style={{ padding: '5px 12px', borderRadius: 20, border: `1px solid ${responseTime === r ? 'var(--accent)' : 'var(--border)'}`, background: responseTime === r ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'transparent', color: responseTime === r ? 'var(--accent)' : 'var(--text-dim)', fontSize: 11, cursor: 'pointer' }}>
-                  {r}
+                  {t(r)}
                 </button>
               ))}
             </div>
           </div>
           <div style={{ marginBottom: 14 }}>
-            <label className="fl">Languages spoken</label>
+            <label className="fl">{t('Languages spoken')}</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {LANGUAGES.map(l => (
                 <button key={l} type="button" onClick={() => toggle(languages, setLanguages, l)}
                   style={{ padding: '5px 12px', borderRadius: 20, border: `1px solid ${languages.includes(l) ? 'var(--accent)' : 'var(--border)'}`, background: languages.includes(l) ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'transparent', color: languages.includes(l) ? 'var(--accent)' : 'var(--text-dim)', fontSize: 11, cursor: 'pointer' }}>
-                  {l}
+                  {tc('lang', l)}
                 </button>
               ))}
             </div>
@@ -912,7 +920,7 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
         <div>
           {/* Profile photo */}
           <div style={{ marginBottom: 20 }}>
-            <label className="fl">Profile photo</label>
+            <label className="fl">{t('Profile photo')}</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ width: 80, height: 80, borderRadius: '50%', overflow: 'hidden', background: 'var(--card-bg)', border: '2px solid var(--border)', flexShrink: 0 }}>
                 <SitterAvatar url={avatarUrl} name={sitterName} size={80} radius="0"/>
@@ -920,27 +928,27 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
               <div>
                 <label style={{ cursor: 'pointer' }}>
                   <span className="bg" style={{ display: 'inline-block', padding: '7px 14px', borderRadius: 8, fontSize: 12, opacity: uploading === 'avatar' ? .6 : 1 }}>
-                    {uploading === 'avatar' ? <><Spinner size={11}/> Uploading…</> : '📷 Upload photo'}
+                    {uploading === 'avatar' ? <><Spinner size={11}/> {t('Uploading…')}</> : `📷 ${t('Upload photo')}`}
                   </span>
                   <input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => uploadPhoto(e.target.files[0], 'avatar')}/>
                 </label>
-                <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 4 }}>Square photo works best · max 5MB</div>
+                <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 4 }}>{t('Square photo works best · max 5MB')}</div>
               </div>
             </div>
           </div>
 
           {/* Headline / cover photo */}
           <div style={{ marginBottom: 20 }}>
-            <label className="fl">Cover / banner photo</label>
+            <label className="fl">{t('Cover / banner photo')}</label>
             <div style={{ borderRadius: 12, overflow: 'hidden', background: 'var(--card-bg)', border: '1px solid var(--border)', aspectRatio: '3 / 1', position: 'relative', marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {headlineUrl
                 ? <img src={headlineUrl} style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>
-                : <div style={{ fontSize: 12, color: 'var(--text-faint)', textAlign: 'center' }}>No cover photo yet</div>
+                : <div style={{ fontSize: 12, color: 'var(--text-faint)', textAlign: 'center' }}>{t('No cover photo yet')}</div>
               }
             </div>
             <label style={{ cursor: 'pointer' }}>
               <span className="bg" style={{ display: 'inline-block', padding: '7px 14px', borderRadius: 8, fontSize: 12, opacity: uploading === 'headline' ? .6 : 1 }}>
-                {uploading === 'headline' ? <><Spinner size={11}/> Uploading…</> : '🖼️ Upload cover photo'}
+                {uploading === 'headline' ? <><Spinner size={11}/> {t('Uploading…')}</> : `🖼️ ${t('Upload cover photo')}`}
               </span>
               <input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => uploadPhoto(e.target.files[0], 'headline')}/>
             </label>
@@ -948,7 +956,7 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
 
           {/* Gallery */}
           <div>
-            <label className="fl">Photo gallery (up to 8)</label>
+            <label className="fl">{t('Photo gallery (up to 8)')}</label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 10 }}>
               {gallery.map((url, i) => (
                 <div key={i} style={{ aspectRatio: '1', borderRadius: 10, overflow: 'hidden', position: 'relative' }}>
@@ -960,7 +968,7 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
               {gallery.length < 8 && (
                 <label style={{ aspectRatio: '1', borderRadius: 10, border: '2px dashed var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexDirection: 'column', gap: 4 }}>
                   <span style={{ fontSize: 24 }}>{uploading === 'gallery' ? '⏳' : '+'}</span>
-                  <span style={{ fontSize: 10, color: 'var(--text-faint)' }}>Add photo</span>
+                  <span style={{ fontSize: 10, color: 'var(--text-faint)' }}>{t('Add photo')}</span>
                   <input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => uploadPhoto(e.target.files[0], 'gallery')}/>
                 </label>
               )}
@@ -969,9 +977,9 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
 
           {/* Promo flyer */}
           <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid var(--border)' }}>
-            <label className="fl">Promo flyer</label>
+            <label className="fl">{t('Promo flyer')}</label>
             <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 10 }}>
-              Upload the flyer you share on Facebook or Instagram — it'll appear on your public profile so families can see it.
+              {t('Upload the flyer you share on Facebook or Instagram. It shows on your public profile so families can see it.')}
             </div>
             {promoFlyerUrl ? (
               <div>
@@ -985,19 +993,19 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
                 <div style={{ display: 'flex', gap: 8 }}>
                   <label style={{ cursor: 'pointer' }}>
                     <span className="bg" style={{ display: 'inline-block', padding: '7px 14px', borderRadius: 8, fontSize: 12, opacity: flyerUploading ? .6 : 1 }}>
-                      {flyerUploading ? <><Spinner size={11}/> Uploading…</> : '🔄 Replace flyer'}
+                      {flyerUploading ? <><Spinner size={11}/> {t('Uploading…')}</> : `🔄 ${t('Replace flyer')}`}
                     </span>
                     <input ref={flyerInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => uploadFlyer(e.target.files[0])}/>
                   </label>
                   <button onClick={removeFlyer} className="bg" style={{ fontSize: 12, padding: '7px 14px', color: 'var(--err-text)' }}>
-                    Remove
+                    {t('Remove')}
                   </button>
                 </div>
               </div>
             ) : (
               <label style={{ cursor: flyerUploading ? 'not-allowed' : 'pointer' }}>
                 <span className="bg" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 8, fontSize: 12, opacity: flyerUploading ? .6 : 1 }}>
-                  {flyerUploading ? <><Spinner size={11}/> Uploading…</> : '📤 Upload promo flyer'}
+                  {flyerUploading ? <><Spinner size={11}/> {t('Uploading…')}</> : `📤 ${t('Upload promo flyer')}`}
                 </span>
                 <input type="file" accept="image/*" style={{ display: 'none' }} disabled={flyerUploading} onChange={e => uploadFlyer(e.target.files[0])}/>
               </label>
@@ -1021,15 +1029,15 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
         <div>
           {/* Age ranges */}
           <div style={{ marginBottom: 18 }}>
-            <label className="fl">Children I work with</label>
+            <label className="fl">{t('Children I work with')}</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {AGE_RANGES.map(r => (
                 <button key={r.id} type="button" onClick={() => toggle(ageRanges, setAgeRanges, r.id)}
                   style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 20, border: `1px solid ${ageRanges.includes(r.id) ? 'var(--accent)' : 'var(--border)'}`, background: ageRanges.includes(r.id) ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'var(--card-bg)', cursor: 'pointer' }}>
                   <span style={{ fontSize: 16 }}>{r.icon}</span>
                   <div style={{ textAlign: 'left' }}>
-                    <div style={{ fontSize: 12, fontWeight: 500, color: ageRanges.includes(r.id) ? 'var(--accent)' : 'var(--text-dim)' }}>{r.label}</div>
-                    <div style={{ fontSize: 10, color: 'var(--text-faint)' }}>{r.sub}</div>
+                    <div style={{ fontSize: 12, fontWeight: 500, color: ageRanges.includes(r.id) ? 'var(--accent)' : 'var(--text-dim)' }}>{t(r.label)}</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-faint)' }}>{t(r.sub)}</div>
                   </div>
                 </button>
               ))}
@@ -1038,9 +1046,9 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
 
           {/* Certifications */}
           <div style={{ marginBottom: 18 }}>
-            <label className="fl">Certifications & training</label>
+            <label className="fl">{t('Certifications & training')}</label>
             <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 8 }}>
-              🛡️ = verified by littleloop · ✅ = self-reported · Upload documents in the Qualifications tab to get verified.
+              {t('🛡️ = verified by littleloop · ✅ = self-reported · Upload documents under Background check below to get verified.')}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {CERTIFICATIONS.map(c => {
@@ -1049,7 +1057,7 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
                 return (
                   <button key={c.id} type="button"
                     onClick={() => { if (!isVerified) toggle(certs, setCerts, c.id); }}
-                    title={isVerified ? 'Verified by littleloop — cannot be removed manually' : ''}
+                    title={isVerified ? t('Verified by littleloop, so it can’t be removed here') : ''}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 20,
                       border: `1px solid ${isVerified ? 'rgba(11,165,173,.5)' : isSelected ? 'rgba(60,180,100,.4)' : 'var(--border)'}`,
@@ -1057,7 +1065,7 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
                       cursor: isVerified ? 'default' : 'pointer',
                     }}>
                     <span style={{ fontSize: 15 }}>{c.icon}</span>
-                    <span style={{ fontSize: 12, color: isVerified ? '#0BA5AD' : isSelected ? '#5EE89A' : 'var(--text-dim)' }}>{c.label}</span>
+                    <span style={{ fontSize: 12, color: isVerified ? '#0BA5AD' : isSelected ? '#5EE89A' : 'var(--text-dim)' }}>{t(c.label)}</span>
                     {isVerified && <span style={{ fontSize: 11 }}>🛡️</span>}
                   </button>
                 );
@@ -1067,12 +1075,12 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
 
           {/* Services */}
           <div style={{ marginBottom: 18 }}>
-            <label className="fl">Services I offer</label>
+            <label className="fl">{t('Services I offer')}</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {SERVICES.map(s => (
                 <button key={s} type="button" onClick={() => toggle(services, setServices, s)}
                   style={{ padding: '5px 12px', borderRadius: 20, border: `1px solid ${services.includes(s) ? 'var(--accent)' : 'var(--border)'}`, background: services.includes(s) ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'var(--card-bg)', color: services.includes(s) ? 'var(--accent)' : 'var(--text-dim)', fontSize: 12, cursor: 'pointer' }}>
-                  {s}
+                  {t(s)}
                 </button>
               ))}
             </div>
@@ -1080,12 +1088,12 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
 
           {/* Comfortable with */}
           <div style={{ marginBottom: 18 }}>
-            <label className="fl">Comfortable with</label>
+            <label className="fl">{t('Comfortable with')}</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {COMFORTABLE_WITH.map(c => (
                 <button key={c} type="button" onClick={() => toggle(comfortable, setComfortable, c)}
                   style={{ padding: '5px 12px', borderRadius: 20, border: `1px solid ${comfortable.includes(c) ? 'rgba(200,120,74,.4)' : 'var(--border)'}`, background: comfortable.includes(c) ? 'rgba(200,120,74,.12)' : 'var(--card-bg)', color: comfortable.includes(c) ? 'var(--pend-text)' : 'var(--text-dim)', fontSize: 12, cursor: 'pointer' }}>
-                  {c}
+                  {t(c)}
                 </button>
               ))}
             </div>
@@ -1093,21 +1101,21 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
 
           {/* Transportation */}
           <div style={{ marginBottom: 18 }}>
-            <label className="fl">Transportation</label>
+            <label className="fl">{t('Transportation')}</label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <ToggleRow label="I have a car" sub="Can commute to families" isOn={hasCar} onToggle={() => setHasCar(v => !v)}/>
-              <ToggleRow label="I can drive kids" sub="Happy to transport children when needed" isOn={canDrive} onToggle={() => setCanDrive(v => !v)}/>
+              <ToggleRow label={t('I have a car')} sub={t('Can commute to families')} isOn={hasCar} onToggle={() => setHasCar(v => !v)}/>
+              <ToggleRow label={t('I can drive kids')} sub={t('Happy to transport children when needed')} isOn={canDrive} onToggle={() => setCanDrive(v => !v)}/>
             </div>
           </div>
 
           {/* Background check */}
           <div>
-            <label className="fl">Background check</label>
-            <ToggleRow label="I have a background check" sub="Upload your document to get verified by littleloop" isOn={bgCheck} onToggle={() => setBgCheck(v => !v)}/>
+            <label className="fl">{t('Background check')}</label>
+            <ToggleRow label={t('I have a background check')} sub={t('Upload your document to get verified by littleloop')} isOn={bgCheck} onToggle={() => setBgCheck(v => !v)}/>
             {bgCheck && (
               <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div>
-                  <label className="fl">Date completed</label>
+                  <label className="fl">{t('Date completed')}</label>
                   <input className="fi" type="date" value={bgCheckDate} onChange={e => setBgCheckDate(e.target.value)} style={{ maxWidth: 180 }}/>
                 </div>
                 <BgCheckUploader sitterId={sitterId}/>
@@ -1120,13 +1128,13 @@ export function PublicProfileEditor({ sitterId, sitterName }) {
       {/* ── AVAILABILITY TAB ───────────────────────────────────────── */}
       {activeTab === 'schedule' && (
         <div>
-          <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16 }}>Let families know when you're generally available.</div>
+          <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16 }}>{t("Let families know when you're generally available.")}</div>
           <AvailabilityPicker value={avail} onChange={v => setAvail(v)}/>
         </div>
       )}
 
       <div style={{ marginTop: 20, display: 'flex', gap: 10 }}>
-        <button className="bp" onClick={save} disabled={saving}>{saving ? <><Spinner/> Saving…</> : 'Save Profile'}</button>
+        <button className="bp" onClick={save} disabled={saving}>{saving ? <><Spinner/> {t('Saving…')}</> : t('Save Profile')}</button>
       </div>
     </div>
   );
