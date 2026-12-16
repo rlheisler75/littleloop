@@ -34,9 +34,12 @@ import DaycarePlanCard, { trialDaysLeft } from './DaycarePlanCard';
 import { loadFacilityPlan } from '../../lib/plan';
 import { isManagerRole, isChildcareRole, isKitchenRole, roleLabel } from './api';
 import ErrorBoundary from '../../components/ErrorBoundary';
+import { useT, t, tc } from '../../lib/i18n';
+import LangToggle from '../../components/ui/LangToggle';
 
 // Staff side of a daycare: one dashboard per daycare the user works at.
 export default function DaycareDashboard({ session, onSignOut, switchTo = null }) {
+  useT();
   const userId = session.user.id;
   const [rows,     setRows]     = useState(null);   // my active facility_staff rows with facilities
   const [current,  setCurrent]  = useState(() => { try { return localStorage.getItem(`ll_facility_${userId}`); } catch { return null; } });
@@ -72,8 +75,8 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
   }, [me?.facility_id]);
   useEffect(() => {
     loadChatUnread();
-    const t = setInterval(() => { if (document.visibilityState === 'visible') loadChatUnread(); }, 60000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') loadChatUnread(); }, 60000);
+    return () => clearInterval(timer);
   }, [loadChatUnread]);
 
   if (rows === null) return (
@@ -143,21 +146,22 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
             <div style={{ minWidth: 0 }}>
               <div className="logo-text" style={{ fontSize: 18, lineHeight: 1.1 }}>littleloop</div>
               {rows.length > 1 ? (
-                <select value={facility.id} onChange={e => setCurrent(e.target.value)} aria-label="Daycare"
+                <select value={facility.id} onChange={e => setCurrent(e.target.value)} aria-label={t('Daycare')}
                   style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: 12, fontWeight: 700, padding: 0, maxWidth: 200 }}>
                   {rows.map(r => <option key={r.facility_id} value={r.facility_id}>{r.facilities.name}</option>)}
                 </select>
               ) : (
                 <div style={{ fontSize: 12, color: 'var(--text-dim)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>
-                  {facility.name} · {roleLabel(me.role)}
+                  {facility.name} · {t(roleLabel(me.role))}
                 </div>
               )}
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <LangToggle/>
             {switchTo && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={switchTo.onClick}>{switchTo.label}</button>}
             <NotificationCenter userId={userId}/>
-            <button className="bg" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onSignOut}>Sign out</button>
+            <button className="bg" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onSignOut}>{t('Sign out')}</button>
           </div>
         </div>
 
@@ -167,8 +171,8 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
           {NAV.map(n => (
             <div key={n.id} className={`nav-tab ${activeTab === n.id ? 'active' : ''}`} onClick={() => setTab(n.id)}>
               <span style={{ fontSize: 18 }}>{n.icon}</span>
-              <span>{n.label}{n.id === 'team' && chatUnread > 0 && (
-                <span aria-label={`${chatUnread} unread`} style={{ marginLeft: 4, background: 'var(--accent)', color: '#fff', borderRadius: 10, padding: '0 6px', fontSize: 10, fontWeight: 800 }}>{chatUnread}</span>
+              <span>{tc('tab', n.label)}{n.id === 'team' && chatUnread > 0 && (
+                <span aria-label={t('{n} unread', { n: chatUnread })} style={{ marginLeft: 4, background: 'var(--accent)', color: '#fff', borderRadius: 10, padding: '0 6px', fontSize: 10, fontWeight: 800 }}>{chatUnread}</span>
               )}</span>
             </div>
           ))}
@@ -177,16 +181,16 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
         <div style={{ flex: 1, padding: '16px 14px', maxWidth: 960, width: '100%', margin: '0 auto' }}>
           {!locked && manager && daysLeft != null && daysLeft <= 7 && activeTab !== 'center' && (
             <div className="al al-w" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-              <span>Your free trial ends in {daysLeft} day{daysLeft === 1 ? '' : 's'}. Choose a plan so nothing stops.</span>
-              <button className="bp" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => setTab('center')}>See plans</button>
+              <span>{daysLeft === 1 ? t('Your free trial ends in 1 day. Choose a plan so nothing stops.') : t('Your free trial ends in {n} days. Choose a plan so nothing stops.', { n: daysLeft })}</span>
+              <button className="bp" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => setTab('center')}>{t('See plans')}</button>
             </div>
           )}
           <ErrorBoundary key={activeTab} scope={`daycare:${activeTab}`}>
           {locked ? (
             manager
               ? <div style={{ maxWidth: 640, margin: '0 auto' }}><DaycarePlanCard session={session} facility={facility} plan={plan} onChanged={loadPlan}/></div>
-              : <div className="es"><div className="ic">🏫</div><h3>{facility.name}'s free trial has ended</h3>
-                  <p>Your director or office needs to choose a plan before the daycare tools open again. Everything is saved.</p></div>
+              : <div className="es"><div className="ic">🏫</div><h3>{t("{name}'s free trial has ended", { name: facility.name })}</h3>
+                  <p>{t('Your director or office needs to choose a plan before the daycare tools open again. Everything is saved.')}</p></div>
           ) : <>
           {activeTab === 'today'      && <TodayBoard {...props} onGoTo={setTab}/>}
           {activeTab === 'clock'      && <TimeClockTab {...props}/>}

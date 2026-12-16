@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { t } from '../../lib/i18n';
 
 export const STAFF_ROLES = [
   { id: 'director', label: 'Director', desc: 'Everything, including the center\'s details and other directors' },
@@ -30,8 +31,8 @@ export function ageText(dob) {
   let months = (now.getFullYear() - d.getFullYear()) * 12 + (now.getMonth() - d.getMonth());
   if (now.getDate() < d.getDate()) months -= 1;
   if (months < 0) return '';
-  if (months < 24) return `${months} mo`;
-  return `${Math.floor(months / 12)} yr`;
+  if (months < 24) return t('{n} mo', { n: months });
+  return t('{n} yr', { n: Math.floor(months / 12) });
 }
 
 // Staff needed for this many children at 1:ratio, and whether the room is covered.
@@ -87,7 +88,7 @@ export function roomRule(room, kids, on = new Date()) {
   const missing = months.filter(x => x == null).length;
   if (missing) return { ...own, missingDob: missing };
   const r = moRule(months);
-  return { ratio: r.ratio, group: r.group, label: r.label + (r.note ? ` (${r.note})` : ''), auto: true, missingDob: 0 };
+  return { ratio: r.ratio, group: r.group, label: t(r.label) + (r.note ? ` (${t(r.note)})` : ''), auto: true, missingDob: 0 };
 }
 
 export function startOfToday() {

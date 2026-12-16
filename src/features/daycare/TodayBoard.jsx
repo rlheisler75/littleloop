@@ -14,10 +14,12 @@ import { loadStatus as loadCompliance, tally as complianceTally } from './compli
 import { loadCheckinSettings, SETTINGS_DEFAULTS, deviceText } from './attendance';
 import { CheckModal } from './AttendanceModals';
 import { loadMeds, todaysSlots, permState } from './meds';
+import { useT, t, locale } from '../../lib/i18n';
 
 // Today: each classroom's children (checked in or not), who's in the room, and whether
 // the room is within its staff ratio. Counts only this daycare's own check-ins.
 export default function TodayBoard({ facilityId, me, myName, manager, userId, onGoTo }) {
+  useT();
   const [loading,  setLoading]  = useState(true);
   const [rooms,    setRooms]    = useState([]);
   const [kids,     setKids]     = useState([]);      // children with classroom_id from their enrollment
@@ -71,10 +73,10 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
 
   // Other teachers check children in too: refresh every 30 seconds while the page is open.
   useEffect(() => {
-    const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
     const onVis = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', onVis);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVis); };
   }, [load]);
 
   async function toggleChild(child) {
@@ -142,9 +144,9 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
   const freeStaff  = staff.filter(s => !shifts.some(sh => sh.staff_id === s.id));
 
   if (!rooms.length) return (
-    <div className="es"><div className="ic">🧸</div><h3>No classrooms yet</h3>
-      <p>{manager ? 'Add your classrooms with their age groups and ratios to start the day board.' : 'Your director hasn\'t added classrooms yet.'}</p>
-      {manager && <button className="bp" onClick={() => onGoTo('classrooms')}>+ Add a classroom</button>}
+    <div className="es"><div className="ic">🧸</div><h3>{t('No classrooms yet')}</h3>
+      <p>{manager ? t('Add your classrooms with their age groups and ratios to start the day board.') : t("Your director hasn't added classrooms yet.")}</p>
+      {manager && <button className="bp" onClick={() => onGoTo('classrooms')}>{t('+ Add a classroom')}</button>}
     </div>
   );
 
@@ -153,18 +155,18 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
       {alert && <div className="al al-e">{alert}</div>}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10, marginBottom: 14 }}>
-        <Stat value={`${kidsIn}`} sub={`of ${kids.length} here`} label="Children"/>
-        <Stat value={`${shifts.length}`} sub={`of ${staff.length} staff`} label="In rooms"/>
-        <Stat value={shortRooms ? `${shortRooms}` : '✓'} sub={shortRooms ? (shortRooms === 1 ? 'room out of ratio' : 'rooms out of ratio') : 'all in ratio'}
-          label="Ratio" tone={shortRooms ? 'bad' : 'ok'}/>
+        <Stat value={`${kidsIn}`} sub={t('of {n} here', { n: kids.length })} label={t('Children')}/>
+        <Stat value={`${shifts.length}`} sub={t('of {n} staff', { n: staff.length })} label={t('In rooms')}/>
+        <Stat value={shortRooms ? `${shortRooms}` : '✓'} sub={shortRooms ? (shortRooms === 1 ? t('room out of ratio') : t('rooms out of ratio')) : t('all in ratio')}
+          label={t('Ratio')} tone={shortRooms ? 'bad' : 'ok'}/>
       </div>
 
       <div className="card" style={{ padding: '12px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 13, color: 'var(--text-dim)', flex: 1, minWidth: 180 }}>
-          {myRoom ? <>You're in <strong style={{ color: 'var(--text)' }}>{myRoom.name}</strong> since {timeText(myShift.started_at)}</>
-                  : 'You\'re not in a classroom. Tap "I\'m in this room" on yours so the ratio counts you.'}
+          {myRoom ? <>{t("You're in")} <strong style={{ color: 'var(--text)' }}>{myRoom.name}</strong> {t('since {time}', { time: timeText(myShift.started_at) })}</>
+                  : t('You\'re not in a classroom. Tap "I\'m in this room" on yours so the ratio counts you.')}
         </span>
-        {myShift && <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} disabled={busy[myShift.id]} onClick={() => leaveRoom(myShift.id)}>Leave room</button>}
+        {myShift && <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} disabled={busy[myShift.id]} onClick={() => leaveRoom(myShift.id)}>{t('Leave room')}</button>}
       </div>
 
       <FieldTripBanner ft={ft} kids={kids} rooms={rooms} userId={userId} manager={manager}/>
@@ -174,7 +176,7 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
       {manager && <ComplianceLine facilityId={facilityId} onGoTo={onGoTo}/>}
 
       {!kids.length && (
-        <div className="al al-i">No children enrolled yet. {manager && <button className="bg" style={{ marginLeft: 8, fontSize: 12, padding: '4px 10px' }} onClick={() => onGoTo('families')}>Enroll a family</button>}</div>
+        <div className="al al-i">{t('No children enrolled yet.')} {manager && <button className="bg" style={{ marginLeft: 8, fontSize: 12, padding: '4px 10px' }} onClick={() => onGoTo('families')}>{t('Enroll a family')}</button>}</div>
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 14 }}>
@@ -190,10 +192,12 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600 }}>{room.name}</div>
                     <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>
-                      {[room.age_group, `1:${rule.ratio}`, rule.group ? `max ${rule.group}` : null, room.capacity ? `${roomKids.length}/${room.capacity} enrolled` : `${roomKids.length} enrolled`].filter(Boolean).join(' · ')}
+                      {[room.age_group, `1:${rule.ratio}`, rule.group ? t('max {n}', { n: rule.group }) : null, room.capacity ? t('{n}/{cap} enrolled', { n: roomKids.length, cap: room.capacity }) : t('{n} enrolled', { n: roomKids.length })].filter(Boolean).join(' · ')}
                     </div>
-                    {rule.auto && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Missouri chart: {rule.label}</div>}
-                    {rule.missingDob > 0 && <div style={{ fontSize: 11, color: 'var(--warn-text)' }}>{rule.missingDob} here {rule.missingDob === 1 ? 'has' : 'have'} no birth date, so the room's own 1:{room.ratio} is used</div>}
+                    {rule.auto && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Missouri chart: {label}', { label: rule.label })}</div>}
+                    {rule.missingDob > 0 && <div style={{ fontSize: 11, color: 'var(--warn-text)' }}>{rule.missingDob === 1
+                      ? t("1 here has no birth date, so the room's own 1:{ratio} is used", { ratio: room.ratio })
+                      : t("{n} here have no birth date, so the room's own 1:{ratio} is used", { n: rule.missingDob, ratio: room.ratio })}</div>}
                   </div>
                   <RatioPill tone={tone} inCount={inCount} staffCount={roomShift.length} short={check.short} overGroup={check.overGroup}/>
                 </div>
@@ -204,21 +208,21 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
                     const canEnd = manager || s.staff_id === myStaffId;
                     return (
                       <span key={s.id} className="chip" style={{ fontSize: 11, padding: '3px 8px' }}>
-                        👤 {person?.name || person?.email || 'Staff'}
-                        {canEnd && <button onClick={() => leaveRoom(s.id)} disabled={busy[s.id]} aria-label={`Take ${person?.name || 'staff'} out of ${room.name}`}
+                        👤 {person?.name || person?.email || t('Staff')}
+                        {canEnd && <button onClick={() => leaveRoom(s.id)} disabled={busy[s.id]} aria-label={t('Take {name} out of {room}', { name: person?.name || t('staff'), room: room.name })}
                           style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', fontSize: 12, padding: 0, marginLeft: 2 }}>✕</button>}
                       </span>
                     );
                   })}
                   {!amIn && (
                     <button className="bg" style={{ fontSize: 11, padding: '4px 10px' }} disabled={busy[`room-${room.id}`]} onClick={() => enterRoom(room.id)}>
-                      {busy[`room-${room.id}`] ? <Spinner size={10}/> : '+ I\'m in this room'}
+                      {busy[`room-${room.id}`] ? <Spinner size={10}/> : t("+ I'm in this room")}
                     </button>
                   )}
                   {manager && freeStaff.filter(s => s.id !== myStaffId).length > 0 && (
                     <select className="fi" value="" onChange={e => e.target.value && enterRoom(room.id, e.target.value)}
-                      style={{ width: 'auto', marginBottom: 0, padding: '4px 8px', fontSize: 11, borderRadius: 10 }} aria-label={`Put staff in ${room.name}`}>
-                      <option value="">+ Staff…</option>
+                      style={{ width: 'auto', marginBottom: 0, padding: '4px 8px', fontSize: 11, borderRadius: 10 }} aria-label={t('Put staff in {room}', { room: room.name })}>
+                      <option value="">{t('+ Staff…')}</option>
                       {freeStaff.filter(s => s.id !== myStaffId).map(s => <option key={s.id} value={s.id}>{s.name || s.email}</option>)}
                     </select>
                   )}
@@ -227,22 +231,22 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
 
               <div style={{ padding: '6px 8px 10px' }}>
                 {roomKids.length === 0
-                  ? <div style={{ fontSize: 12, color: 'var(--text-faint)', padding: '10px 6px', fontStyle: 'italic' }}>No children in this room.</div>
+                  ? <div style={{ fontSize: 12, color: 'var(--text-faint)', padding: '10px 6px', fontStyle: 'italic' }}>{t('No children in this room.')}</div>
                   : roomKids.map(c => <ChildRow key={c.id} child={c} noPhoto={photoOk[c.family_id] === 'no'} last={latest[c.id]} today={today} busy={busy[c.id]} onToggle={() => toggleChild(c)} onInfo={() => setInfo(c)}
                       logs={logs[c.id] || []} onLog={() => setLogFor({ kids: [c] })} onWake={wake} busyMap={busy} trip={ft.onTrip[c.id]}/>)}
                 {roomKids.length > 0 && (
                   <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', padding: '6px 6px 0' }}>
                     <button onClick={() => setLogFor({ kids: roomKids.filter(isIn).length ? roomKids.filter(isIn) : roomKids })}
                       style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 11, fontWeight: 800, cursor: 'pointer', padding: 0 }}>
-                      📝 Log for the room
+                      📝 {t('Log for the room')}
                     </button>
                     <button onClick={() => printDietSheet(room, roomKids, photoOk)}
                       style={{ background: 'none', border: 'none', color: 'var(--text-faint)', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
-                      🖨 Allergy & diet sheet
+                      🖨 {t('Allergy & diet sheet')}
                     </button>
                     <button onClick={() => setTripRoom(room)}
                       style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 11, fontWeight: 800, cursor: 'pointer', padding: 0 }}>
-                      🚌 Field trip
+                      🚌 {t('Field trip')}
                     </button>
                   </div>
                 )}
@@ -254,10 +258,10 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
 
       {unassigned.length > 0 && (
         <div className="card" style={{ padding: '14px 16px', marginTop: 16 }}>
-          <SectionLabel>Not in a classroom yet</SectionLabel>
+          <SectionLabel>{t('Not in a classroom yet')}</SectionLabel>
           {unassigned.map(c => <ChildRow key={c.id} child={c} noPhoto={photoOk[c.family_id] === 'no'} last={latest[c.id]} today={today} busy={busy[c.id]} onToggle={() => toggleChild(c)} onInfo={() => setInfo(c)}
             logs={logs[c.id] || []} onLog={() => setLogFor({ kids: [c] })} onWake={wake} busyMap={busy} trip={ft.onTrip[c.id]}/>)}
-          {manager && <button className="bg" style={{ fontSize: 12, padding: '5px 12px', marginTop: 6 }} onClick={() => onGoTo('families')}>Place them in a classroom</button>}
+          {manager && <button className="bg" style={{ fontSize: 12, padding: '5px 12px', marginTop: 6 }} onClick={() => onGoTo('families')}>{t('Place them in a classroom')}</button>}
         </div>
       )}
 
@@ -292,12 +296,12 @@ function RatioPill({ tone, inCount, staffCount, short, overGroup = 0 }) {
     idle: { bg: 'var(--input-bg)',      fg: 'var(--text-faint)', bd: 'var(--border)' },
   }[tone];
   const text = tone === 'bad'
-    ? [short ? `Needs ${short} more staff` : null, overGroup ? `${overGroup} over group size` : null].filter(Boolean).join(' · ')
-    : tone === 'ok' ? 'In ratio' : 'Empty';
+    ? [short ? t('Needs {n} more staff', { n: short }) : null, overGroup ? t('{n} over group size', { n: overGroup }) : null].filter(Boolean).join(' · ')
+    : tone === 'ok' ? t('In ratio') : t('Empty');
   return (
     <div style={{ textAlign: 'right', flexShrink: 0 }}>
       <div style={{ display: 'inline-block', padding: '3px 9px', borderRadius: 20, fontSize: 11, fontWeight: 800, background: styles.bg, color: styles.fg, border: `1px solid ${styles.bd}` }}>{text}</div>
-      <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 3 }}>{inCount} kid{inCount === 1 ? '' : 's'} · {staffCount} staff</div>
+      <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 3 }}>{inCount === 1 ? t('1 kid') : t('{n} kids', { n: inCount })} · {t('{n} staff', { n: staffCount })}</div>
     </div>
   );
 }
@@ -310,23 +314,23 @@ function printDietSheet(room, kids, photoOk) {
     const allergies = (c.allergies || []).filter(Boolean);
     const diet = [...(c.diet_types || []), c.dietary_restrictions].filter(Boolean).join('; ');
     return `<tr class="${c.allergy_severe ? 'sev' : ''}">
-      <td><b>${esc(c.preferred_name || c.name)}</b>${photoOk[c.family_id] === 'no' ? '<div class="np">No photos</div>' : ''}</td>
-      <td>${allergies.length ? `${c.allergy_severe ? '<span class="tag">SEVERE</span> ' : ''}${esc(allergies.join(', '))}${c.allergy_reaction ? `<div class="sm">${esc(c.allergy_reaction)}</div>` : ''}` : '<span class="none">None</span>'}</td>
-      <td>${diet ? esc(diet) : '<span class="none">None</span>'}</td>
+      <td><b>${esc(c.preferred_name || c.name)}</b>${photoOk[c.family_id] === 'no' ? `<div class="np">${esc(t('No photos'))}</div>` : ''}</td>
+      <td>${allergies.length ? `${c.allergy_severe ? `<span class="tag">${esc(t('SEVERE'))}</span> ` : ''}${esc(allergies.join(', '))}${c.allergy_reaction ? `<div class="sm">${esc(c.allergy_reaction)}</div>` : ''}` : `<span class="none">${esc(t('None'))}</span>`}</td>
+      <td>${diet ? esc(diet) : `<span class="none">${esc(t('None'))}</span>`}</td>
       <td>${c.feeding_notes ? esc(c.feeding_notes) : ''}</td></tr>`;
   }).join('');
   const w = window.open('', '_blank');
   if (!w) return;
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(room.name)} allergy & diet sheet</title><style>
+  w.document.write(`<!doctype html><html lang="${locale().slice(0, 2)}"><head><meta charset="utf-8"><title>${esc(t('{room} allergy & diet sheet', { room: room.name }))}</title><style>
     body{font-family:Arial,Helvetica,sans-serif;color:#1e293b;margin:28px}
     h1{font-size:22px;margin:0 0 2px}.sub{color:#64748b;font-size:12px;margin-bottom:16px}
     table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;background:#f1f5f9;padding:8px;font-size:11px;text-transform:uppercase;color:#475569}
     td{padding:8px;border-bottom:1px solid #e2e8f0;vertical-align:top}tr.sev td{background:#fef2f2}
     .tag{background:#dc2626;color:#fff;font-size:10px;font-weight:bold;padding:1px 6px;border-radius:4px}
     .sm{font-size:11px;color:#7f1d1d;margin-top:3px}.none{color:#94a3b8}.np{font-size:10px;color:#b45309;margin-top:2px}
-  </style></head><body><h1>${esc(room.name)}: allergies & diets</h1>
-  <div class="sub">Printed ${esc(new Date().toLocaleDateString())}. Check littleloop for changes.</div>
-  <table><thead><tr><th>Child</th><th>Allergies</th><th>Diet</th><th>Feeding</th></tr></thead><tbody>${body}</tbody></table></body></html>`);
+  </style></head><body><h1>${esc(t('{room}: allergies & diets', { room: room.name }))}</h1>
+  <div class="sub">${esc(t('Printed {date}. Check littleloop for changes.', { date: new Date().toLocaleDateString(locale()) }))}</div>
+  <table><thead><tr><th>${esc(t('Child'))}</th><th>${esc(t('Allergies'))}</th><th>${esc(t('Diet'))}</th><th>${esc(t('Feeding'))}</th></tr></thead><tbody>${body}</tbody></table></body></html>`);
   w.document.close();
   w.onload = () => w.print();
 }
@@ -336,9 +340,9 @@ function ChildRow({ child, noPhoto, last, today, busy, onToggle, onInfo, logs = 
   const { chips, napping } = summarize(logs);
   const stale = isIn && new Date(last.checked_at) < today;
   const allergies = (child.allergies || []).filter(Boolean);
-  const status = !last ? 'Not here yet'
-    : isIn ? (stale ? `In since ${dayText(last.checked_at)}` : `In ${timeText(last.checked_at)}`)
-    : new Date(last.checked_at) >= today ? `Out ${timeText(last.checked_at)}` : 'Not here yet';
+  const status = !last ? t('Not here yet')
+    : isIn ? (stale ? t('In since {day}', { day: dayText(last.checked_at) }) : t('In {time}', { time: timeText(last.checked_at) }))
+    : new Date(last.checked_at) >= today ? t('Out {time}', { time: timeText(last.checked_at) }) : t('Not here yet');
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 6px', borderRadius: 12 }}>
       <button onClick={onInfo} style={{ display: 'flex', alignItems: 'center', gap: 9, flex: 1, minWidth: 0, background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left', color: 'var(--text)' }}>
@@ -349,27 +353,27 @@ function ChildRow({ child, noPhoto, last, today, busy, onToggle, onInfo, logs = 
             {child.dob && <span style={{ fontWeight: 500, color: 'var(--text-faint)', fontSize: 11 }}> · {ageText(child.dob)}</span>}
           </span>
           <span style={{ display: 'block', fontSize: 11, color: stale ? 'var(--warn-text)' : 'var(--text-faint)' }}>
-            {status}{stale && ' · not checked out'}
-            {trip && <span style={{ color: 'var(--ok-text)', fontWeight: 800 }}> · 🚌 On field trip</span>}
-            {allergies.length > 0 && <span style={{ color: 'var(--err-text)', fontWeight: child.allergy_severe ? 800 : 700 }}> · {child.allergy_severe ? '🚨 SEVERE ' : '⚠️ '}{allergies.join(', ')}</span>}
-            {(child.diet_types || []).length > 0 && <span> · 🍽 {child.diet_types.join(', ')}</span>}
-            {noPhoto && <span title="Family said no to photos"> · 📵 no photos</span>}
+            {status}{stale && ' · ' + t('not checked out')}
+            {trip && <span style={{ color: 'var(--ok-text)', fontWeight: 800 }}> · 🚌 {t('On field trip')}</span>}
+            {allergies.length > 0 && <span style={{ color: 'var(--err-text)', fontWeight: child.allergy_severe ? 800 : 700 }}> · {child.allergy_severe ? '🚨 ' + t('SEVERE') + ' ' : '⚠️ '}{allergies.join(', ')}</span>}
+            {(child.diet_types || []).length > 0 && <span> · 🍽 {child.diet_types.map(d => t(d)).join(', ')}</span>}
+            {noPhoto && <span title={t('Family said no to photos')}> · 📵 {t('no photos')}</span>}
           </span>
           {(chips.length > 0 || napping) && (
             <span style={{ display: 'block', fontSize: 11, color: 'var(--text-dim)', marginTop: 1 }}>
-              {napping && <span style={{ fontWeight: 700 }}>😴 Asleep since {clock(napping.started_at)}{chips.length ? ' · ' : ''}</span>}
+              {napping && <span style={{ fontWeight: 700 }}>😴 {t('Asleep since {time}', { time: clock(napping.started_at) })}{chips.length ? ' · ' : ''}</span>}
               {chips.join('  ')}
             </span>
           )}
         </span>
       </button>
       {napping ? (
-        <button onClick={() => onWake(napping)} disabled={busyMap[napping.id]} title="Mark awake" aria-label={`${child.preferred_name || child.name} woke up`}
+        <button onClick={() => onWake(napping)} disabled={busyMap[napping.id]} title={t('Mark awake')} aria-label={t('{name} woke up', { name: child.preferred_name || child.name })}
           style={{ flexShrink: 0, width: 32, height: 30, padding: 0, borderRadius: 9, border: '1px solid var(--border)', background: 'var(--input-bg)', cursor: 'pointer', fontSize: 14, color: 'var(--text)' }}>
           {busyMap[napping.id] ? <Spinner size={10}/> : '☀️'}
         </button>
       ) : (
-        <button onClick={onLog} title="Log a meal, nap, diaper…" aria-label={`Log for ${child.preferred_name || child.name}`}
+        <button onClick={onLog} title={t('Log a meal, nap, diaper…')} aria-label={t('Log for {name}', { name: child.preferred_name || child.name })}
           style={{ flexShrink: 0, width: 32, height: 30, padding: 0, borderRadius: 9, border: '1px solid var(--border)', background: 'var(--input-bg)', cursor: 'pointer', fontSize: 14, color: 'var(--text)' }}>
           📝
         </button>
@@ -377,7 +381,7 @@ function ChildRow({ child, noPhoto, last, today, busy, onToggle, onInfo, logs = 
       <button onClick={onToggle} disabled={busy}
         style={{ flexShrink: 0, padding: '6px 11px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 11, fontWeight: 700, color: '#fff', minWidth: 84,
           background: isIn ? 'linear-gradient(135deg,#E05A5A,#B03030)' : 'linear-gradient(135deg,#3A9E7A,#2A7A5A)', opacity: busy ? .6 : 1 }}>
-        {busy ? <Spinner size={10}/> : isIn ? 'Check out' : 'Check in'}
+        {busy ? <Spinner size={10}/> : isIn ? t('Check out') : t('Check in')}
       </button>
     </div>
   );
@@ -404,12 +408,12 @@ function MedsLine({ facilityId, onGoTo }) {
       border: s.late ? '1px solid #D8513C' : s.due ? '1px solid rgba(224,160,60,.6)' : undefined }}>
       <span style={{ fontSize: 16 }}>💊</span>
       <span style={{ fontSize: 13, flex: 1, minWidth: 180, color: 'var(--text-dim)' }}>
-        {s.late > 0 && <strong style={{ color: '#D8513C' }}>{s.late} late · </strong>}
-        {s.due > 0 && <strong style={{ color: 'var(--text)' }}>{s.due} due now · </strong>}
-        {s.pending > 0 && <span>{s.pending} form{s.pending === 1 ? '' : 's'} waiting for the medicine</span>}
-        {!s.pending && 'Medications'}
+        {s.late > 0 && <strong style={{ color: '#D8513C' }}>{t('{n} late', { n: s.late })} · </strong>}
+        {s.due > 0 && <strong style={{ color: 'var(--text)' }}>{t('{n} due now', { n: s.due })} · </strong>}
+        {s.pending > 0 && <span>{s.pending === 1 ? t('1 form waiting for the medicine') : t('{n} forms waiting for the medicine', { n: s.pending })}</span>}
+        {!s.pending && t('Medications')}
       </span>
-      <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => onGoTo('meds')}>Open</button>
+      <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => onGoTo('meds')}>{t('Open')}</button>
     </div>
   );
 }
@@ -431,10 +435,10 @@ function CleaningLine({ facilityId, onGoTo }) {
     <div className="card" style={{ padding: '10px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
       <span style={{ fontSize: 16 }}>🧽</span>
       <span style={{ fontSize: 13, flex: 1, minWidth: 180, color: 'var(--text-dim)' }}>
-        Cleaning: {s.due > 0 && <strong style={{ color: allDone ? 'var(--ok-text)' : 'var(--text)' }}>{s.done} of {s.due} done today</strong>}
-        {s.overdue > 0 && <span style={{ color: 'var(--pend-text)' }}>{s.due > 0 ? ' · ' : ''}{s.overdue} overdue</span>}
+        {t('Cleaning:')} {s.due > 0 && <strong style={{ color: allDone ? 'var(--ok-text)' : 'var(--text)' }}>{t('{done} of {due} done today', { done: s.done, due: s.due })}</strong>}
+        {s.overdue > 0 && <span style={{ color: 'var(--pend-text)' }}>{s.due > 0 ? ' · ' : ''}{t('{n} overdue', { n: s.overdue })}</span>}
       </span>
-      <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => onGoTo('cleaning')}>Open checklist</button>
+      <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => onGoTo('cleaning')}>{t('Open checklist')}</button>
     </div>
   );
 }
@@ -459,13 +463,13 @@ function ComplianceLine({ facilityId, onGoTo }) {
       border: noCpr ? '1px solid #D8513C' : undefined }}>
       <span style={{ fontSize: 16 }}>🛡️</span>
       <span style={{ fontSize: 13, flex: 1, minWidth: 180, color: 'var(--text-dim)' }}>
-        {noCpr && <strong style={{ color: '#D8513C' }}>No one clocked in has current CPR and first aid. </strong>}
-        Compliance: {s.t.issues > 0 && <strong style={{ color: '#D8513C' }}>{s.t.issues} need attention</strong>}
+        {noCpr && <strong style={{ color: '#D8513C' }}>{t('No one clocked in has current CPR and first aid.')} </strong>}
+        {t('Compliance:')} {s.t.issues > 0 && <strong style={{ color: '#D8513C' }}>{t('{n} need attention', { n: s.t.issues })}</strong>}
         {s.t.issues > 0 && s.t.due > 0 && ' · '}
-        {s.t.due > 0 && <span>{s.t.due} due in 60 days</span>}
-        {!s.t.issues && !s.t.due && 'all current'}
+        {s.t.due > 0 && <span>{t('{n} due in 60 days', { n: s.t.due })}</span>}
+        {!s.t.issues && !s.t.due && t('all current')}
       </span>
-      <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => onGoTo('compliance')}>Open</button>
+      <button className="bg" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => onGoTo('compliance')}>{t('Open')}</button>
     </div>
   );
 }
