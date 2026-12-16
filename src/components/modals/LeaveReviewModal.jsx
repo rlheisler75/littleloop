@@ -6,10 +6,12 @@ import Field from '../ui/Field';
 import Spinner from '../ui/Spinner';
 import SectionLabel from '../ui/SectionLabel';
 import StarRating from '../ui/StarRating';
+import { useT, t, dayShort } from '../../lib/i18n';
 
 // ─── Leave a Review ───────────────────────────────────────────────────────────
 
 export function LeaveReviewModal({ open, onClose, sitterId, sitterName, familyId, reviewerId, reviewerName }) {
+  useT();
   const [rating,   setRating]   = useState(0);
   const [text,     setText]     = useState('');
   const [saving,   setSaving]   = useState(false);
@@ -28,7 +30,7 @@ export function LeaveReviewModal({ open, onClose, sitterId, sitterName, familyId
   }, [open, sitterId, familyId]);
 
   async function save() {
-    if (!rating) { setAlert({ t: 'e', m: 'Please select a star rating.' }); return; }
+    if (!rating) { setAlert({ t: 'e', m: t('Please select a star rating.') }); return; }
     setSaving(true);
     setAlert(null);
     const payload = {
@@ -41,32 +43,32 @@ export function LeaveReviewModal({ open, onClose, sitterId, sitterName, familyId
       : await supabase.from('sitter_reviews').insert(payload);
     setSaving(false);
     if (error) { setAlert({ t: 'e', m: error.message }); return; }
-    setAlert({ t: 's', m: 'Review saved! Thank you.' });
+    setAlert({ t: 's', m: t('Review saved! Thank you.') });
     setTimeout(onClose, 1200);
   }
 
   return (
     <Modal open={open} onClose={onClose}>
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 4 }}>
-        {existing ? 'Edit Review' : 'Leave a Review'}
+        {existing ? t('Edit Review') : t('Leave a Review')}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16 }}>for {sitterName}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16 }}>{t('for {name}', { name: sitterName })}</div>
       {alert && <div className={`al al-${alert.t}`} style={{ marginBottom: 12 }}>{alert.m}</div>}
 
       <div style={{ marginBottom: 14 }}>
-        <label style={{ fontSize: 11, color: 'var(--text-dim)', display: 'block', marginBottom: 6 }}>Rating</label>
+        <label style={{ fontSize: 11, color: 'var(--text-dim)', display: 'block', marginBottom: 6 }}>{t('Rating')}</label>
         <StarRating value={rating} onChange={setRating} size={28}/>
       </div>
       <div style={{ marginBottom: 16 }}>
-        <label style={{ fontSize: 11, color: 'var(--text-dim)', display: 'block', marginBottom: 4 }}>Review (optional)</label>
+        <label style={{ fontSize: 11, color: 'var(--text-dim)', display: 'block', marginBottom: 4 }}>{t('Review (optional)')}</label>
         <textarea className="fi" value={text} onChange={e => setText(e.target.value)}
-          placeholder="Share your experience with this sitter…" rows={4} style={{ resize: 'vertical' }}/>
+          placeholder={t('Share your experience with this sitter…')} rows={4} style={{ resize: 'vertical' }}/>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button className="bp" onClick={save} disabled={saving}>
-          {saving ? <><Spinner/> Saving…</> : existing ? 'Update Review' : 'Submit Review'}
+          {saving ? <><Spinner/> {t('Saving…')}</> : existing ? t('Update Review') : t('Submit Review')}
         </button>
-        <button className="bg" onClick={onClose}>Cancel</button>
+        <button className="bg" onClick={onClose}>{t('Cancel')}</button>
       </div>
     </Modal>
   );
@@ -75,6 +77,7 @@ export function LeaveReviewModal({ open, onClose, sitterId, sitterName, familyId
 // ─── Schedule Slot Modal ──────────────────────────────────────────────────────
 
 export function ScheduleSlotModal({ open, onClose, sitterId, familyId, slot, onSaved }) {
+  useT();
   const [day,     setDay]     = useState(slot?.day_of_week ?? 1);
   const [start,   setStart]   = useState(slot?.start_time?.slice(0, 5) || '09:00');
   const [end,     setEnd]     = useState(slot?.end_time?.slice(0, 5) || '17:00');
@@ -94,7 +97,7 @@ export function ScheduleSlotModal({ open, onClose, sitterId, familyId, slot, onS
 
   async function save(e) {
     e.preventDefault();
-    if (end <= start) { setAlert({ t: 'e', m: 'End time must be after start time.' }); return; }
+    if (end <= start) { setAlert({ t: 'e', m: t('End time must be after start time.') }); return; }
     setLoading(true);
     const data = {
       family_id: familyId, sitter_id: sitterId,
@@ -112,37 +115,37 @@ export function ScheduleSlotModal({ open, onClose, sitterId, familyId, slot, onS
   return (
     <Modal open={open} onClose={onClose}>
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 20 }}>
-        {slot ? 'Edit Schedule' : 'Add Schedule'}
+        {slot ? t('Edit Schedule') : t('Add Schedule')}
       </div>
       {alert && <div className={`al al-${alert.t}`}>{alert.m}</div>}
       <form onSubmit={save}>
         <div style={{ marginBottom: 14 }}>
-          <SectionLabel>Day of week</SectionLabel>
+          <SectionLabel>{t('Day of week')}</SectionLabel>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {DAYS.map((d, i) => (
               <button key={i} type="button" onClick={() => setDay(i)}
                 style={{ padding: '7px 10px', borderRadius: 10, fontSize: 12, cursor: 'pointer', border: `1px solid ${day === i ? 'var(--accent)' : 'var(--border)'}`, background: day === i ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'var(--input-bg)', color: day === i ? 'var(--accent)' : 'var(--text-dim)' }}>
-                {d}
+                {dayShort(i)}
               </button>
             ))}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
           <div style={{ flex: 1 }}>
-            <label className="fl">Start time</label>
+            <label className="fl">{t('Start time')}</label>
             <input className="fi" type="time" value={start} onChange={e => setStart(e.target.value)} required/>
           </div>
           <div style={{ flex: 1 }}>
-            <label className="fl">End time</label>
+            <label className="fl">{t('End time')}</label>
             <input className="fi" type="time" value={end} onChange={e => setEnd(e.target.value)} required/>
           </div>
         </div>
-        <Field label="Label (optional)" value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. After school, Morning" required={false}/>
+        <Field label={t('Label (optional)')} value={label} onChange={e => setLabel(e.target.value)} placeholder={t('e.g. After school, Morning')} required={false}/>
         <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
           <button type="submit" className="bp full" disabled={loading}>
-            {loading ? <Spinner/> : slot ? 'Save Changes' : 'Add to Schedule'}
+            {loading ? <Spinner/> : slot ? t('Save Changes') : t('Add to Schedule')}
           </button>
-          <button type="button" className="bg" onClick={onClose}>Cancel</button>
+          <button type="button" className="bg" onClick={onClose}>{t('Cancel')}</button>
         </div>
       </form>
     </Modal>

@@ -4,8 +4,10 @@ import { sendPushNotification } from '../../services/push';
 import { Modal } from '../ui/Modal';
 import Spinner from '../ui/Spinner';
 import SitterAvatar from '../ui/SitterAvatar';
+import { useT, t } from '../../lib/i18n';
 
 export default function FindSitterModal({ open, onClose, familyId, familyName, onRequested }) {
+  useT();
   const [query,     setQuery]     = useState('');
   const [results,   setResults]   = useState([]);
   const [searching, setSearching] = useState(false);
@@ -27,7 +29,7 @@ export default function FindSitterModal({ open, onClose, familyId, familyName, o
       .or(`username.ilike.%${query.trim()}%,name.ilike.%${query.trim()}%`)
       .limit(8);
     setResults(data || []);
-    if (!data?.length) setAlert({ t: 'i', m: 'No sitters found. Try a different name or username.' });
+    if (!data?.length) setAlert({ t: 'i', m: t('No sitters found. Try a different name or username.') });
     setSearching(false);
   }
 
@@ -57,14 +59,14 @@ export default function FindSitterModal({ open, onClose, familyId, familyName, o
 
   return (
     <Modal open={open} onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Find a Sitter</div>
-      <p style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16, lineHeight: 1.6 }}>Search by name or username to send a connection request.</p>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 6 }}>{t('Find a Sitter')}</div>
+      <p style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16, lineHeight: 1.6 }}>{t('Search by name or username to send a connection request.')}</p>
       {alert && <div className={`al al-${alert.t}`} style={{ marginBottom: 12 }}>{alert.m}</div>}
 
       <form onSubmit={search} style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <input className="fi" value={query} onChange={e => setQuery(e.target.value)} placeholder="Name or @username" style={{ marginBottom: 0, flex: 1 }}/>
+        <input className="fi" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('Name or @username')} style={{ marginBottom: 0, flex: 1 }}/>
         <button type="submit" className="bp" style={{ flexShrink: 0 }} disabled={searching}>
-          {searching ? <Spinner size={14}/> : 'Search'}
+          {searching ? <Spinner size={14}/> : t('Search')}
         </button>
       </form>
 
@@ -80,21 +82,21 @@ export default function FindSitterModal({ open, onClose, familyId, familyName, o
                 <div style={{ fontSize: 13, fontWeight: 600 }}>{s.name}</div>
                 {s.username && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>@{s.username}</div>}
                 {(s.hourly_rate_min || s.hourly_rate_max) && (
-                  <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>${s.hourly_rate_min || '?'}–${s.hourly_rate_max || '?'}/hr</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('${min}–${max}/hr', { min: s.hourly_rate_min || '?', max: s.hourly_rate_max || '?' })}</div>
                 )}
               </div>
               {status === 'connected'
-                ? <span className="sb sb-a" style={{ fontSize: 10 }}>Connected</span>
+                ? <span className="sb sb-a" style={{ fontSize: 10 }}>{t('Connected')}</span>
                 : status === 'requested'
-                  ? <span className="sb sb-p" style={{ fontSize: 10 }}>Requested</span>
-                  : <button className="bp" style={{ fontSize: 11, padding: '5px 12px', flexShrink: 0 }} onClick={() => sendRequest(s)}>+ Connect</button>
+                  ? <span className="sb sb-p" style={{ fontSize: 10 }}>{t('Requested')}</span>
+                  : <button className="bp" style={{ fontSize: 11, padding: '5px 12px', flexShrink: 0 }} onClick={() => sendRequest(s)}>{t('+ Connect')}</button>
               }
             </div>
           );
         })}
       </div>
 
-      <button className="bg" style={{ width: '100%', marginTop: 16 }} onClick={onClose}>Close</button>
+      <button className="bg" style={{ width: '100%', marginTop: 16 }} onClick={onClose}>{t('Close')}</button>
     </Modal>
   );
 }
