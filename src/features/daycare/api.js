@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase';
-import { t } from '../../lib/i18n';
+import { t, tc } from '../../lib/i18n';
 
 export const STAFF_ROLES = [
   { id: 'director', label: 'Director', desc: 'Everything, including the center\'s details and other directors' },
@@ -8,7 +8,7 @@ export const STAFF_ROLES = [
   { id: 'cook',     label: 'Cook',     desc: "Kitchen: menus, the allergy check at each meal, meal counts, food orders, fridge temperatures. Sees children's names, rooms and allergies only." },
   { id: 'housekeeper', label: 'Housekeeper', desc: "Time clock and cleaning. No children's records." },
 ];
-export const roleLabel = r => STAFF_ROLES.find(x => x.id === r)?.label || r;
+export const roleLabel = r => { const l = STAFF_ROLES.find(x => x.id === r)?.label; return l ? tc('role', l) : r; };
 export const isManagerRole = r => r === 'director' || r === 'office';
 // Childcare staff see children's records; a cook or housekeeper doesn't (is_facility_staff in SQL)
 export const isChildcareRole = r => ['director', 'office', 'teacher'].includes(r);
