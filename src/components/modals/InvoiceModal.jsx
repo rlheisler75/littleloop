@@ -6,24 +6,26 @@ import { fmt, fmtDateTime, fmtTime, fmtHours } from '../../services/format';
 import { Modal } from '../ui/Modal';
 import Spinner from '../ui/Spinner';
 import SectionLabel from '../ui/SectionLabel';
+import { useT, t } from '../../lib/i18n';
 
 // ─── Line Item Row ────────────────────────────────────────────────────────────
 
 export function LineItemRow({ item, children, onChange, onRemove, index }) {
+  useT();
   return (
     <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--card-bg)', border: '1px solid var(--border)', marginBottom: 8 }}>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
         <div>
-          <label className="fl">{item.rate_type === 'flat' ? 'Start date' : 'Date'}</label>
+          <label className="fl">{item.rate_type === 'flat' ? t('Start date') : t('Date')}</label>
           <input className="fi" type="date" value={item.service_date} onChange={e => onChange(index, { service_date: e.target.value })} style={{ marginBottom: 0 }}/>
         </div>
         <div>
-          <label className="fl">Child</label>
+          <label className="fl">{t('Child')}</label>
           <select className="fi" value={item.child_id || ''} onChange={e => {
             const c = children.find(x => x.id === e.target.value);
             onChange(index, { child_id: e.target.value, child_name: c?.name || '' });
           }} style={{ marginBottom: 0 }}>
-            <option value="">Select child…</option>
+            <option value="">{t('Select child…')}</option>
             {children.map(c => <option key={c.id} value={c.id}>{c.avatar} {c.name}</option>)}
           </select>
         </div>
@@ -31,27 +33,27 @@ export function LineItemRow({ item, children, onChange, onRemove, index }) {
 
       {item.rate_type === 'flat' && (
         <div style={{ marginBottom: 8 }}>
-          <label className="fl">End date</label>
+          <label className="fl">{t('End date')}</label>
           <input className="fi" type="date" value={item.end_date || ''} onChange={e => onChange(index, { end_date: e.target.value })} style={{ marginBottom: 0 }} min={item.service_date}/>
         </div>
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: '100px 1fr 1fr auto', gap: 8, alignItems: 'end' }}>
         <div>
-          <label className="fl">Type</label>
+          <label className="fl">{t('Type')}</label>
           <select className="fi" value={item.rate_type} onChange={e => onChange(index, { rate_type: e.target.value, hours: e.target.value === 'flat' ? null : item.hours })} style={{ marginBottom: 0 }}>
-            <option value="hourly">Hourly</option>
-            <option value="flat">Flat</option>
+            <option value="hourly">{t('Hourly')}</option>
+            <option value="flat">{t('Flat')}</option>
           </select>
         </div>
         {item.rate_type === 'hourly' && (
           <div>
-            <label className="fl">Hours</label>
+            <label className="fl">{t('Hours')}</label>
             <input className="fi" type="number" step="0.25" min="0" value={item.hours || ''} onChange={e => onChange(index, { hours: parseFloat(e.target.value) || 0 })} style={{ marginBottom: 0 }}/>
           </div>
         )}
         <div>
-          <label className="fl">Rate ($)</label>
+          <label className="fl">{t('Rate ($)')}</label>
           <input className="fi" type="number" step="0.01" min="0" value={item.rate || ''} onChange={e => onChange(index, { rate: parseFloat(e.target.value) || 0 })} style={{ marginBottom: 0 }}/>
         </div>
         <div style={{ paddingBottom: 2 }}>
@@ -62,7 +64,7 @@ export function LineItemRow({ item, children, onChange, onRemove, index }) {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-        <input className="fi" value={item.description || ''} onChange={e => onChange(index, { description: e.target.value })} placeholder="Notes (optional)" style={{ marginBottom: 0, fontSize: 12, flex: 1, marginRight: 8 }}/>
+        <input className="fi" value={item.description || ''} onChange={e => onChange(index, { description: e.target.value })} placeholder={t('Notes (optional)')} style={{ marginBottom: 0, fontSize: 12, flex: 1, marginRight: 8 }}/>
         <button onClick={() => onRemove(index)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, opacity: .4, padding: 4, flexShrink: 0 }}>🗑️</button>
       </div>
     </div>
@@ -72,20 +74,21 @@ export function LineItemRow({ item, children, onChange, onRemove, index }) {
 // ─── Credit Row ───────────────────────────────────────────────────────────────
 
 export function CreditRow({ item, onChange, onRemove, index }) {
+  useT();
   return (
     <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(58,158,122,.06)', border: '1px solid rgba(58,158,122,.2)', marginBottom: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
         <span style={{ fontSize: 14 }}>💚</span>
-        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ok-text)' }}>Credit / Discount</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ok-text)' }}>{t('Credit / Discount')}</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px auto', gap: 8, alignItems: 'end' }}>
         <div>
-          <label className="fl">Description</label>
+          <label className="fl">{t('Description')}</label>
           <input className="fi" value={item.description || ''} onChange={e => onChange(index, { description: e.target.value })}
-            placeholder="e.g. Sick day credit, Holiday discount…" style={{ marginBottom: 0 }}/>
+            placeholder={t('e.g. Sick day credit, Holiday discount…')} style={{ marginBottom: 0 }}/>
         </div>
         <div>
-          <label className="fl">Amount ($)</label>
+          <label className="fl">{t('Amount ($)')}</label>
           <input className="fi" type="number" step="0.01" min="0"
             value={item.rate === 0 ? '' : Math.abs(parseFloat(item.rate) || 0)}
             onChange={e => {
@@ -110,6 +113,7 @@ export function CreditRow({ item, onChange, onRemove, index }) {
 // ─── Invoice Modal ────────────────────────────────────────────────────────────
 
 export function InvoiceModal({ open, onClose, sitterId, sitterName, families, allFamilyChildren, onSaved, editInvoice }) {
+  useT();
   const isEdit = !!editInvoice;
 
   const [familyId,     setFamilyId]     = useState('');
@@ -184,14 +188,14 @@ export function InvoiceModal({ open, onClose, sitterId, sitterName, families, al
     }));
     setItems(imported.length ? imported : [blankItem()]);
     setShowSessions(false);
-    setAlert({ t: 'i', m: `Imported ${imported.length} session${imported.length !== 1 ? 's' : ''}. Fill in the hourly rate for each.` });
+    setAlert({ t: 'i', m: imported.length === 1 ? t('Imported 1 session. Fill in the hourly rate for each.') : t('Imported {n} sessions. Fill in the hourly rate for each.', { n: imported.length }) });
   }
 
   async function save(status = 'draft') {
-    if (!familyId)      { setAlert({ t: 'e', m: 'Select a family.' }); return; }
-    if (!items.length)  { setAlert({ t: 'e', m: 'Add at least one line item.' }); return; }
+    if (!familyId)      { setAlert({ t: 'e', m: t('Select a family.') }); return; }
+    if (!items.length)  { setAlert({ t: 'e', m: t('Add at least one line item.') }); return; }
     const unset = items.filter(it => it.rate_type !== 'credit').find(it => !it.child_id || !it.service_date || (it.rate_type === 'hourly' && !it.hours) || !it.rate);
-    if (unset)          { setAlert({ t: 'e', m: 'Fill in all line item fields.' }); return; }
+    if (unset)          { setAlert({ t: 'e', m: t('Fill in all line item fields.') }); return; }
 
     setLoading(true);
     setAlert(null);
@@ -245,7 +249,7 @@ export function InvoiceModal({ open, onClose, sitterId, sitterName, families, al
       onSaved();
       onClose();
     } catch (err) {
-      setAlert({ t: 'e', m: err.message || 'Something went wrong.' });
+      setAlert({ t: 'e', m: err.message || t('Something went wrong.') });
     } finally {
       setLoading(false);
     }
@@ -257,32 +261,32 @@ export function InvoiceModal({ open, onClose, sitterId, sitterName, families, al
   return (
     <Modal open={open} onClose={onClose}>
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 16 }}>
-        {isEdit ? 'Edit Invoice' : 'New Invoice'}
+        {isEdit ? t('Edit Invoice') : t('New Invoice')}
       </div>
       {alert && <div className={`al al-${alert.t}`}>{alert.m}</div>}
 
       <div style={{ marginBottom: 14 }}>
-        <label className="fl">Family</label>
+        <label className="fl">{t('Family')}</label>
         <select className="fi" value={familyId} onChange={e => setFamilyId(e.target.value)} disabled={isEdit}>
           {families.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
         <div>
-          <label className="fl">Due date (optional)</label>
+          <label className="fl">{t('Due date (optional)')}</label>
           <input className="fi" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} style={{ marginBottom: 0 }}/>
         </div>
       </div>
 
       <div style={{ marginBottom: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
-          <SectionLabel>Line Items</SectionLabel>
+          <SectionLabel>{t('Line Items')}</SectionLabel>
           <div style={{ display: 'flex', gap: 6 }}>
-            <button type="button" className="bp" style={{ padding: '5px 12px', fontSize: 11 }} onClick={() => setItems(its => [...its, blankItem()])}>+ Add Item</button>
-            <button type="button" className="bg" style={{ padding: '5px 12px', fontSize: 11, color: 'var(--ok-text)', borderColor: 'rgba(58,158,122,.3)' }} onClick={() => setItems(its => [...its, blankCredit()])}>+ Credit</button>
+            <button type="button" className="bp" style={{ padding: '5px 12px', fontSize: 11 }} onClick={() => setItems(its => [...its, blankItem()])}>{t('+ Add Item')}</button>
+            <button type="button" className="bg" style={{ padding: '5px 12px', fontSize: 11, color: 'var(--ok-text)', borderColor: 'rgba(58,158,122,.3)' }} onClick={() => setItems(its => [...its, blankCredit()])}>{t('+ Credit')}</button>
             {!isEdit && sessions.length > 0 && (
               <button type="button" className="bg" style={{ padding: '5px 12px', fontSize: 11 }} onClick={() => setShowSessions(!showSessions)}>
-                📋 Import Sessions ({sessions.length})
+                📋 {t('Import Sessions ({n})', { n: sessions.length })}
               </button>
             )}
           </div>
@@ -290,7 +294,7 @@ export function InvoiceModal({ open, onClose, sitterId, sitterName, families, al
 
         {showSessions && (
           <div style={{ marginBottom: 10, padding: '12px 14px', borderRadius: 10, background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8, color: 'var(--text-dim)' }}>Recent sessions (last 30 days)</div>
+            <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 8, color: 'var(--text-dim)' }}>{t('Recent sessions (last 30 days)')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10, maxHeight: 200, overflowY: 'auto' }}>
               {sessions.map(s => (
                 <div key={s.checkin_id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 8, background: 'var(--card-bg)', border: '1px solid var(--border)', fontSize: 11 }}>
@@ -303,7 +307,7 @@ export function InvoiceModal({ open, onClose, sitterId, sitterName, families, al
               ))}
             </div>
             <button type="button" className="bp" style={{ width: '100%', fontSize: 12 }} onClick={importSessions}>
-              Import All as Line Items
+              {t('Import All as Line Items')}
             </button>
           </div>
         )}
@@ -320,25 +324,25 @@ export function InvoiceModal({ open, onClose, sitterId, sitterName, families, al
           const credits  = items.filter(it => it.rate_type === 'credit').reduce((s, it) => s + (it.amount || 0), 0);
           return credits < 0 ? (
             <div style={{ textAlign: 'right', marginTop: 8 }}>
-              <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 2 }}>Subtotal: {fmt(subtotal)}</div>
-              <div style={{ fontSize: 12, color: 'var(--ok-text)', marginBottom: 4 }}>Credits: -{fmt(Math.abs(credits))}</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ok-text)' }}>Total: {fmt(total)}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 2 }}>{t('Subtotal: {amount}', { amount: fmt(subtotal) })}</div>
+              <div style={{ fontSize: 12, color: 'var(--ok-text)', marginBottom: 4 }}>{t('Credits: -{amount}', { amount: fmt(Math.abs(credits)) })}</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ok-text)' }}>{t('Total: {amount}', { amount: fmt(total) })}</div>
             </div>
           ) : (
-            <div style={{ textAlign: 'right', fontSize: 14, fontWeight: 600, color: 'var(--ok-text)', marginTop: 8 }}>Total: {fmt(total)}</div>
+            <div style={{ textAlign: 'right', fontSize: 14, fontWeight: 600, color: 'var(--ok-text)', marginTop: 8 }}>{t('Total: {amount}', { amount: fmt(total) })}</div>
           );
         })()}
       </div>
 
       <div style={{ marginBottom: 14 }}>
-        <label className="fl">Notes (optional)</label>
-        <textarea className="fi" value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder="Additional notes…" style={{ resize: 'vertical', marginBottom: 0 }}/>
+        <label className="fl">{t('Notes (optional)')}</label>
+        <textarea className="fi" value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder={t('Additional notes…')} style={{ resize: 'vertical', marginBottom: 0 }}/>
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button className="bp" onClick={() => save('draft')} disabled={loading}>{loading ? <Spinner/> : 'Save Draft'}</button>
-        <button className="bp" onClick={() => save('sent')} disabled={loading} style={{ background: 'linear-gradient(135deg,#3A9E7A,#2A7A5A)' }}>{loading ? <Spinner/> : 'Save & Send'}</button>
-        <button className="bg" onClick={onClose}>Cancel</button>
+        <button className="bp" onClick={() => save('draft')} disabled={loading}>{loading ? <Spinner/> : t('Save Draft')}</button>
+        <button className="bp" onClick={() => save('sent')} disabled={loading} style={{ background: 'linear-gradient(135deg,#3A9E7A,#2A7A5A)' }}>{loading ? <Spinner/> : t('Save & Send')}</button>
+        <button className="bg" onClick={onClose}>{t('Cancel')}</button>
       </div>
     </Modal>
   );

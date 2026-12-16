@@ -3,11 +3,11 @@ import { supabase } from '../../lib/supabase';
 import { fmt, fmtDate } from '../../services/format';
 import { Modal, Confirm } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
+import { useT, t, dayLong, getLang } from '../../lib/i18n';
 
 // Recurring invoices: the sitter sets a family, amount and cadence once; a daily server job
 // (run-recurring-invoices) creates and sends each invoice on schedule. Pro feature.
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const FREQS = [
   { id: 'weekly',   label: 'Every week' },
   { id: 'biweekly', label: 'Every 2 weeks' },
@@ -28,13 +28,15 @@ function nextSameWeekday(from) {
 }
 
 export function describeSchedule(r) {
-  const day = WEEKDAYS[parse(r.next_run_date).getDay()];
-  if (r.frequency === 'weekly')   return `Every ${day}`;
-  if (r.frequency === 'biweekly') return `Every other ${day}`;
-  return `Monthly on the ${ordinal(r.anchor_day || parse(r.next_run_date).getDate())}`;
+  const day = dayLong(parse(r.next_run_date).getDay());
+  if (r.frequency === 'weekly')   return t('Every {day}', { day });
+  if (r.frequency === 'biweekly') return t('Every other {day}', { day });
+  const n = r.anchor_day || parse(r.next_run_date).getDate();
+  return t('Monthly on the {nth}', { nth: getLang() === 'es' ? n : ordinal(n) });
 }
 
 export default function RecurringInvoices({ sitterId, families, familyChildren, isPro, onUpgrade }) {
+  useT();
   const [rows,    setRows]    = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);   // null | {} (new) | row
@@ -47,7 +49,7 @@ export default function RecurringInvoices({ sitterId, families, familyChildren, 
   }, [sitterId]);
   useEffect(() => { load(); }, [load]);
 
-  const familyName = id => families.find(f => f.id === id)?.name || 'Family';
+  const familyName = id => families.find(f => f.id === id)?.name || t('Family');
   const childName  = (fid, cid) => (familyChildren[fid] || []).find(c => c.id === cid)?.name;
 
   async function toggleActive(r) {
@@ -66,16 +68,16 @@ export default function RecurringInvoices({ sitterId, families, familyChildren, 
     <div className="card" style={{ padding: '16px 18px', marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: rows.length || !isPro ? 12 : 0 }}>
         <div>
-          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600 }}>🔁 Recurring invoices</div>
-          <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>Set it once and littleloop sends the invoice for you.</div>
+          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600 }}>🔁 {t('Recurring invoices')}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t('Set it once and littleloop sends the invoice for you.')}</div>
         </div>
-        {isPro && <button className="bp" style={{ padding: '7px 12px', fontSize: 12 }} onClick={() => setEditing({})}>+ Set up</button>}
+        {isPro && <button className="bp" style={{ padding: '7px 12px', fontSize: 12 }} onClick={() => setEditing({})}>{t('+ Set up')}</button>}
       </div>
 
       {!isPro && (
         <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(123,170,238,.08)', border: '1px solid rgba(123,170,238,.25)', fontSize: 13, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <span>Automatic weekly, every-other-week or monthly invoices come with <strong>every paid plan</strong>, from $7 a month.</span>
-          <button className="bp" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onUpgrade}>See plans</button>
+          <span>{t('Automatic weekly, every-other-week or monthly invoices come with every paid plan, from $7 a month.')}</span>
+          <button className="bp" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onUpgrade}>{t('See plans')}</button>
         </div>
       )}
 
@@ -87,12 +89,12 @@ export default function RecurringInvoices({ sitterId, families, familyChildren, 
               {childName(r.family_id, r.child_id) && <span style={{ fontWeight: 400, color: 'var(--text-faint)' }}> · {childName(r.family_id, r.child_id)}</span>}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 2 }}>
-              {describeSchedule(r)} · {r.active ? `next ${fmtDate(r.next_run_date)}` : 'paused'} · {r.auto_send ? 'sends automatically' : 'saved as draft for you to send'}
+              {describeSchedule(r)} · {r.active ? t('next {date}', { date: fmtDate(r.next_run_date) }) : t('paused')} · {r.auto_send ? t('sends automatically') : t('saved as draft for you to send')}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
-            <button className="bg" style={{ padding: '5px 10px', fontSize: 11 }} onClick={() => setEditing(r)}>✏️ Edit</button>
-            <button className="bg" style={{ padding: '5px 10px', fontSize: 11 }} onClick={() => toggleActive(r)}>{r.active ? '⏸ Pause' : '▶ Resume'}</button>
+            <button className="bg" style={{ padding: '5px 10px', fontSize: 11 }} onClick={() => setEditing(r)}>✏️ {t('Edit')}</button>
+            <button className="bg" style={{ padding: '5px 10px', fontSize: 11 }} onClick={() => toggleActive(r)}>{r.active ? `⏸ ${t('Pause')}` : `▶ ${t('Resume')}`}</button>
             <button className="bd" style={{ padding: '5px 10px', fontSize: 11 }} onClick={() => setConfirmDelete(r)}>🗑️</button>
           </div>
         </div>
@@ -105,14 +107,15 @@ export default function RecurringInvoices({ sitterId, families, familyChildren, 
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }}
         />
       )}
-      <Confirm open={!!confirmDelete} title="Delete this recurring invoice?"
-        message="Invoices already sent stay as they are. No new ones will be created." danger
+      <Confirm open={!!confirmDelete} title={t('Delete this recurring invoice?')}
+        message={t('Invoices already sent stay as they are. No new ones will be created.')} danger
         onConfirm={() => remove(confirmDelete)} onCancel={() => setConfirmDelete(null)}/>
     </div>
   );
 }
 
 function RecurringModal({ sitterId, row, families, familyChildren, onClose, onSaved }) {
+  useT();
   const [familyId,  setFamilyId]  = useState(row?.family_id || families[0]?.id || '');
   const [childId,   setChildId]   = useState(row?.child_id || '');
   const [amount,    setAmount]    = useState(row ? String(row.amount) : '');
@@ -140,7 +143,7 @@ function RecurringModal({ sitterId, row, families, familyChildren, onClose, onSa
       setChildId(items?.[0]?.child_id || kids[0]?.id || '');
       setNextDate(nextSameWeekday(inv.issued_date));
       if (inv.due_date) setDueDays(Math.max(0, Math.round((parse(inv.due_date) - parse(inv.issued_date)) / 86400000)));
-      setHint(`Filled in from your last invoice (${fmtDate(inv.issued_date)}).`);
+      setHint(t('Filled in from your last invoice ({date}).', { date: fmtDate(inv.issued_date) }));
     })();
   }, [familyId]);
 
@@ -148,10 +151,10 @@ function RecurringModal({ sitterId, row, families, familyChildren, onClose, onSa
     e.preventDefault();
     setError(null);
     const amt = parseFloat(amount);
-    if (!familyId)            return setError('Pick a family.');
-    if (!(amt > 0))           return setError('Enter an amount.');
-    if (!nextDate)            return setError('Pick the date of the next invoice.');
-    if (nextDate < todayIso()) return setError('The next invoice date can’t be in the past.');
+    if (!familyId)            return setError(t('Pick a family.'));
+    if (!(amt > 0))           return setError(t('Enter an amount.'));
+    if (!nextDate)            return setError(t('Pick the date of the next invoice.'));
+    if (nextDate < todayIso()) return setError(t('The next invoice date can’t be in the past.'));
     setSaving(true);
     const payload = {
       sitter_id: sitterId, family_id: familyId, child_id: childId || null, amount: amt,
@@ -172,73 +175,73 @@ function RecurringModal({ sitterId, row, families, familyChildren, onClose, onSa
   return (
     <Modal open onClose={onClose}>
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>
-        {row ? 'Edit recurring invoice' : 'Set up a recurring invoice'}
+        {row ? t('Edit recurring invoice') : t('Set up a recurring invoice')}
       </div>
-      <p style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16 }}>Invoices go out around 8am on the scheduled day.</p>
+      <p style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16 }}>{t('Invoices go out around 8am on the scheduled day.')}</p>
       {error && <div className="al al-e">{error}</div>}
       {hint && !error && <div className="al al-i">{hint}</div>}
 
       {families.length === 0
-        ? <p style={{ fontSize: 13, color: 'var(--text-dim)' }}>Connect with a family first, then you can bill them automatically.</p>
+        ? <p style={{ fontSize: 13, color: 'var(--text-dim)' }}>{t('Connect with a family first, then you can bill them automatically.')}</p>
         : (
         <form onSubmit={save}>
-          <label className="fl">Family</label>
+          <label className="fl">{t('Family')}</label>
           <select className="fi" value={familyId} onChange={e => setFamilyId(e.target.value)} disabled={!!row}>
             {families.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
 
           {kids.length > 0 && <>
-            <label className="fl">Child (shown on the invoice)</label>
+            <label className="fl">{t('Child (shown on the invoice)')}</label>
             <select className="fi" value={childId} onChange={e => setChildId(e.target.value)}>
-              <option value="">No specific child</option>
+              <option value="">{t('No specific child')}</option>
               {kids.map(c => <option key={c.id} value={c.id}>{c.avatar} {c.name}</option>)}
             </select>
           </>}
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <div>
-              <label className="fl">Amount ($)</label>
+              <label className="fl">{t('Amount ($)')}</label>
               <input className="fi" type="number" step="0.01" min="0" value={amount} onChange={e => setAmount(e.target.value)} placeholder="250.00"/>
             </div>
             <div>
-              <label className="fl">How often</label>
+              <label className="fl">{t('How often')}</label>
               <select className="fi" value={frequency} onChange={e => setFrequency(e.target.value)}>
-                {FREQS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+                {FREQS.map(f => <option key={f.id} value={f.id}>{t(f.label)}</option>)}
               </select>
             </div>
             <div>
-              <label className="fl">Next invoice date</label>
+              <label className="fl">{t('Next invoice date')}</label>
               <input className="fi" type="date" min={todayIso()} value={nextDate} onChange={e => setNextDate(e.target.value)}/>
             </div>
             <div>
-              <label className="fl">Due</label>
+              <label className="fl">{t('Due')}</label>
               <select className="fi" value={dueDays} onChange={e => setDueDays(e.target.value)}>
-                <option value={0}>Same day</option>
-                <option value={1}>Next day</option>
-                <option value={3}>In 3 days</option>
-                <option value={7}>In 1 week</option>
-                <option value={14}>In 2 weeks</option>
+                <option value={0}>{t('Same day')}</option>
+                <option value={1}>{t('Next day')}</option>
+                <option value={3}>{t('In 3 days')}</option>
+                <option value={7}>{t('In 1 week')}</option>
+                <option value={14}>{t('In 2 weeks')}</option>
               </select>
             </div>
           </div>
 
-          <label className="fl">Note on the invoice (optional)</label>
-          <input className="fi" value={desc} onChange={e => setDesc(e.target.value)} maxLength={200} placeholder="Weekly childcare"/>
+          <label className="fl">{t('Note on the invoice (optional)')}</label>
+          <input className="fi" value={desc} onChange={e => setDesc(e.target.value)} maxLength={200} placeholder={t('Weekly childcare')}/>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, margin: '4px 0 16px', cursor: 'pointer' }}>
             <input type="checkbox" checked={autoSend} onChange={e => setAutoSend(e.target.checked)} style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}/>
-            Send it to the family automatically (otherwise it’s saved as a draft for you to review)
+            {t('Send it to the family automatically (otherwise it’s saved as a draft for you to review)')}
           </label>
 
           {preview && amount && (
             <div style={{ fontSize: 13, color: 'var(--text-dim)', marginBottom: 14 }}>
-              📅 {fmt(parseFloat(amount) || 0)} · {preview}, starting {fmtDate(nextDate)}
+              📅 {fmt(parseFloat(amount) || 0)} · {t('{schedule}, starting {date}', { schedule: preview, date: fmtDate(nextDate) })}
             </div>
           )}
 
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="submit" className="bp full" disabled={saving}>{saving ? <Spinner/> : row ? 'Save changes' : 'Start recurring invoice'}</button>
-            <button type="button" className="bg" onClick={onClose}>Cancel</button>
+            <button type="submit" className="bp full" disabled={saving}>{saving ? <Spinner/> : row ? t('Save changes') : t('Start recurring invoice')}</button>
+            <button type="button" className="bg" onClick={onClose}>{t('Cancel')}</button>
           </div>
         </form>
       )}
