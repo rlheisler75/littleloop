@@ -5,8 +5,11 @@ import { PAYMENT_TYPES, SITTER_AVATARS } from '../../lib/constants';
 import Field from '../../components/ui/Field';
 import Spinner from '../../components/ui/Spinner';
 import SectionLabel from '../../components/ui/SectionLabel';
+import LangToggle from '../../components/ui/LangToggle';
+import { useT, t } from '../../lib/i18n';
 
 export default function SitterOnboarding({ session, onComplete }) {
+  useT();
   const sitterId = session.user.id;
 
   const [step,      setStep]      = useState(0);
@@ -26,9 +29,9 @@ export default function SitterOnboarding({ session, onComplete }) {
   const [methods,   setMethods]   = useState(PAYMENT_TYPES.map(pt => ({ type: pt.id, handle: '', enabled: false })));
 
   const STEPS = [
-    { title: 'Welcome to littleloop', sub: "Let's set up your sitter profile" },
-    { title: 'Invoice details 🧾',       sub: 'Used on invoices — families need this for FSA reimbursement' },
-    { title: 'How you get paid 💰',      sub: 'Families will see these options when paying an invoice' },
+    { title: t('Welcome to littleloop'), sub: t("Let's set up your sitter profile") },
+    { title: `${t('Invoice details')} 🧾`, sub: t('Used on invoices: families need this for FSA reimbursement') },
+    { title: `${t('How you get paid')} 💰`, sub: t('Families will see these options when paying an invoice') },
   ];
 
   function toggleMethod(id) { setMethods(m => m.map(x => x.type === id ? { ...x, enabled: !x.enabled } : x)); }
@@ -63,7 +66,8 @@ export default function SitterOnboarding({ session, onComplete }) {
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <div className="leaf" style={{ marginBottom: 8 }}><LoopMark size={36}/></div>
           <div className="logo-text" style={{ fontSize: 28, marginBottom: 4 }}>littleloop</div>
-          <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>Sitter Setup</div>
+          <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('Sitter Setup')}</div>
+          <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center' }}><LangToggle/></div>
         </div>
 
         <div style={{ height: 3, background: 'var(--border)', borderRadius: 3, marginBottom: 28, overflow: 'hidden' }}>
@@ -81,9 +85,9 @@ export default function SitterOnboarding({ session, onComplete }) {
         {step === 0 && (
           <div>
             <div className="card" style={{ padding: '20px 18px', marginBottom: 16 }}>
-              <Field label="Your name" value={name} onChange={e => setName(e.target.value)} placeholder="How families will know you"/>
+              <Field label={t('Your name')} value={name} onChange={e => setName(e.target.value)} placeholder={t('How families will know you')}/>
               <div>
-                <label className="fl">Choose your avatar</label>
+                <label className="fl">{t('Choose your avatar')}</label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                   {SITTER_AVATARS.map(a => (
                     <button key={a} onClick={() => setAvatar(a)}
@@ -95,8 +99,8 @@ export default function SitterOnboarding({ session, onComplete }) {
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Step 1 of 3</div>
-              <button className="bp" onClick={() => setStep(1)} disabled={!name.trim()}>Continue →</button>
+              <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Step {n} of {total}', { n: 1, total: 3 })}</div>
+              <button className="bp" onClick={() => setStep(1)} disabled={!name.trim()}>{t('Continue →')}</button>
             </div>
           </div>
         )}
@@ -105,21 +109,21 @@ export default function SitterOnboarding({ session, onComplete }) {
         {step === 1 && (
           <div>
             <div className="card" style={{ padding: '20px 18px', marginBottom: 16 }}>
-              <Field label="Legal name (as it appears on tax docs)" value={legalName} onChange={e => setLegalName(e.target.value)} placeholder="Full legal name" required={false}/>
-              <Field label="Address line 1" value={addr1} onChange={e => setAddr1(e.target.value)} placeholder="Street address" required={false}/>
-              <Field label="Address line 2 (optional)" value={addr2} onChange={e => setAddr2(e.target.value)} placeholder="Apt, suite, etc." required={false}/>
+              <Field label={t('Legal name (as it appears on tax docs)')} value={legalName} onChange={e => setLegalName(e.target.value)} placeholder={t('Full legal name')} required={false}/>
+              <Field label={t('Address line 1')} value={addr1} onChange={e => setAddr1(e.target.value)} placeholder={t('Street address')} required={false}/>
+              <Field label={t('Address line 2 (optional)')} value={addr2} onChange={e => setAddr2(e.target.value)} placeholder={t('Apt, suite, etc.')} required={false}/>
               <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 10 }}>
-                <div><label className="fl">City</label><input className="fi" value={city} onChange={e => setCity(e.target.value)} placeholder="City"/></div>
-                <div><label className="fl">State</label><input className="fi" value={state} onChange={e => setState(e.target.value)} placeholder="MO" maxLength={2}/></div>
-                <div><label className="fl">ZIP</label><input className="fi" value={zip} onChange={e => setZip(e.target.value)} placeholder="65801"/></div>
+                <div><label className="fl">{t('City')}</label><input className="fi" value={city} onChange={e => setCity(e.target.value)} placeholder={t('City')}/></div>
+                <div><label className="fl">{t('State')}</label><input className="fi" value={state} onChange={e => setState(e.target.value)} placeholder="MO" maxLength={2}/></div>
+                <div><label className="fl">{t('ZIP')}</label><input className="fi" value={zip} onChange={e => setZip(e.target.value)} placeholder="65801"/></div>
               </div>
-              <div className="al al-i" style={{ marginTop: 4 }}>This info appears on invoices for FSA/DCFSA reimbursement. You can update it anytime in your profile.</div>
+              <div className="al al-i" style={{ marginTop: 4 }}>{t('This info appears on invoices for FSA/DCFSA reimbursement. You can update it anytime in your profile.')}</div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <button className="bg" onClick={() => setStep(0)}>← Back</button>
+              <button className="bg" onClick={() => setStep(0)}>{t('← Back')}</button>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Step 2 of 3</div>
-                <button className="bp" onClick={() => setStep(2)}>Continue →</button>
+                <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Step {n} of {total}', { n: 2, total: 3 })}</div>
+                <button className="bp" onClick={() => setStep(2)}>{t('Continue →')}</button>
               </div>
             </div>
           </div>
@@ -137,7 +141,7 @@ export default function SitterOnboarding({ session, onComplete }) {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: m.enabled && hasHandle ? 10 : 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <span style={{ fontSize: 20 }}>{pt.icon}</span>
-                        <span style={{ fontSize: 14, fontWeight: 500 }}>{pt.label}</span>
+                        <span style={{ fontSize: 14, fontWeight: 500 }}>{t(pt.label)}</span>
                       </div>
                       <button onClick={() => toggleMethod(pt.id)}
                         style={{ width: 42, height: 24, borderRadius: 12, border: 'none', cursor: 'pointer', transition: 'all .2s', background: m.enabled ? 'var(--accent,#3A6FD4)' : 'var(--border)', position: 'relative', flexShrink: 0 }}>
@@ -145,17 +149,17 @@ export default function SitterOnboarding({ session, onComplete }) {
                       </button>
                     </div>
                     {m.enabled && hasHandle && (
-                      <input className="fi" value={m.handle} onChange={e => setHandle(pt.id, e.target.value)} placeholder={pt.placeholder} style={{ marginBottom: 0 }}/>
+                      <input className="fi" value={m.handle} onChange={e => setHandle(pt.id, e.target.value)} placeholder={t(pt.placeholder)} style={{ marginBottom: 0 }}/>
                     )}
                   </div>
                 );
               })}
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <button className="bg" onClick={() => setStep(1)}>← Back</button>
+              <button className="bg" onClick={() => setStep(1)}>{t('← Back')}</button>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Step 3 of 3</div>
-                <button className="bp" onClick={finish} disabled={saving}>{saving ? <><Spinner/> Saving…</> : 'Finish Setup ✓'}</button>
+                <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Step {n} of {total}', { n: 3, total: 3 })}</div>
+                <button className="bp" onClick={finish} disabled={saving}>{saving ? <><Spinner/> {t('Saving…')}</> : t('Finish Setup ✓')}</button>
               </div>
             </div>
           </div>
@@ -164,7 +168,7 @@ export default function SitterOnboarding({ session, onComplete }) {
         <div style={{ textAlign: 'center', marginTop: 20 }}>
           <button onClick={() => { localStorage.setItem(`ll_onboarded_${sitterId}`, '1'); onComplete(name); }}
             style={{ background: 'none', border: 'none', color: 'var(--text-faint)', fontSize: 12, cursor: 'pointer', textDecoration: 'underline' }}>
-            Skip for now
+            {t('Skip for now')}
           </button>
         </div>
 

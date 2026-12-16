@@ -2,7 +2,7 @@
 // only), whole-daycare announcements and a welcome message. No sign-in and no children's details.
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
-import { fetchWeather, dailyOutlook } from '../../lib/weather';
+import { fetchWeather, dailyOutlook, deg } from '../../lib/weather';
 import { isDim } from '../chores/HomeScreen';
 import { MEALS } from './kitchen';
 
@@ -59,7 +59,8 @@ export default function LobbyScreen({ token }) {
   const tomorrowLunch = menus.find(m => m.day === tomorrow && m.meal === 'lunch' && m.foods.length);
   const ann = data.announcements || [];
   const shown = ann.slice((page % pages) * PER_PAGE, (page % pages) * PER_PAGE + PER_PAGE);
-  const outlook = weather?.periods ? dailyOutlook(weather.periods, 4) : [];
+  const unit = data.screen?.temp_unit === 'C' ? 'C' : 'F';
+  const outlook = weather?.periods ? dailyOutlook(weather.periods, 4).map(o => ({ ...o, high: deg(o.high, unit), low: deg(o.low, unit) })) : [];
   const dim = isDim(now, data.screen.dim_from, data.screen.dim_to);
   const fs = (min, vw, max) => `clamp(${min}px, ${vw}vw, ${max}px)`;
   const panel = { borderRadius: 20, background: C.card, border: `1px solid ${C.line}`, padding: '1.6vh 1.3vw', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' };
@@ -75,7 +76,7 @@ export default function LobbyScreen({ token }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.8vw' }}>
           {weather.now.icon && <img src={weather.now.icon} alt="" style={{ width: fs(48, 4.6, 96), height: fs(48, 4.6, 96), borderRadius: 14 }}/>}
           <div>
-            <div style={{ fontSize: fs(28, 3.2, 68), fontWeight: 800, lineHeight: 1 }}>{weather.now.temp}°</div>
+            <div style={{ fontSize: fs(28, 3.2, 68), fontWeight: 800, lineHeight: 1 }}>{deg(weather.now.temp, unit)}°{unit === 'C' ? 'C' : ''}</div>
             <div style={{ fontSize: fs(12, 1, 22), color: '#6b625b', maxWidth: '16vw' }}>{weather.now.text}{outlook[0]?.high != null ? ` · H ${outlook[0].high}°` : ''}{outlook[0]?.low != null ? ` L ${outlook[0].low}°` : ''}</div>
           </div>
         </div>

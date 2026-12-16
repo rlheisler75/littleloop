@@ -8,6 +8,9 @@ const FRESH_MS = 15 * 60 * 1000;
 export const EDGE_MARGINS = [[0, 'Off'], [2, 'Small'], [4, 'Medium'], [6, 'Large']];
 const cache = new Map();   // zip -> { at, data }
 
+// The weather service sends °F; a screen set to °C shows them converted. deg(72, 'C') -> 22
+export const deg = (f, unit) => f == null ? null : unit === 'C' ? Math.round((f - 32) * 5 / 9) : f;
+
 async function getJson(url) {
   const res = await fetch(url, { headers: { Accept: 'application/geo+json, application/json' } });
   if (!res.ok) throw new Error(`${res.status} ${url}`);

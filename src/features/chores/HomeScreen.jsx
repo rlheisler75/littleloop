@@ -3,7 +3,7 @@
 // dinner and the week ahead. Refreshes itself; dims at night; no sign-in.
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
-import { fetchWeather, dailyOutlook } from '../../lib/weather';
+import { fetchWeather, dailyOutlook, deg } from '../../lib/weather';
 import { board as choreBoard, checkKey, checkSet, dayKey, today, addDays, makeCtx, assignee } from './chores';
 import { familyItems, sitterItems, feedItems, sortItems, timeLabel } from './calendar';
 import { cookChoreOf } from './MealsTab';
@@ -130,7 +130,8 @@ export default function HomeScreen({ token }) {
   const todayKey = dayKey(t);
   const tonight = meals[todayKey];
   const tonightCook = cookOn(t);
-  const outlook = weather?.periods ? dailyOutlook(weather.periods, 5) : [];
+  const unit = data.screen?.temp_unit === 'C' ? 'C' : 'F';
+  const outlook = weather?.periods ? dailyOutlook(weather.periods, 5).map(o => ({ ...o, high: deg(o.high, unit), low: deg(o.low, unit) })) : [];
 
   async function toggle(item, slot, person, pinCode) {
     const key = checkKey(item.chore.id, item.period, slot);
@@ -166,7 +167,7 @@ export default function HomeScreen({ token }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.8vw' }}>
             {weather.now.icon && <img src={weather.now.icon} alt="" style={{ width: 'clamp(48px, 4.6vw, 96px)', height: 'clamp(48px, 4.6vw, 96px)', borderRadius: 14 }}/>}
             <div>
-              <div style={{ fontSize: 'clamp(28px, 3.2vw, 68px)', fontWeight: 800, lineHeight: 1 }}>{weather.now.temp}°</div>
+              <div style={{ fontSize: 'clamp(28px, 3.2vw, 68px)', fontWeight: 800, lineHeight: 1 }}>{deg(weather.now.temp, unit)}°{unit === 'C' ? 'C' : ''}</div>
               <div style={{ fontSize: 'clamp(12px, 1vw, 22px)', color: '#6b625b', maxWidth: '14vw' }}>{weather.now.text}{outlook[0]?.high != null ? ` · H ${outlook[0].high}°` : ''}{outlook[0]?.low != null ? ` L ${outlook[0].low}°` : ''}</div>
             </div>
           </div>

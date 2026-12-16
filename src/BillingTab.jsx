@@ -5,15 +5,17 @@ import {
   SITTER_TIERS, FREE_CHILD_LIMIT, sitterTier, money, loadSitterPlan,
   startCheckout, changePlan, openBillingPortal,
 } from './lib/plan';
+import { useT, t, tc, locale } from './lib/i18n';
 
 const formatDate = iso => iso
-  ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  ? new Date(iso).toLocaleDateString(locale(), { month: 'long', day: 'numeric', year: 'numeric' })
   : '—';
 
 // Sitter plan: usage (children in connected families), the tiers, and Stripe billing.
 // Free up to 3 children; $7 / $12 / $20 a month after that. Founders and grandfathered
 // sitters, and daycare staff, are unlimited at no cost.
 export default function BillingTab({ session, onChanged }) {
+  useT();
   const [plan,  setPlan]  = useState(null);
   const [busy,  setBusy]  = useState(null);
   const [msg,   setMsg]   = useState(null);
@@ -29,7 +31,8 @@ export default function BillingTab({ session, onChanged }) {
   const interval = plan.plan === 'yearly' ? 'year' : 'month';
   const limit    = plan.limit;                 // null = unlimited
   const over     = limit != null && plan.children > limit;
-  const fits     = SITTER_TIERS.find(t => t.children == null || t.children >= plan.children)?.id;
+  const fits     = SITTER_TIERS.find(x => x.children == null || x.children >= plan.children)?.id;
+  const tierName = id => tc('plan', sitterTier(id)?.label || 'Unlimited');
 
   async function choose(tier, iv) {
     setBusy(`${tier}:${iv}`); setMsg(null);
@@ -37,7 +40,8 @@ export default function BillingTab({ session, onChanged }) {
       const err = await changePlan(session, { tier, interval: iv });
       setBusy(null);
       if (err) { setMsg({ err }); return; }
-      setMsg({ ok: `You're now on ${sitterTier(tier).label.toLowerCase()} children, ${money(iv === 'year' ? sitterTier(tier).yearly : sitterTier(tier).monthly)}/${iv === 'year' ? 'yr' : 'mo'}.` });
+      setMsg({ ok: t(iv === 'year' ? 'You\'re now on the {tier} children plan, {price}/yr.' : 'You\'re now on the {tier} children plan, {price}/mo.',
+        { tier: tierName(tier).toLowerCase(), price: money(iv === 'year' ? sitterTier(tier).yearly : sitterTier(tier).monthly) }) });
       await load(); onChanged?.();
     } else {
       const err = await startCheckout(session, { tier, interval: iv });
@@ -53,24 +57,26 @@ export default function BillingTab({ session, onChanged }) {
 
   return (
     <div style={{ maxWidth: 620 }}>
-      <h2 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 700 }}>Your plan</h2>
-      {msg && <div className={`al ${msg.err ? 'al-e' : 'al-s'}`}>{msg.err || msg.ok}</div>}
+      <h2 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 700 }}>{t('Your plan')}</h2>
+      {msg && <div className={`al ${msg.err ? 'al-e' : 'al-s'}`}>{msg.err ? t(msg.err) : msg.ok}</div>}
       {plan.status === 'past_due' && (
-        <div className="al al-e">⚠️ Your last payment didn't go through. Update your card to keep your plan.
-          {plan.has_billing && <div><button className="bg" style={{ marginTop: 8, fontSize: 12 }} onClick={portal}>Update payment method</button></div>}
+        <div className="al al-e">⚠️ {t("Your last payment didn't go through. Update your card to keep your plan.")}
+          {plan.has_billing && <div><button className="bg" style={{ marginTop: 8, fontSize: 12 }} onClick={portal}>{t('Update payment method')}</button></div>}
         </div>
       )}
 
       <div className="card" style={{ padding: 18, marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ fontSize: 15, fontWeight: 700 }}>
-            {plan.complimentary ? '🎁 Complimentary plan'
-              : plan.staff_perk ? '🏫 Free with your daycare'
-              : current ? `${sitterTier(current)?.label || 'Unlimited'} children`
-              : 'Free plan'}
+            {plan.complimentary ? `🎁 ${t('Complimentary plan')}`
+              : plan.staff_perk ? `🏫 ${t('Free with your daycare')}`
+              : current ? t('{tier} children', { tier: tierName(current) })
+              : t('Free plan')}
           </div>
           <div style={{ fontSize: 13, color: over ? 'var(--err-text)' : 'var(--text-dim)', fontWeight: 700 }}>
-            {plan.children} {plan.children === 1 ? 'child' : 'children'}{limit != null ? ` of ${limit}` : ' · unlimited'}
+            {limit != null
+              ? t(plan.children === 1 ? '{n} child of {limit}' : '{n} children of {limit}', { n: plan.children, limit })
+              : t(plan.children === 1 ? '{n} child · unlimited' : '{n} children · unlimited', { n: plan.children })}
           </div>
         </div>
         {limit != null && (
@@ -79,33 +85,33 @@ export default function BillingTab({ session, onChanged }) {
           </div>
         )}
         <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 10, lineHeight: 1.6 }}>
-          {plan.complimentary ? 'You joined early, so littleloop is free for you with no limits. Thank you!'
-            : plan.staff_perk ? <>Sitter mode is free and unlimited while you work at <strong>{plan.staff_perk}</strong>.</>
-            : current ? <>{plan.status === 'trialing' ? `Free trial until ${formatDate(plan.trial_ends_at)}` : `Renews ${formatDate(plan.current_period_end)}`}. Includes recurring invoices.</>
-            : <>Free for up to {FREE_CHILD_LIMIT} children: check-ins, daily updates, field trips, invoices and messages. Children are counted across the families you're connected to.</>}
+          {plan.complimentary ? t('You joined early, so littleloop is free for you with no limits. Thank you!')
+            : plan.staff_perk ? t('Sitter mode is free and unlimited while you work at {place}.', { place: plan.staff_perk })
+            : current ? <>{plan.status === 'trialing' ? t('Free trial until {date}', { date: formatDate(plan.trial_ends_at) }) : t('Renews {date}', { date: formatDate(plan.current_period_end) })}. {t('Includes recurring invoices.')}</>
+            : t("Free for up to {n} children: check-ins, daily updates, field trips, invoices and messages. Children are counted across the families you're connected to.", { n: FREE_CHILD_LIMIT })}
         </div>
         {over && !free && (
           <div className="al al-w" style={{ marginTop: 12, marginBottom: 0, fontSize: 12 }}>
-            You're caring for more children than your plan covers. Nothing stops working, but you can't add another family until you move to a bigger plan.
+            {t("You're caring for more children than your plan covers. Nothing stops working, but you can't add another family until you move to a bigger plan.")}
           </div>
         )}
       </div>
 
       {!free && (
         <div className="card" style={{ padding: 18 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{current ? 'Change your plan' : 'Upgrade'}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{current ? t('Change your plan') : t('Upgrade')}</div>
           <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 14 }}>
-            Every plan includes recurring invoices that send themselves.{!current && ' Your first plan starts with a 90-day free trial.'}
+            {t('Every plan includes recurring invoices that send themselves.')}{!current && ` ${t('Your first plan starts with a 90-day free trial.')}`}
           </div>
           <PlanPicker tiers={SITTER_TIERS} current={current} currentInterval={interval} hasPlan={!!current}
             busy={busy} onChoose={choose} recommend={!current || over ? fits : null}/>
           {plan.has_billing && (
             <button className="bg" style={{ width: '100%', marginTop: 14 }} onClick={portal} disabled={!!busy}>
-              {busy === 'portal' ? <Spinner size={12}/> : '💳 Card, invoices or cancel'}
+              {busy === 'portal' ? <Spinner size={12}/> : `💳 ${t('Card, invoices or cancel')}`}
             </button>
           )}
           <p style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'center', margin: '12px 0 0' }}>
-            Secure checkout with Stripe. Switching plans is prorated. Cancel anytime.
+            {t('Secure checkout with Stripe. Switching plans is prorated. Cancel anytime.')}
           </p>
         </div>
       )}

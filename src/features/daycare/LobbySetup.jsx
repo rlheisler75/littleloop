@@ -78,6 +78,10 @@ export default function LobbySetup({ facilityId }) {
               <input id={`lz-${s.id}`} className="fi" inputMode="numeric" maxLength={5} value={s.zip || ''} placeholder="daycare's" style={{ width: 100 }}
                 onChange={e => local(s, { zip: e.target.value.replace(/\D/g, '') })}
                 onBlur={e => { const z = e.target.value; if (!z || /^\d{5}$/.test(z)) patch(s, { zip: z || null }); else setErr('A ZIP code is 5 digits.'); }}/></div>
+            <div><label className="fl" htmlFor={`lu-${s.id}`}>Temperature</label>
+              <select id={`lu-${s.id}`} className="fi" value={s.temp_unit || 'F'} style={{ width: 90 }} onChange={e => patch(s, { temp_unit: e.target.value })}>
+                <option value="F">°F</option><option value="C">°C</option>
+              </select></div>
             <div><label className="fl" htmlFor={`ld-${s.id}`}>Dim from</label>
               <input id={`ld-${s.id}`} className="fi" type="time" value={String(s.dim_from || '').slice(0, 5)} style={{ width: 120 }} onChange={e => patch(s, { dim_from: e.target.value || null })}/></div>
             <div><label className="fl" htmlFor={`lu-${s.id}`}>until</label>

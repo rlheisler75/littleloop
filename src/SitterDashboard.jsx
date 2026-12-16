@@ -17,8 +17,10 @@ import ErrorBoundary from './components/ErrorBoundary';
 import SitterFieldTripPanel from './components/FieldTrip/SitterFieldTripPanel';
 import SitterParentMap from './components/FieldTrip/SitterParentMap';
 import GettingStarted from './features/onboarding/GettingStarted';
+import { useT, t } from './lib/i18n';
 
 export default function SitterDashboard({ session, onSignOut, switchTo = null }) {
+  useT();
   const sitterId = session.user.id;
 
   const [name,          setName]          = useState(session.user.user_metadata?.name || session.user.email.split('@')[0]);
@@ -158,12 +160,12 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null })
 
 
   const NAV = [
-    { id: 'families', icon: '👨‍👩‍👧', label: 'Families', badge: (unread.eta || 0) + (unread.requests || 0) },
-    { id: 'feed',     icon: '🌸',      label: 'Feed',     badge: unread.feed },
-    { id: 'invoices', icon: '💰',      label: 'Invoices', badge: 0 },
-    { id: 'messages', icon: '💬',      label: 'Messages', badge: unread.messages },
-    { id: 'profile',  icon: '⚙️',      label: 'Profile',  badge: 0 },
-    { id: 'billing',  icon: '💳',      label: 'Plan',     badge: isPastDue ? 1 : 0 },
+    { id: 'families', icon: '👨‍👩‍👧', label: t('Families'), badge: (unread.eta || 0) + (unread.requests || 0) },
+    { id: 'feed',     icon: '🌸',      label: t('Feed'),     badge: unread.feed },
+    { id: 'invoices', icon: '💰',      label: t('Invoices'), badge: 0 },
+    { id: 'messages', icon: '💬',      label: t('Messages'), badge: unread.messages },
+    { id: 'profile',  icon: '⚙️',      label: t('Profile'),  badge: 0 },
+    { id: 'billing',  icon: '💳',      label: t('Plan'),     badge: isPastDue ? 1 : 0 },
   ];
 
   if (!onboarded) return (
@@ -184,17 +186,17 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null })
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {isTrialing && trialDaysLeft !== null && (
             <div style={{ fontSize: 11, color: '#F5A623', background: 'rgba(245,166,35,.12)', padding: '3px 10px', borderRadius: 20, fontWeight: 600 }}>
-              {trialDaysLeft}d trial left
+              {t('{n}d trial left', { n: trialDaysLeft })}
             </div>
           )}
           {status && !isPro && (
             <button onClick={() => setTab('billing')} style={{ fontSize: 11, color: 'var(--accent,#7BAAEE)', background: 'rgba(123,170,238,.12)', border: 'none', padding: '4px 10px', borderRadius: 20, fontWeight: 600, cursor: 'pointer' }}>
-              Free plan · Upgrade
+              {t('Free plan · Upgrade')}
             </button>
           )}
           {switchTo && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={switchTo.onClick}>{switchTo.label}</button>}
           <NotificationCenter userId={sitterId}/>
-          <button className="bg" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onSignOut}>Sign out</button>
+          <button className="bg" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onSignOut}>{t('Sign out')}</button>
         </div>
       </div>
 
@@ -216,7 +218,7 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null })
         <ErrorBoundary key={tab} scope={`sitter:${tab}`}>
         {isPastDue && tab !== 'billing' && (
           <div onClick={() => setTab('billing')} style={{ cursor: 'pointer', marginBottom: 14, padding: '10px 14px', background: 'rgba(224,90,90,.1)', border: '1px solid rgba(224,90,90,.25)', borderRadius: 10, fontSize: 13, color: '#E05A5A' }}>
-            ⚠️ Your last payment didn't go through. Update your card to keep your plan →
+            ⚠️ {t("Your last payment didn't go through. Update your card to keep your plan →")}
           </div>
         )}
         {tab === 'families' && (

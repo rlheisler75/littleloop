@@ -85,6 +85,10 @@ export default function ScreenSetup({ familyId, onClose }) {
               <input id={`zip-${s.id}`} className="fi" inputMode="numeric" maxLength={5} value={s.zip || ''} placeholder="65804" style={{ width: 90, marginBottom: 0 }}
                 onChange={e => setList(l => l.map(x => x.id === s.id ? { ...x, zip: e.target.value.replace(/\D/g, '') } : x))}
                 onBlur={e => { const z = e.target.value; if (!z || /^\d{5}$/.test(z)) patch(s, { zip: z || null }); else setErr(t('A ZIP code is 5 digits.')); }}/></div>
+            <div><label className="fl" htmlFor={`tu-${s.id}`}>{t('Temperature')}</label>
+              <select id={`tu-${s.id}`} className="fi" value={s.temp_unit || 'F'} style={{ width: 80, marginBottom: 0 }} onChange={e => patch(s, { temp_unit: e.target.value })}>
+                <option value="F">°F</option><option value="C">°C</option>
+              </select></div>
             <div><label className="fl" htmlFor={`df-${s.id}`}>{t('Dim from')}</label>
               <input id={`df-${s.id}`} className="fi" type="time" value={String(s.dim_from || '').slice(0, 5)} style={{ width: 120, marginBottom: 0 }} onChange={e => patch(s, { dim_from: e.target.value || null })}/></div>
             <div><label className="fl" htmlFor={`dt-${s.id}`}>{t('until')}</label>
