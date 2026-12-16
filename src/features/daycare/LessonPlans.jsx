@@ -7,7 +7,7 @@ import { addDays } from './enrollment';
 import { errText } from './api';
 import { loadStandards, stdLabel } from './standards';
 import { PickList } from './Portfolios';
-import { plain } from '../../lib/i18n';
+import { plain, useT } from '../../lib/i18n';
 
 // A week's plan, read-only (staff and parents). stdMap (optional) shows each activity's standards.
 export function LessonPlanWeek({ plan, stdMap = {}, t = plain }) {
@@ -57,6 +57,7 @@ const toDraft = p => ({ theme: p?.theme || '', goals: p?.goals || '', activities
 // Staff: one classroom's plan for one week. The director/office and the room's own teachers
 // write it; families of the room's children see it once it's shared.
 export default function LessonPlans({ facility, facilityId, rooms, myRoomId, manager }) {
+  const t = useT();
   const [roomId,  setRoomId]  = useState(() => (rooms.find(r => r.id === myRoomId) || rooms[0])?.id || null);
   const [week,    setWeek]    = useState(() => weekStart());
   const [plan,    setPlan]    = useState(undefined);   // undefined = loading, null = none
@@ -81,7 +82,7 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
   useEffect(() => { setPlan(undefined); setDraft(null); setMsg(null); load(); }, [load]);
 
   if (!rooms.length) return (
-    <div className="es"><div className="ic">🗓️</div><h3>No classrooms yet</h3><p>Lesson plans are written for each classroom. {manager ? 'Add classrooms under Rooms first.' : 'Your director hasn\'t added classrooms yet.'}</p></div>
+    <div className="es"><div className="ic">🗓️</div><h3>{t('No classrooms yet')}</h3><p>{t('Lesson plans are written for each classroom.')} {manager ? t('Add classrooms under Rooms first.') : t("Your director hasn't added classrooms yet.")}</p></div>
   );
 
   async function copyLastWeek() {
@@ -89,9 +90,9 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
     const { data } = await supabase.from('lesson_plans').select('theme, goals, activities, week_start')
       .eq('classroom_id', roomId).lt('week_start', week).order('week_start', { ascending: false }).limit(1).maybeSingle();
     setBusy(false);
-    if (!data) { setMsg({ warn: 'There\'s no earlier plan for this room to copy. Starting a blank one.' }); setDraft(blankDraft()); return; }
+    if (!data) { setMsg({ warn: t("There's no earlier plan for this room to copy. Starting a blank one.") }); setDraft(blankDraft()); return; }
     setDraft({ theme: data.theme || '', goals: data.goals || '', activities: (data.activities || []).map(a => ({ ...a, id: newId() })) });
-    setMsg({ ok: `Copied the week of ${weekText(data.week_start)}. Change what you need, then save.` });
+    setMsg({ ok: t('Copied the week of {week}. Change what you need, then save.', { week: weekText(data.week_start) }) });
   }
 
   async function save(status = null) {
@@ -109,7 +110,7 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
       res = await supabase.from('lesson_plans').update(row).eq('id', plan.id).eq('updated_at', plan.updated_at).select().maybeSingle();
       if (!res.error && !res.data) {
         setBusy(false);
-        setMsg({ err: 'Someone else changed this plan while you were editing. Copy anything you need, then reload to see their version.' });
+        setMsg({ err: t('Someone else changed this plan while you were editing. Copy anything you need, then reload to see their version.') });
         return;
       }
     } else {
@@ -118,7 +119,7 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
     setBusy(false);
     if (res.error) { setMsg({ err: errText(res.error) }); return; }
     setPlan(res.data); setDraft(null);
-    setMsg({ ok: res.data.status === 'published' ? 'Saved and shared with families.' : 'Saved as a draft. Families don\'t see it until you share it.' });
+    setMsg({ ok: res.data.status === 'published' ? t('Saved and shared with families.') : t("Saved as a draft. Families don't see it until you share it.") });
   }
 
   async function setShared(shared) {
@@ -127,7 +128,7 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
     setBusy(false);
     if (error) { setMsg({ err: errText(error) }); return; }
     setPlan(data);
-    setMsg({ ok: shared ? `Shared. Families in ${room.name} can see this week's plan.` : 'Families no longer see this plan.' });
+    setMsg({ ok: shared ? t("Shared. Families in {room} can see this week's plan.", { room: room.name }) : t('Families no longer see this plan.') });
   }
 
   async function remove() {
@@ -135,7 +136,7 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
     const { error } = await supabase.from('lesson_plans').delete().eq('id', plan.id);
     setBusy(false);
     if (error) { setMsg({ err: errText(error) }); return; }
-    setPlan(null); setDraft(null); setMsg({ ok: 'Plan deleted.' });
+    setPlan(null); setDraft(null); setMsg({ ok: t('Plan deleted.') });
   }
 
   const thisWeek = weekStart();
@@ -145,17 +146,17 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         {rooms.length > 1 ? (
-          <select className="fi" value={roomId || ''} onChange={e => setRoomId(e.target.value)} disabled={editing} aria-label="Classroom"
+          <select className="fi" value={roomId || ''} onChange={e => setRoomId(e.target.value)} disabled={editing} aria-label={t('Classroom')}
             style={{ width: 'auto', minWidth: 150, marginBottom: 0, padding: '7px 10px' }}>
-            {rooms.map(r => <option key={r.id} value={r.id}>{r.name}{r.id === myRoomId ? ' (my room)' : ''}</option>)}
+            {rooms.map(r => <option key={r.id} value={r.id}>{r.name}{r.id === myRoomId ? ' ' + t('(my room)') : ''}</option>)}
           </select>
         ) : <span style={{ fontSize: 14, fontWeight: 800 }}>{room?.name}</span>}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
-          <button className="bg" style={{ padding: '5px 11px' }} onClick={() => setWeek(w => addDays(w, -7))} disabled={editing} aria-label="Previous week">‹</button>
+          <button className="bg" style={{ padding: '5px 11px' }} onClick={() => setWeek(w => addDays(w, -7))} disabled={editing} aria-label={t('Previous week')}>‹</button>
           <button className="bg" style={{ padding: '5px 10px', fontSize: 12, minWidth: 128 }} onClick={() => setWeek(thisWeek)} disabled={editing || week === thisWeek}>
-            {week === thisWeek ? 'This week' : `Week of ${weekText(week)}`}
+            {week === thisWeek ? t('This week') : t('Week of {week}', { week: weekText(week) })}
           </button>
-          <button className="bg" style={{ padding: '5px 11px' }} onClick={() => setWeek(w => addDays(w, 7))} disabled={editing} aria-label="Next week">›</button>
+          <button className="bg" style={{ padding: '5px 11px' }} onClick={() => setWeek(w => addDays(w, 7))} disabled={editing} aria-label={t('Next week')}>›</button>
         </div>
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>{weekText(week)}</div>
@@ -168,13 +169,13 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
           onSave={() => save()} onSaveShare={() => save('published')} onCancel={() => { setDraft(null); setMsg(null); }}
           onDelete={plan ? () => setConfirmDelete(true) : null}/>
       ) : !plan ? (
-        <div className="es"><div className="ic">🗓️</div><h3>No plan for this week yet</h3>
-          <p>{canEdit ? 'Plan the week\'s activities, then share it with families so they can talk about it at home.'
-            : `${room?.name}'s teachers haven't written this week's plan yet.`}</p>
+        <div className="es"><div className="ic">🗓️</div><h3>{t('No plan for this week yet')}</h3>
+          <p>{canEdit ? t("Plan the week's activities, then share it with families so they can talk about it at home.")
+            : t("{room}'s teachers haven't written this week's plan yet.", { room: room?.name })}</p>
           {canEdit && (
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button className="bp" onClick={() => { setDraft(blankDraft()); setMsg(null); }} disabled={busy}>Start this week's plan</button>
-              <button className="bg" onClick={copyLastWeek} disabled={busy}>{busy ? <Spinner/> : 'Copy the last plan'}</button>
+              <button className="bp" onClick={() => { setDraft(blankDraft()); setMsg(null); }} disabled={busy}>{t("Start this week's plan")}</button>
+              <button className="bg" onClick={copyLastWeek} disabled={busy}>{busy ? <Spinner/> : t('Copy the last plan')}</button>
             </div>
           )}
         </div>
@@ -184,29 +185,30 @@ export default function LessonPlans({ facility, facilityId, rooms, myRoomId, man
             <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20,
               background: plan.status === 'published' ? 'rgba(58,158,122,.14)' : 'rgba(224,160,60,.15)',
               color: plan.status === 'published' ? 'var(--ok-text)' : 'var(--warn-text)' }}>
-              {plan.status === 'published' ? '✓ Shared with families' : 'Draft · families can\'t see it yet'}
+              {plan.status === 'published' ? t('✓ Shared with families') : t("Draft · families can't see it yet")}
             </span>
             <span style={{ fontSize: 11, color: 'var(--text-faint)' }}>
-              {plan.updated_by_name ? `Last edited by ${plan.updated_by_name}` : ''}
+              {plan.updated_by_name ? t('Last edited by {name}', { name: plan.updated_by_name }) : ''}
             </span>
           </div>
-          <LessonPlanWeek plan={plan} stdMap={stdMap}/>
+          <LessonPlanWeek plan={plan} stdMap={stdMap} t={t}/>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
-            {canEdit && <button className="bg" onClick={() => { setDraft(toDraft(plan)); setMsg(null); }} disabled={busy}>✏️ Edit</button>}
-            {canEdit && plan.status !== 'published' && <button className="bp" onClick={() => setShared(true)} disabled={busy}>{busy ? <Spinner/> : 'Share with families'}</button>}
-            {canEdit && plan.status === 'published' && <button className="bg" onClick={() => setShared(false)} disabled={busy}>Stop sharing</button>}
-            <button className="bg" onClick={() => printLessonPlan(plan, room?.name || '', facility?.name)}>🖨 Print for the room</button>
+            {canEdit && <button className="bg" onClick={() => { setDraft(toDraft(plan)); setMsg(null); }} disabled={busy}>✏️ {t('Edit')}</button>}
+            {canEdit && plan.status !== 'published' && <button className="bp" onClick={() => setShared(true)} disabled={busy}>{busy ? <Spinner/> : t('Share with families')}</button>}
+            {canEdit && plan.status === 'published' && <button className="bg" onClick={() => setShared(false)} disabled={busy}>{t('Stop sharing')}</button>}
+            <button className="bg" onClick={() => printLessonPlan(plan, room?.name || '', facility?.name)}>🖨 {t('Print for the room')}</button>
           </div>
         </div>
       )}
 
-      <Confirm open={confirmDelete} danger title="Delete this plan?" message={`The plan for ${room?.name}, week of ${weekText(week)}, will be removed for staff and families.`}
+      <Confirm open={confirmDelete} danger title={t('Delete this plan?')} message={t('The plan for {room}, week of {week}, will be removed for staff and families.', { room: room?.name, week: weekText(week) })}
         onConfirm={remove} onCancel={() => setConfirmDelete(false)}/>
     </div>
   );
 }
 
 function PlanEditor({ draft, setDraft, week, busy, published, stds = [], onSave, onSaveShare, onCancel, onDelete }) {
+  const t = useT();
   const stdItems = stds.map(s => ({ id: s.id, label: stdLabel(s), hint: s.area }));
   const set = (k, v) => setDraft(d => ({ ...d, [k]: v }));
   const setAct = (id, patch) => setDraft(d => ({ ...d, activities: d.activities.map(a => a.id === id ? { ...a, ...patch } : a) }));
@@ -219,11 +221,11 @@ function PlanEditor({ draft, setDraft, week, busy, published, stds = [], onSave,
   return (
     <div>
       <div className="card" style={{ padding: '14px 16px', marginBottom: 10 }}>
-        <label className="fl">Theme <span style={{ fontWeight: 400 }}>(optional)</span></label>
-        <input className="fi" value={draft.theme} onChange={e => set('theme', e.target.value)} maxLength={150} placeholder="e.g. Fall harvest"/>
-        <label className="fl">This week's goals <span style={{ fontWeight: 400 }}>(optional)</span></label>
+        <label className="fl">{t('Theme')} <span style={{ fontWeight: 400 }}>{t('(optional)')}</span></label>
+        <input className="fi" value={draft.theme} onChange={e => set('theme', e.target.value)} maxLength={150} placeholder={t('e.g. Fall harvest')}/>
+        <label className="fl">{t("This week's goals")} <span style={{ fontWeight: 400 }}>{t('(optional)')}</span></label>
         <textarea className="fi" rows={2} value={draft.goals} onChange={e => set('goals', e.target.value)} maxLength={2000}
-          placeholder="e.g. Count to 10 with objects, name fall colors, practice taking turns"/>
+          placeholder={t('e.g. Count to 10 with objects, name fall colors, practice taking turns')}/>
       </div>
 
       {DAYS.map(d => {
@@ -231,47 +233,47 @@ function PlanEditor({ draft, setDraft, week, busy, published, stds = [], onSave,
         return (
           <div key={d.n} className="card" style={{ padding: '12px 14px', marginBottom: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
-              <span style={{ fontSize: 14, fontWeight: 800 }}>{d.label}</span>
+              <span style={{ fontSize: 14, fontWeight: 800 }}>{t(d.label)}</span>
               <span style={{ fontSize: 11, color: 'var(--text-faint)' }}>{dayDate(week, d.n)}</span>
             </div>
             {acts.map(a => (
               <div key={a.id} style={{ borderTop: '1px dashed var(--border)', padding: '8px 0' }}>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <select className="fi" value={a.area} onChange={e => setAct(a.id, { area: e.target.value })} aria-label="Learning area"
+                  <select className="fi" value={a.area} onChange={e => setAct(a.id, { area: e.target.value })} aria-label={t('Learning area')}
                     style={{ width: 'auto', minWidth: 150, flex: '0 0 auto', marginBottom: 6 }}>
-                    {AREAS.map(ar => <option key={ar.id} value={ar.id}>{ar.icon} {ar.label}</option>)}
+                    {AREAS.map(ar => <option key={ar.id} value={ar.id}>{ar.icon} {t(ar.label)}</option>)}
                   </select>
                   <input className="fi" value={a.title} onChange={e => setAct(a.id, { title: e.target.value })} maxLength={150}
-                    placeholder="Activity, e.g. Leaf rubbings" aria-label="Activity" style={{ flex: 1, minWidth: 160, marginBottom: 6 }}/>
+                    placeholder={t('Activity, e.g. Leaf rubbings')} aria-label={t('Activity')} style={{ flex: 1, minWidth: 160, marginBottom: 6 }}/>
                 </div>
                 <textarea className="fi" rows={2} value={a.description || ''} onChange={e => setAct(a.id, { description: e.target.value })} maxLength={1000}
-                  placeholder="What the children will do (optional)" aria-label="Description" style={{ marginBottom: 6 }}/>
+                  placeholder={t('What the children will do (optional)')} aria-label={t('Description')} style={{ marginBottom: 6 }}/>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                   <input className="fi" value={a.materials || ''} onChange={e => setAct(a.id, { materials: e.target.value })} maxLength={300}
-                    placeholder="Materials (optional)" aria-label="Materials" style={{ flex: 1, minWidth: 160, marginBottom: 0 }}/>
+                    placeholder={t('Materials (optional)')} aria-label={t('Materials')} style={{ flex: 1, minWidth: 160, marginBottom: 0 }}/>
                   <button type="button" className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={() => everyDay(a)} disabled={!a.title.trim()}
-                    title="Add this activity to every other day">Every day</button>
-                  <button type="button" className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={() => removeAct(a.id)} aria-label={`Remove ${a.title || 'activity'}`}>✕</button>
+                    title={t('Add this activity to every other day')}>{t('Every day')}</button>
+                  <button type="button" className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={() => removeAct(a.id)} aria-label={t('Remove {name}', { name: a.title || t('activity') })}>✕</button>
                 </div>
                 {stdItems.length > 0 && (
                   <div style={{ marginTop: 6 }}>
-                    <PickList label="Standards" items={stdItems} selected={a.standards || []} max={12} onChange={v => setAct(a.id, { standards: v })}/>
+                    <PickList label={t('Standards')} items={stdItems} selected={a.standards || []} max={12} onChange={v => setAct(a.id, { standards: v })}/>
                   </div>
                 )}
               </div>
             ))}
-            <button type="button" className="bg" style={{ padding: '6px 12px', fontSize: 12, marginTop: 4 }} onClick={() => addAct(d.n)}>+ Add activity</button>
+            <button type="button" className="bg" style={{ padding: '6px 12px', fontSize: 12, marginTop: 4 }} onClick={() => addAct(d.n)}>+ {t('Add activity')}</button>
           </div>
         );
       })}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', position: 'sticky', bottom: 0, padding: '10px 0', background: 'var(--body-bg, transparent)' }}>
         <button className="bp" onClick={published ? onSave : onSaveShare} disabled={busy} style={{ flex: 1, minWidth: 160 }}>
-          {busy ? <Spinner/> : published ? 'Save (stays shared)' : 'Save and share with families'}
+          {busy ? <Spinner/> : published ? t('Save (stays shared)') : t('Save and share with families')}
         </button>
-        {!published && <button className="bg" onClick={onSave} disabled={busy}>Save draft</button>}
-        <button className="bg" onClick={onCancel} disabled={busy}>Cancel</button>
-        {onDelete && <button className="bd" style={{ padding: '8px 14px' }} onClick={onDelete} disabled={busy}>Delete</button>}
+        {!published && <button className="bg" onClick={onSave} disabled={busy}>{t('Save draft')}</button>}
+        <button className="bg" onClick={onCancel} disabled={busy}>{t('Cancel')}</button>
+        {onDelete && <button className="bd" style={{ padding: '8px 14px' }} onClick={onDelete} disabled={busy}>{t('Delete')}</button>}
       </div>
     </div>
   );

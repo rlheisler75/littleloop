@@ -7,6 +7,7 @@ import ReportCards from './ReportCards';
 import Portfolios from './Portfolios';
 import Standards from './StandardsTab';
 import WeeklyOverview from './WeeklyOverview';
+import { useT } from '../../lib/i18n';
 
 const VIEWS = [
   { id: 'plans',     icon: '🗓️', label: 'Lesson plans' },
@@ -19,6 +20,7 @@ const VIEWS = [
 
 // Learning: weekly lesson plans per classroom, each child's skills progress, and report cards.
 export default function LearningTab({ facility, facilityId, me, manager, userId }) {
+  const t = useT();
   const [view,  setView]  = useState(() => { try { return localStorage.getItem('ll_learning_view') || 'plans'; } catch { return 'plans'; } });
   const [rooms, setRooms] = useState(null);
   const [kids,  setKids]  = useState([]);
@@ -45,13 +47,13 @@ export default function LearningTab({ facility, facilityId, me, manager, userId 
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>Learning</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{t('Learning')}</div>
         <div style={{ display: 'inline-flex', flexWrap: 'wrap', padding: 3, borderRadius: 12, background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
           {VIEWS.map(v => (
             <button key={v.id} type="button" onClick={() => pick(v.id)} aria-pressed={view === v.id}
               style={{ padding: '6px 11px', borderRadius: 9, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap',
                 background: view === v.id ? 'var(--accent)' : 'transparent', color: view === v.id ? '#fff' : 'var(--text-dim)' }}>
-              {v.icon} {v.label}
+              {v.icon} {t(v.label)}
             </button>
           ))}
         </div>

@@ -8,7 +8,7 @@ import { careKind } from './care';
 import { errText } from './api';
 import { buildWeekSnapshot, photoUrls, printWeeklyOverview } from './standards';
 import { EntryCard } from './Portfolios';
-import { plain, locale } from '../../lib/i18n';
+import { plain, locale, useT, tc } from '../../lib/i18n';
 
 const COUNT_KINDS = ['meal', 'bottle', 'nap', 'diaper', 'potty', 'activity'];
 
@@ -78,6 +78,7 @@ export function WeeklyView({ ov, t = plain }) {
 
 // Staff: write and send each child's weekly overview
 export default function WeeklyOverview({ facility, facilityId, rooms, kids, myRoomId }) {
+  const t = useT();
   const [roomId, setRoomId] = useState(() => (rooms.find(r => r.id === myRoomId) || rooms[0])?.id || 'all');
   const [week,   setWeek]   = useState(() => weekStart());
   const [ovs,    setOvs]    = useState(null);
@@ -103,7 +104,7 @@ export default function WeeklyOverview({ facility, facilityId, rooms, kids, myRo
         if (error) throw error;
         n++;
       }
-      setMsg({ ok: n ? `Started ${n} draft${n === 1 ? '' : 's'}. Open each to add a note, then send.` : 'Everyone already has one.' });
+      setMsg({ ok: n ? t(n === 1 ? 'Started {n} draft. Open each to add a note, then send.' : 'Started {n} drafts. Open each to add a note, then send.', { n }) : t('Everyone already has one.') });
     } catch (e) { setMsg({ err: errText(e) }); }
     setBusy(false); load();
   }
@@ -114,42 +115,42 @@ export default function WeeklyOverview({ facility, facilityId, rooms, kids, myRo
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-        <select className="fi" value={roomId} onChange={e => setRoomId(e.target.value)} aria-label="Classroom" style={{ width: 'auto', minWidth: 140, marginBottom: 0, padding: '7px 10px' }}>
-          {rooms.length > 1 && <option value="all">All rooms</option>}
-          {rooms.map(r => <option key={r.id} value={r.id}>{r.name}{r.id === myRoomId ? ' (my room)' : ''}</option>)}
+        <select className="fi" value={roomId} onChange={e => setRoomId(e.target.value)} aria-label={t('Classroom')} style={{ width: 'auto', minWidth: 140, marginBottom: 0, padding: '7px 10px' }}>
+          {rooms.length > 1 && <option value="all">{t('All rooms')}</option>}
+          {rooms.map(r => <option key={r.id} value={r.id}>{r.name}{r.id === myRoomId ? ' ' + t('(my room)') : ''}</option>)}
         </select>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
-          <button className="bg" style={{ padding: '5px 11px' }} onClick={() => setWeek(w => addDays(w, -7))} aria-label="Previous week">‹</button>
+          <button className="bg" style={{ padding: '5px 11px' }} onClick={() => setWeek(w => addDays(w, -7))} aria-label={t('Previous week')}>‹</button>
           <button className="bg" style={{ padding: '5px 10px', fontSize: 12, minWidth: 128 }} onClick={() => setWeek(thisWeek)} disabled={week === thisWeek}>
-            {week === thisWeek ? 'This week' : `Week of ${weekText(week)}`}
+            {week === thisWeek ? t('This week') : t('Week of {week}', { week: weekText(week) })}
           </button>
-          <button className="bg" style={{ padding: '5px 11px' }} onClick={() => setWeek(w => addDays(w, 7))} disabled={week >= thisWeek} aria-label="Next week">›</button>
+          <button className="bg" style={{ padding: '5px 11px' }} onClick={() => setWeek(w => addDays(w, 7))} disabled={week >= thisWeek} aria-label={t('Next week')}>›</button>
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-        <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>{weekText(week)} · {sent} of {roomKids.length} sent</span>
+        <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>{weekText(week)} · {t('{sent} of {total} sent', { sent, total: roomKids.length })}</span>
         {ovs && roomKids.some(k => !ovs[k.id]) && (
-          <button className="bg" style={{ marginLeft: 'auto', padding: '5px 12px', fontSize: 12 }} onClick={prepareAll} disabled={busy}>{busy ? <Spinner/> : 'Start drafts for everyone'}</button>
+          <button className="bg" style={{ marginLeft: 'auto', padding: '5px 12px', fontSize: 12 }} onClick={prepareAll} disabled={busy}>{busy ? <Spinner/> : t('Start drafts for everyone')}</button>
         )}
       </div>
       {msg && <div className={`al ${msg.err ? 'al-e' : 'al-s'}`}>{msg.err || msg.ok}</div>}
 
       {ovs === null ? <div style={{ textAlign: 'center', padding: 40 }}><Spinner size={22}/></div>
-      : !roomKids.length ? <div className="es"><div className="ic">🗞️</div><h3>No children in this room</h3></div>
+      : !roomKids.length ? <div className="es"><div className="ic">🗞️</div><h3>{t('No children in this room')}</h3></div>
       : (
         <div className="card" style={{ padding: 0 }}>
           {roomKids.map((k, i) => {
             const o = ovs[k.id];
-            const st = !o ? { t: 'Not started', c: 'var(--text-faint)' }
-              : o.status === 'draft' ? { t: 'Draft', c: 'var(--warn-text)' }
-              : o.parent_seen_at ? { t: '✓ Seen by family', c: 'var(--ok-text)' } : { t: 'Sent', c: 'var(--ok-text)' };
+            const st = !o ? { t: t('Not started'), c: 'var(--text-faint)' }
+              : o.status === 'draft' ? { t: t('Draft'), c: 'var(--warn-text)' }
+              : o.parent_seen_at ? { t: t('✓ Seen by family'), c: 'var(--ok-text)' } : { t: tc('card', 'Sent'), c: 'var(--ok-text)' };
             return (
               <button key={k.id} type="button" onClick={() => setOpen(k)}
                 style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '10px 14px', border: 'none', borderTop: i ? '1px solid var(--border)' : 'none', background: 'transparent', color: 'var(--text)', cursor: 'pointer', textAlign: 'left' }}>
                 <span style={{ fontSize: 20 }}>{k.avatar || '🧒'}</span>
                 <span style={{ flex: 1, fontSize: 13, fontWeight: 700 }}>{childName(k)}</span>
                 <span style={{ fontSize: 12, fontWeight: 700, color: st.c }}>{st.t}</span>
-                <span style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 700 }}>{!o ? 'Write' : o.status === 'draft' ? 'Finish' : 'View'} →</span>
+                <span style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 700 }}>{!o ? t('Write') : o.status === 'draft' ? t('Finish') : t('View')} →</span>
               </button>
             );
           })}
@@ -158,12 +159,13 @@ export default function WeeklyOverview({ facility, facilityId, rooms, kids, myRo
 
       {open && <OverviewModal facility={facility} facilityId={facilityId} child={open} week={week} ov={ovs?.[open.id] || null}
         roomName={rooms.find(r => r.id === open.classroom_id)?.name}
-        onClose={() => setOpen(null)} onChanged={t => { if (t) setMsg({ ok: t }); setOpen(null); load(); }}/>}
+        onClose={() => setOpen(null)} onChanged={m => { if (m) setMsg({ ok: m }); setOpen(null); load(); }}/>}
     </div>
   );
 }
 
 function OverviewModal({ facility, facilityId, child, week, ov, roomName, onClose, onChanged }) {
+  const t = useT();
   const [snapshot, setSnapshot] = useState(ov?.snapshot || null);
   const [note, setNote] = useState(ov?.note || '');
   const [busy, setBusy] = useState(false);
@@ -188,44 +190,46 @@ function OverviewModal({ facility, facilityId, child, week, ov, roomName, onClos
       const { error } = await supabase.functions.invoke('daycare-notify', { body: { kind: 'weekly_overview', overviewId: res.data.id } });
       if (error) console.warn('daycare-notify weekly', error);
     }
-    onChanged(send ? `Sent ${childName(child)}'s week to the family.` : 'Draft saved.');
+    onChanged(send ? t("Sent {name}'s week to the family.", { name: childName(child) }) : t('Draft saved.'));
   }
 
   async function discard() {
     setBusy(true);
     const { error } = await supabase.from('weekly_overviews').delete().eq('id', ov.id);
     if (error) { setBusy(false); setErr(errText(error)); return; }
-    onChanged('Draft deleted.');
+    onChanged(t('Draft deleted.'));
   }
 
   return (
     <Modal open onClose={busy ? undefined : onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{childName(child)}'s week</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{t("{name}'s week", { name: childName(child) })}</div>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>
-        {weekText(week)}{roomName ? ` · ${roomName}` : ''}{sent ? ` · Sent by ${ov.sent_by_name || 'staff'}${ov.parent_seen_at ? ' · seen by the family' : ''}` : ''}
+        {weekText(week)}{roomName ? ` · ${roomName}` : ''}{sent ? ` · ${t('Sent by {name}', { name: ov.sent_by_name || t('staff') })}${ov.parent_seen_at ? ` · ${t('seen by the family')}` : ''}` : ''}
       </div>
       {!sent && (
         <>
-          <label className="fl">A note to the family</label>
+          <label className="fl">{t('A note to the family')}</label>
           <textarea className="fi" rows={4} value={note} onChange={e => setNote(e.target.value)} maxLength={2000}
-            placeholder="e.g. Emma loved our pumpkin week! She counted seeds up to 15 and told everyone about her trip to the farm."/>
+            placeholder={t('e.g. Emma loved our pumpkin week! She counted seeds up to 15 and told everyone about her trip to the farm.')}/>
         </>
       )}
       {snapshot === null ? <div style={{ textAlign: 'center', padding: 24 }}><Spinner size={20}/></div>
-        : <WeeklyView ov={{ ...(ov || {}), id: ov?.id || 'new', note: sent ? ov.note : null, snapshot }}/>}
+        : <WeeklyView ov={{ ...(ov || {}), id: ov?.id || 'new', note: sent ? ov.note : null, snapshot }} t={t}/>}
       {!sent && snapshot?.unshared_entries > 0 && (
         <div className="al al-w" style={{ marginTop: 10 }}>
-          {snapshot.unshared_entries} portfolio entr{snapshot.unshared_entries === 1 ? 'y' : 'ies'} from this week {snapshot.unshared_entries === 1 ? "isn't" : "aren't"} shared, so {snapshot.unshared_entries === 1 ? "it's" : "they're"} left out. Share them under Portfolios, then refresh.
+          {t(snapshot.unshared_entries === 1
+            ? "{n} portfolio entry from this week isn't shared, so it's left out. Share it under Portfolios, then refresh."
+            : "{n} portfolio entries from this week aren't shared, so they're left out. Share them under Portfolios, then refresh.", { n: snapshot.unshared_entries })}
         </div>
       )}
       {err && <div className="al al-e" style={{ marginTop: 10 }}>{err}</div>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-        {!sent && <button className="bp" style={{ flex: 1, minWidth: 150 }} onClick={() => save(true)} disabled={busy || !snapshot}>{busy ? <Spinner/> : 'Send to family'}</button>}
-        {!sent && <button className="bg" onClick={() => save(false)} disabled={busy || !snapshot}>Save draft</button>}
-        {!sent && <button className="bg" onClick={rebuild} disabled={busy || !snapshot}>↻ Refresh</button>}
-        {sent && <button className="bg" onClick={() => printWeeklyOverview(ov, child, facility?.name, roomName)}>🖨 Print</button>}
-        {ov && !sent && <button className="bd" style={{ padding: '8px 14px' }} onClick={discard} disabled={busy}>Delete</button>}
-        <button className="bg" onClick={onClose} disabled={busy}>Close</button>
+        {!sent && <button className="bp" style={{ flex: 1, minWidth: 150 }} onClick={() => save(true)} disabled={busy || !snapshot}>{busy ? <Spinner/> : t('Send to family')}</button>}
+        {!sent && <button className="bg" onClick={() => save(false)} disabled={busy || !snapshot}>{t('Save draft')}</button>}
+        {!sent && <button className="bg" onClick={rebuild} disabled={busy || !snapshot}>↻ {t('Refresh')}</button>}
+        {sent && <button className="bg" onClick={() => printWeeklyOverview(ov, child, facility?.name, roomName)}>🖨 {t('Print')}</button>}
+        {ov && !sent && <button className="bd" style={{ padding: '8px 14px' }} onClick={discard} disabled={busy}>{t('Delete')}</button>}
+        <button className="bg" onClick={onClose} disabled={busy}>{t('Close')}</button>
       </div>
     </Modal>
   );
