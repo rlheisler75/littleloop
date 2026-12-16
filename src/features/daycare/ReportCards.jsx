@@ -6,14 +6,14 @@ import { LEVELS, levelOf, byDomain, bandForDob, bandOf, defaultPeriod, loadSkill
 import { notifyParents } from './care';
 import { fmtDate, fmtStamp } from './enrollment';
 import { errText } from './api';
-import { plain } from '../../lib/i18n';
+import { plain, useT, locale, t as tr, tc } from '../../lib/i18n';
 
-const when = ts => new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = ts => new Date(ts).toLocaleString(locale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export function CardStatus({ card }) {
-  const [label, bg, fg] = card.status === 'draft' ? ['Draft', 'rgba(224,160,60,.15)', 'var(--warn-text)']
-    : card.parent_seen_at ? ['Read by family', 'rgba(58,158,122,.14)', 'var(--ok-text)']
-    : ['Sent', 'color-mix(in srgb,var(--accent) 12%,transparent)', 'var(--accent)'];
+  const [label, bg, fg] = card.status === 'draft' ? [tr('Draft'), 'rgba(224,160,60,.15)', 'var(--warn-text)']
+    : card.parent_seen_at ? [tr('Read by family'), 'rgba(58,158,122,.14)', 'var(--ok-text)']
+    : [tc('card', 'Sent'), 'color-mix(in srgb,var(--accent) 12%,transparent)', 'var(--accent)'];
   return <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20, background: bg, color: fg }}>{label}</span>;
 }
 
@@ -61,7 +61,8 @@ export function ReportCardView({ card, t = plain }) {
 // Staff: report cards. A teacher (or the office) drafts them, pre-filled from each child's
 // skills; the director or office sends them to the family, who reads and acknowledges them.
 export default function ReportCards({ facility, facilityId, rooms, kids, myRoomId, manager, userId }) {
-  const [rows,    setRows]    = useState(null);
+  useT();
+  const [rows,   setRows]    = useState(null);
   const [extra,   setExtra]   = useState({});       // children no longer enrolled, by id
   const [filter,  setFilter]  = useState('draft');
   const [creating, setCreating] = useState(false);
@@ -91,21 +92,21 @@ export default function ReportCards({ facility, facilityId, rooms, kids, myRoomI
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-        {[{ id: 'draft', label: 'Drafts', n: drafts }, { id: 'sent', label: 'Sent', n: rows.length - drafts }, { id: 'all', label: 'All', n: rows.length }].map(f => (
+        {[{ id: 'draft', label: tr('Drafts'), n: drafts }, { id: 'sent', label: tc('cards', 'Sent'), n: rows.length - drafts }, { id: 'all', label: tc('cards', 'All'), n: rows.length }].map(f => (
           <button key={f.id} className="chip" onClick={() => setFilter(f.id)}
             style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700, background: filter === f.id ? 'var(--accent)' : undefined, color: filter === f.id ? '#fff' : undefined }}>
             {f.label}{f.n > 0 ? ` · ${f.n}` : ''}
           </button>
         ))}
-        <button className="bp" style={{ marginLeft: 'auto', padding: '8px 14px', fontSize: 13 }} onClick={() => setCreating(true)} disabled={!myRooms.length}>+ New report cards</button>
+        <button className="bp" style={{ marginLeft: 'auto', padding: '8px 14px', fontSize: 13 }} onClick={() => setCreating(true)} disabled={!myRooms.length}>+ {tr('New report cards')}</button>
       </div>
-      {!myRooms.length && <div className="al al-w">You need a home classroom to write report cards. Your director can set it under Staff.</div>}
-      {manager && drafts > 0 && filter !== 'draft' && <div className="al al-w">{drafts} draft{drafts === 1 ? '' : 's'} waiting to be reviewed and sent.</div>}
+      {!myRooms.length && <div className="al al-w">{tr('You need a home classroom to write report cards. Your director can set it under Staff.')}</div>}
+      {manager && drafts > 0 && filter !== 'draft' && <div className="al al-w">{drafts === 1 ? tr('1 draft waiting to be reviewed and sent.') : tr('{n} drafts waiting to be reviewed and sent.', { n: drafts })}</div>}
 
       {rows.length === 0 ? (
-        <div className="es"><div className="ic">🎓</div><h3>No report cards yet</h3>
-          <p>Create report cards for a classroom and each one starts filled in from the child's skills. Add comments, then {manager ? 'send them' : 'your director or office sends them'} to families.</p></div>
-      ) : shown.length === 0 ? <div className="al al-s">Nothing here.</div> : (
+        <div className="es"><div className="ic">🎓</div><h3>{tr('No report cards yet')}</h3>
+          <p>{tr("Create report cards for a classroom and each one starts filled in from the child's skills.")} {manager ? tr('Add comments, then send them to families.') : tr('Add comments, then your director or office sends them to families.')}</p></div>
+      ) : shown.length === 0 ? <div className="al al-s">{tr('Nothing here.')}</div> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {shown.map(r => {
             const c = kid(r.child_id);
@@ -116,7 +117,7 @@ export default function ReportCards({ facility, facilityId, rooms, kids, myRoomI
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{childName(c)} · {r.period}</span>
                   <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {[roomName(r.classroom_id), r.status === 'draft' ? `by ${r.updated_by_name || r.created_by_name || 'staff'}` : `sent ${fmtStamp(r.sent_at)}`].filter(Boolean).join(' · ')}
+                    {[roomName(r.classroom_id), r.status === 'draft' ? tr('by {name}', { name: r.updated_by_name || r.created_by_name || tr('staff') }) : tr('sent {date}', { date: fmtStamp(r.sent_at) })].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 <CardStatus card={r}/>
@@ -138,6 +139,7 @@ export default function ReportCards({ facility, facilityId, rooms, kids, myRoomI
 }
 
 function NewCards({ facilityId, rooms, kids, existing, onClose, onCreated }) {
+  useT();
   const def = defaultPeriod();
   const [period, setPeriod] = useState(def.period);
   const [start,  setStart]  = useState(def.start);
@@ -149,12 +151,12 @@ function NewCards({ facilityId, rooms, kids, existing, onClose, onCreated }) {
 
   async function create(e) {
     e.preventDefault();
-    if (!period.trim()) { setError('Name the period, e.g. Fall 2026.'); return; }
-    if (start && end && end < start) { setError('The end date is before the start date.'); return; }
+    if (!period.trim()) { setError(tr('Name the period, e.g. Fall 2026.')); return; }
+    if (start && end && end < start) { setError(tr('The end date is before the start date.')); return; }
     const [kind, id] = target.split(':');
     const list = kind === 'room' ? eligible.filter(k => k.classroom_id === id) : eligible.filter(k => k.id === id);
     const fresh = list.filter(k => !existing.some(r => r.child_id === k.id && r.period.trim().toLowerCase() === period.trim().toLowerCase()));
-    if (!fresh.length) { setError(list.length ? `Everyone here already has a ${period.trim()} report card.` : 'No children to create report cards for.'); return; }
+    if (!fresh.length) { setError(list.length ? tr('Everyone here already has a {period} report card.', { period: period.trim() }) : tr('No children to create report cards for.')); return; }
     setBusy(true); setError(null);
     const [skills, latest] = await Promise.all([loadSkills(facilityId), loadLatestLevels(facilityId, fresh.map(k => k.id), end || null)]);
     const rowsToAdd = fresh.map(k => {
@@ -170,26 +172,26 @@ function NewCards({ facilityId, rooms, kids, existing, onClose, onCreated }) {
 
   return (
     <Modal open onClose={() => !busy && onClose()}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 2 }}>New report cards</div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>Each one starts as a draft, filled in from the child's latest skill levels up to the end date.</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 2 }}>{tr('New report cards')}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>{tr("Each one starts as a draft, filled in from the child's latest skill levels up to the end date.")}</div>
       {error && <div className="al al-e">{error}</div>}
       <form onSubmit={create}>
-        <label className="fl">Period</label>
-        <input className="fi" value={period} onChange={e => setPeriod(e.target.value)} maxLength={80} placeholder="e.g. Fall 2026"/>
+        <label className="fl">{tr('Period')}</label>
+        <input className="fi" value={period} onChange={e => setPeriod(e.target.value)} maxLength={80} placeholder={tr('e.g. Fall 2026')}/>
         <div style={{ display: 'flex', gap: 10 }}>
-          <div style={{ flex: 1 }}><label className="fl">From</label><input className="fi" type="date" value={start} onChange={e => setStart(e.target.value)}/></div>
-          <div style={{ flex: 1 }}><label className="fl">To</label><input className="fi" type="date" value={end} onChange={e => setEnd(e.target.value)}/></div>
+          <div style={{ flex: 1 }}><label className="fl">{tr('From')}</label><input className="fi" type="date" value={start} onChange={e => setStart(e.target.value)}/></div>
+          <div style={{ flex: 1 }}><label className="fl">{tr('To')}</label><input className="fi" type="date" value={end} onChange={e => setEnd(e.target.value)}/></div>
         </div>
-        <label className="fl">For</label>
+        <label className="fl">{tr('For')}</label>
         <select className="fi" value={target} onChange={e => setTarget(e.target.value)}>
-          {rooms.map(r => <option key={r.id} value={`room:${r.id}`}>Everyone in {r.name} ({eligible.filter(k => k.classroom_id === r.id).length})</option>)}
-          <optgroup label="One child">
+          {rooms.map(r => <option key={r.id} value={`room:${r.id}`}>{tr('Everyone in {room} ({n})', { room: r.name, n: eligible.filter(k => k.classroom_id === r.id).length })}</option>)}
+          <optgroup label={tr('One child')}>
             {eligible.map(k => <option key={k.id} value={`child:${k.id}`}>{childName(k)}</option>)}
           </optgroup>
         </select>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button type="submit" className="bp full" disabled={busy}>{busy ? <Spinner/> : 'Create drafts'}</button>
-          <button type="button" className="bg" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="submit" className="bp full" disabled={busy}>{busy ? <Spinner/> : tr('Create drafts')}</button>
+          <button type="button" className="bg" onClick={onClose} disabled={busy}>{tr('Cancel')}</button>
         </div>
       </form>
     </Modal>
@@ -197,7 +199,8 @@ function NewCards({ facilityId, rooms, kids, existing, onClose, onCreated }) {
 }
 
 function CardEditor({ card, child, facility, roomName, manager, userId, onClose, onChanged }) {
-  const [f, setF] = useState(() => ({ period: card.period, skills: card.skills || [], comments: card.comments || {}, summary: card.summary || '', next_steps: card.next_steps || '' }));
+  useT();
+  const [f,setF] = useState(() => ({ period: card.period, skills: card.skills || [], comments: card.comments || {}, summary: card.summary || '', next_steps: card.next_steps || '' }));
   const [stamp, setStamp] = useState(card.updated_at);
   const [dirty, setDirty] = useState(false);
   const [busy,  setBusy]  = useState(false);
@@ -209,7 +212,7 @@ function CardEditor({ card, child, facility, roomName, manager, userId, onClose,
   const canDelete = manager || card.created_by === userId;
 
   async function save() {
-    if (!f.period.trim()) { setMsg({ err: 'Name the period.' }); return false; }
+    if (!f.period.trim()) { setMsg({ err: tr('Name the period.') }); return false; }
     const comments = Object.fromEntries(Object.entries(f.comments).map(([k, v]) => [k, (v || '').trim().slice(0, 2000)]).filter(([, v]) => v));
     setBusy(true); setMsg(null);
     const { data, error } = await supabase.from('report_cards')
@@ -217,7 +220,7 @@ function CardEditor({ card, child, facility, roomName, manager, userId, onClose,
       .eq('id', card.id).eq('updated_at', stamp).select('updated_at').maybeSingle();
     setBusy(false);
     if (error) { setMsg({ err: errText(error) }); return false; }
-    if (!data) { setMsg({ err: 'Someone else changed this report card while you had it open. Copy your comments, then close and reopen it.' }); return false; }
+    if (!data) { setMsg({ err: tr('Someone else changed this report card while you had it open. Copy your comments, then close and reopen it.') }); return false; }
     setStamp(data.updated_at); setDirty(false); onChanged();
     return true;
   }
@@ -228,7 +231,7 @@ function CardEditor({ card, child, facility, roomName, manager, userId, onClose,
     const [skills, latest] = await Promise.all([loadSkills(card.facility_id), loadLatestLevels(card.facility_id, [card.child_id], card.period_end || null)]);
     setBusy(false);
     set('skills', snapshotSkills(skills, band, latest[card.child_id]));
-    setMsg({ ok: 'Levels updated from the skills tracker. Save to keep them.' });
+    setMsg({ ok: tr('Levels updated from the skills tracker. Save to keep them.') });
   }
 
   async function send() {
@@ -239,7 +242,7 @@ function CardEditor({ card, child, facility, roomName, manager, userId, onClose,
     const warn = await notifyParents({ kind: 'report_card', reportCardId: card.id });
     setBusy(false);
     onChanged();
-    setMsg(warn ? { warn: `Sent. ${warn}` } : { ok: `Sent to ${childName(child)}'s family.` });
+    setMsg(warn ? { warn: tr('Sent.') + ' ' + warn } : { ok: tr("Sent to {name}'s family.", { name: childName(child) }) });
   }
 
   async function remove() {
@@ -257,60 +260,61 @@ function CardEditor({ card, child, facility, roomName, manager, userId, onClose,
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
         <div>
           <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{child?.avatar || '🎓'} {childName(child)}</div>
-          <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{[roomName, bandOf(card.band).label !== roomName && `${bandOf(card.band).label} skills`, `${assessed} of ${f.skills.length} skills assessed`].filter(Boolean).join(' · ')}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{[roomName, bandOf(card.band).label !== roomName && tr('{band} skills', { band: tr(bandOf(card.band).label) }), tr('{n} of {total} skills assessed', { n: assessed, total: f.skills.length })].filter(Boolean).join(' · ')}</div>
         </div>
         <CardStatus card={card}/>
       </div>
       {msg && <div className={`al ${msg.err ? 'al-e' : msg.warn ? 'al-w' : 'al-s'}`} style={{ marginTop: 8 }}>{msg.err || msg.warn || msg.ok}</div>}
 
       <div style={{ maxHeight: '52vh', overflowY: 'auto', margin: '10px 0' }}>
-        <label className="fl">Period</label>
+        <label className="fl">{tr('Period')}</label>
         <input className="fi" value={f.period} onChange={e => set('period', e.target.value)} maxLength={80}/>
-        {sections.length === 0 && <div className="al al-w">No skills on the checklist for this age group. You can still write a summary.</div>}
+        {sections.length === 0 && <div className="al al-w">{tr('No skills on the checklist for this age group. You can still write a summary.')}</div>}
         {sections.map(d => (
           <div key={d.id} style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 4 }}>{d.icon} {d.label}</div>
+            <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 4 }}>{d.icon} {tr(d.label)}</div>
             {d.items.map(s => (
               <div key={s.skill_id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0' }}>
                 <span style={{ flex: 1, fontSize: 12 }}>{s.name}</span>
                 <select className="fi" value={s.level || ''} onChange={e => setLevel(s.skill_id, e.target.value)} aria-label={s.name}
                   style={{ width: 128, marginBottom: 0, padding: '4px 6px', fontSize: 12, color: s.level ? levelOf(s.level)?.color : 'var(--text-faint)', fontWeight: 700 }}>
-                  <option value="">Not assessed</option>
-                  {LEVELS.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
+                  <option value="">{tr('Not assessed')}</option>
+                  {LEVELS.map(l => <option key={l.id} value={l.id}>{tr(l.label)}</option>)}
                 </select>
               </div>
             ))}
             <textarea className="fi" rows={2} value={f.comments[d.id] || ''} onChange={e => setComment(d.id, e.target.value)} maxLength={2000}
-              placeholder={`Comment on ${d.label.toLowerCase()} (optional)`} style={{ marginTop: 4, marginBottom: 0, fontSize: 12 }}/>
+              placeholder={tr('Comment on {area} (optional)', { area: tr(d.label).toLowerCase() })} style={{ marginTop: 4, marginBottom: 0, fontSize: 12 }}/>
           </div>
         ))}
-        <label className="fl">Strengths and highlights</label>
-        <textarea className="fi" rows={3} value={f.summary} onChange={e => set('summary', e.target.value)} maxLength={3000} placeholder="How the term went, what they enjoy, what they're proud of"/>
-        <label className="fl">Next steps</label>
-        <textarea className="fi" rows={2} value={f.next_steps} onChange={e => set('next_steps', e.target.value)} maxLength={2000} placeholder="Goals for next term, and ideas to try at home"/>
-        <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Skills left as "Not assessed" don't show on the family's copy.</div>
+        <label className="fl">{tr('Strengths and highlights')}</label>
+        <textarea className="fi" rows={3} value={f.summary} onChange={e => set('summary', e.target.value)} maxLength={3000} placeholder={tr("How the term went, what they enjoy, what they're proud of")}/>
+        <label className="fl">{tr('Next steps')}</label>
+        <textarea className="fi" rows={2} value={f.next_steps} onChange={e => set('next_steps', e.target.value)} maxLength={2000} placeholder={tr('Goals for next term, and ideas to try at home')}/>
+        <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{tr('Skills left as "Not assessed" don\'t show on the family\'s copy.')}</div>
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {manager && <button className="bp" style={{ flex: 1, minWidth: 150 }} onClick={send} disabled={busy}>{busy ? <Spinner/> : 'Send to the family'}</button>}
-        <button className={manager ? 'bg' : 'bp'} onClick={save} disabled={busy || !dirty} style={manager ? {} : { flex: 1 }}>{busy && !manager ? <Spinner/> : dirty ? 'Save' : 'Saved'}</button>
-        <button className="bg" onClick={() => setAsk('refresh')} disabled={busy} title="Pull the latest levels from the skills tracker">↻ Levels</button>
-        <button className="bg" onClick={() => printReportCard({ ...card, ...f }, child, facility?.name, roomName)}>🖨</button>
-        {canDelete && <button className="bd" style={{ padding: '8px 12px' }} onClick={() => setAsk('delete')} disabled={busy}>Delete</button>}
-        <button className="bg" onClick={onClose} disabled={busy}>Close</button>
+        {manager && <button className="bp" style={{ flex: 1, minWidth: 150 }} onClick={send} disabled={busy}>{busy ? <Spinner/> : tr('Send to the family')}</button>}
+        <button className={manager ? 'bg' : 'bp'} onClick={save} disabled={busy || !dirty} style={manager ? {} : { flex: 1 }}>{busy && !manager ? <Spinner/> : dirty ? tr('Save') : tr('Saved')}</button>
+        <button className="bg" onClick={() => setAsk('refresh')} disabled={busy} title={tr('Pull the latest levels from the skills tracker')}>↻ {tr('Levels')}</button>
+        <button className="bg" onClick={() => printReportCard({ ...card, ...f }, child, facility?.name, roomName)} aria-label={tr('Print')}>🖨</button>
+        {canDelete && <button className="bd" style={{ padding: '8px 12px' }} onClick={() => setAsk('delete')} disabled={busy}>{tr('Delete')}</button>}
+        <button className="bg" onClick={onClose} disabled={busy}>{tr('Close')}</button>
       </div>
-      {!manager && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8 }}>Your director or office reviews and sends report cards to families.</div>}
+      {!manager && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8 }}>{tr('Your director or office reviews and sends report cards to families.')}</div>}
 
-      <Confirm open={ask === 'delete'} danger title="Delete this draft?" message={`${childName(child)}'s ${card.period} report card will be deleted.`}
+      <Confirm open={ask === 'delete'} danger title={tr('Delete this draft?')} message={tr("{name}'s {period} report card will be deleted.", { name: childName(child), period: card.period })}
         onConfirm={remove} onCancel={() => setAsk(null)}/>
-      <Confirm open={ask === 'refresh'} title="Update the levels?" message="Every skill's level is replaced with the latest one from the skills tracker (up to the period's end date). Your comments stay."
+      <Confirm open={ask === 'refresh'} title={tr('Update the levels?')} message={tr("Every skill's level is replaced with the latest one from the skills tracker (up to the period's end date). Your comments stay.")}
         onConfirm={refresh} onCancel={() => setAsk(null)}/>
     </Modal>
   );
 }
 
 function CardDetail({ card, child, facility, roomName, manager, onClose, onChanged }) {
-  const [note,   setNote]   = useState('');
+  useT();
+  const [note,  setNote]   = useState('');
   const [adding, setAdding] = useState(false);
   const [busy,   setBusy]   = useState(false);
   const [msg,    setMsg]    = useState(null);
@@ -320,7 +324,7 @@ function CardDetail({ card, child, facility, roomName, manager, onClose, onChang
     const { error } = await supabase.rpc('add_report_card_note', { p_id: card.id, p_text: note });
     setBusy(false);
     if (error) { setMsg({ err: errText(error) }); return; }
-    setNote(''); setAdding(false); setMsg({ ok: 'Note added. The family sees it on the report card.' });
+    setNote(''); setAdding(false); setMsg({ ok: tr('Note added. The family sees it on the report card.') });
     onChanged();
   }
 
@@ -330,31 +334,31 @@ function CardDetail({ card, child, facility, roomName, manager, onClose, onChang
         <div>
           <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{child?.avatar || '🎓'} {childName(child)}: {card.period}</div>
           <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>
-            {[roomName, card.period_start && card.period_end && `${fmtDate(card.period_start)} – ${fmtDate(card.period_end)}`, card.sent_at && `sent ${when(card.sent_at)}${card.sent_by_name ? ` by ${card.sent_by_name}` : ''}`].filter(Boolean).join(' · ')}
+            {[roomName, card.period_start && card.period_end && `${fmtDate(card.period_start)} – ${fmtDate(card.period_end)}`, card.sent_at && (card.sent_by_name ? tr('sent {date} by {name}', { date: when(card.sent_at), name: card.sent_by_name }) : tr('sent {date}', { date: when(card.sent_at) }))].filter(Boolean).join(' · ')}
           </div>
         </div>
         <CardStatus card={card}/>
       </div>
       {msg && <div className={`al ${msg.err ? 'al-e' : 'al-s'}`}>{msg.err || msg.ok}</div>}
       <div style={{ maxHeight: '50vh', overflowY: 'auto', margin: '8px 0 12px' }}>
-        <ReportCardView card={card}/>
+        <ReportCardView card={card} t={tr}/>
         {card.parent_seen_at && (
           <div className="al al-s" style={{ marginTop: 10, fontSize: 12 }}>
-            Read by {card.parent_seen_name} · {when(card.parent_seen_at)}{card.parent_comment && <><br/><strong>Their note:</strong> {card.parent_comment}</>}
+            {tr('Read by {name}', { name: card.parent_seen_name })} · {when(card.parent_seen_at)}{card.parent_comment && <><br/><strong>{tr('Their note:')}</strong> {card.parent_comment}</>}
           </div>
         )}
       </div>
       {adding && (
         <>
-          <label className="fl">Note for the family</label>
-          <textarea className="fi" rows={3} value={note} onChange={e => setNote(e.target.value)} maxLength={2000} placeholder="A correction or something to add. The report card itself doesn't change."/>
+          <label className="fl">{tr('Note for the family')}</label>
+          <textarea className="fi" rows={3} value={note} onChange={e => setNote(e.target.value)} maxLength={2000} placeholder={tr("A correction or something to add. The report card itself doesn't change.")}/>
         </>
       )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {manager && !adding && <button className="bg" onClick={() => setAdding(true)}>Add a note</button>}
-        {adding && <button className="bp" onClick={addNote} disabled={busy || note.trim().length < 3}>{busy ? <Spinner/> : 'Save note'}</button>}
-        <button className="bg" onClick={() => printReportCard(card, child, facility?.name, roomName)}>🖨 Print</button>
-        <button className="bg" onClick={onClose} disabled={busy}>Close</button>
+        {manager && !adding && <button className="bg" onClick={() => setAdding(true)}>{tr('Add a note')}</button>}
+        {adding && <button className="bp" onClick={addNote} disabled={busy || note.trim().length < 3}>{busy ? <Spinner/> : tr('Save note')}</button>}
+        <button className="bg" onClick={() => printReportCard(card, child, facility?.name, roomName)}>🖨 {tr('Print')}</button>
+        <button className="bg" onClick={onClose} disabled={busy}>{tr('Close')}</button>
       </div>
     </Modal>
   );
