@@ -29,7 +29,7 @@ export default function DailyReportView({ logs = [], checkins = [], report = nul
               {showAuthors && it.by && <div style={{ fontSize: 10, color: 'var(--text-faint)', marginTop: 2 }}>{it.by}</div>}
             </div>
             {onEdit && it.log && (
-              <button onClick={() => onEdit(it.log)} aria-label="Edit entry"
+              <button onClick={() => onEdit(it.log)} aria-label={t('Edit entry')}
                 style={{ background: 'none', border: 'none', color: 'var(--text-faint)', cursor: 'pointer', fontSize: 12, alignSelf: 'flex-start' }}>✏️</button>
             )}
           </div>

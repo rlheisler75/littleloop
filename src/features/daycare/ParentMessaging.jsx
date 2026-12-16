@@ -4,7 +4,7 @@ import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import { Thread } from './MessagesTab';
 import { errText } from './api';
-import { useT, dateLocale } from '../../lib/i18n';
+import { useT, t, dateLocale } from '../../lib/i18n';
 import {
   loadAnnouncements, loadMyAnnouncementReads, markAnnouncementRead, loadReportReads, respondToReport,
   REACTIONS, shortTime, sendMessage, notifyMessage,
@@ -152,12 +152,12 @@ ${said}`.slice(0, 4000));
 
 // For staff, under a report: who read it, reactions and replies.
 export function ReportReadsSummary({ reads = [] }) {
-  if (!reads.length) return <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 10 }}>Not read yet.</div>;
+  if (!reads.length) return <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 10 }}>{t('Not read yet.')}</div>;
   return (
     <div style={{ marginBottom: 10, padding: '8px 10px', borderRadius: 10, background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
       {reads.map(r => (
         <div key={r.user_id} style={{ fontSize: 12, padding: '2px 0' }}>
-          <b>{r.user_name}</b> read it {shortTime(r.read_at)}{r.reaction && <> · {r.reaction}</>}
+          <b>{r.user_name}</b> {t('read it {time}', { time: shortTime(r.read_at) })}{r.reaction && <> · {r.reaction}</>}
           {r.comment && <div style={{ whiteSpace: 'pre-wrap', color: 'var(--text-dim)', marginTop: 2 }}>“{r.comment}”</div>}
         </div>
       ))}

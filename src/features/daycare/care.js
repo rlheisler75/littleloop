@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { localDate } from './enrollment';
 import { mealLabel } from './kitchen';
-import { dateLocale } from '../../lib/i18n';
+import { dateLocale, t as tr } from '../../lib/i18n';
 
 // What a teacher can log during the day. `choices` become quick-pick chips stored in
 // `amount` (meal) or `detail` (everything else).
@@ -106,7 +106,7 @@ export async function loadDailyReports(facilityId, day, childIds = null) {
 export async function notifyParents(body) {
   const { error } = await supabase.functions.invoke('daycare-notify', { body });
   if (error) {
-    let msg = 'The family wasn\'t notified.';
+    let msg = tr("The family wasn't notified.");
     try { msg = (await error.context?.json())?.error || msg; } catch {}
     return msg;
   }

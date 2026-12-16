@@ -9,11 +9,13 @@ import { loadReportReads } from './messaging';
 import { loadCareLogs, loadDailyReports, summarize, notifyParents, clock } from './care';
 import { localDate, addDays } from './enrollment';
 import { errText, latestByChild } from './api';
+import { useT, t, locale } from '../../lib/i18n';
 
 // Daily: each child's day for the chosen date. Teachers review the entries, add a note and
 // send the report; parents watch it fill in live and get an alert when it's sent.
 export default function DailyReportsTab({ facilityId, manager }) {
-  const [day,     setDay]     = useState(localDate());
+  useT();
+  const [day,    setDay]     = useState(localDate());
   const [loading, setLoading] = useState(true);
   const [rooms,   setRooms]   = useState([]);
   const [kids,    setKids]    = useState([]);
@@ -64,33 +66,33 @@ export default function DailyReportsTab({ facilityId, manager }) {
   const attended = shown.filter(here);
   const notHere = shown.filter(c => !here(c));
   const sentCount = attended.filter(c => reports[c.id]?.sent_at).length;
-  const roomName = id => rooms.find(r => r.id === id)?.name || 'No classroom';
+  const roomName = id => rooms.find(r => r.id === id)?.name || t('No classroom');
   const openKid = kids.find(k => k.id === openId) || null;
 
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>Daily reports</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{t('Daily reports')}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <button className="bg" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => setDay(d => addDays(d, -1))} disabled={day <= addDays(localDate(), -7)} aria-label="Previous day">‹</button>
+          <button className="bg" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => setDay(d => addDays(d, -1))} disabled={day <= addDays(localDate(), -7)} aria-label={t('Previous day')}>‹</button>
           <span style={{ fontSize: 13, fontWeight: 700, minWidth: 120, textAlign: 'center' }}>
-            {isToday ? 'Today' : new Date(day + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
+            {isToday ? t('Today') : new Date(day + 'T12:00:00').toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' })}
           </span>
-          <button className="bg" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => setDay(d => addDays(d, 1))} disabled={isToday} aria-label="Next day">›</button>
+          <button className="bg" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => setDay(d => addDays(d, 1))} disabled={isToday} aria-label={t('Next day')}>›</button>
         </div>
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
-        <select className="fi" value={room} onChange={e => setRoom(e.target.value)} style={{ width: 'auto', marginBottom: 0, padding: '7px 10px', fontSize: 12 }} aria-label="Classroom">
-          <option value="all">All rooms</option>
+        <select className="fi" value={room} onChange={e => setRoom(e.target.value)} style={{ width: 'auto', marginBottom: 0, padding: '7px 10px', fontSize: 12 }} aria-label={t('Classroom')}>
+          <option value="all">{t('All rooms')}</option>
           {rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
         <span style={{ fontSize: 12, color: 'var(--text-dim)' }}>
-          {attended.length ? `${sentCount} of ${attended.length} sent` : 'No one here yet'}
+          {attended.length ? t('{n} of {total} sent', { n: sentCount, total: attended.length }) : t('No one here yet')}
         </span>
       </div>
 
-      {kids.length === 0 && <div className="es"><div className="ic">📒</div><h3>No children enrolled</h3><p>Enroll families to start daily reports.</p></div>}
+      {kids.length === 0 && <div className="es"><div className="ic">📒</div><h3>{t('No children enrolled')}</h3><p>{t('Enroll families to start daily reports.')}</p></div>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {attended.map(c => {
@@ -103,14 +105,14 @@ export default function DailyReportsTab({ facilityId, manager }) {
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{c.preferred_name || c.name}</span>
                 <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {roomName(c.classroom_id)} · {(logs[c.id] || []).length} entr{(logs[c.id] || []).length === 1 ? 'y' : 'ies'}
-                  {napping && ' · 😴 asleep'} {chips.length > 0 && `· ${chips.join(' ')}`}
+                  {roomName(c.classroom_id)} · {(logs[c.id] || []).length === 1 ? t('1 entry') : t('{n} entries', { n: (logs[c.id] || []).length })}
+                  {napping && ' · 😴 ' + t('asleep')} {chips.length > 0 && `· ${chips.join(' ')}`}
                 </span>
               </span>
               <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 20,
                 background: r?.sent_at ? 'rgba(58,158,122,.14)' : 'var(--input-bg)', color: r?.sent_at ? 'var(--ok-text)' : 'var(--text-faint)',
                 border: `1px solid ${r?.sent_at ? 'rgba(58,158,122,.3)' : 'var(--border)'}` }}>
-                {r?.sent_at ? `Sent ${clock(r.sent_at)}` : 'Not sent'}
+                {r?.sent_at ? t('Sent {time}', { time: clock(r.sent_at) }) : t('Not sent')}
               </span>
             </button>
           );
@@ -119,7 +121,7 @@ export default function DailyReportsTab({ facilityId, manager }) {
 
       {notHere.length > 0 && (
         <div style={{ marginTop: 16, fontSize: 12, color: 'var(--text-faint)' }}>
-          Not here {isToday ? 'today' : 'that day'}: {notHere.map(c => c.preferred_name || c.name).join(', ')}
+          {isToday ? t('Not here today:') : t('Not here that day:')} {notHere.map(c => c.preferred_name || c.name).join(', ')}
         </div>
       )}
 
@@ -133,7 +135,9 @@ export default function DailyReportsTab({ facilityId, manager }) {
 }
 
 function ReportPanel({ child, facilityId, day, manager, logs, checkins, report, onClose, onChanged }) {
-  const [note,    setNote]    = useState(report?.teacher_note || '');
+  useT();
+  const kid = child.preferred_name || child.name;
+  const [note,   setNote]    = useState(report?.teacher_note || '');
   const [sending, setSending] = useState(false);
   const [msg,     setMsg]     = useState(null);
   const [logFor,  setLogFor]  = useState(null);
@@ -147,7 +151,7 @@ function ReportPanel({ child, facilityId, day, manager, logs, checkins, report, 
     if (error) { setSending(false); setMsg({ err: errText(error) }); return; }
     const warn = await notifyParents({ kind: 'daily_report', reportId: id });
     setSending(false);
-    setMsg(warn ? { warn: `Report saved. ${warn}` } : { ok: `Sent to ${child.preferred_name || child.name}'s family.` });
+    setMsg(warn ? { warn: t('Report saved.') + ' ' + warn } : { ok: t("Sent to {name}'s family.", { name: kid }) });
     onChanged();
   }
 
@@ -156,10 +160,12 @@ function ReportPanel({ child, facilityId, day, manager, logs, checkins, report, 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
         <span style={{ fontSize: 26 }}>{child.avatar || '🌟'}</span>
         <div>
-          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600 }}>{child.preferred_name || child.name}'s day</div>
+          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600 }}>{t("{name}'s day", { name: kid })}</div>
           <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>
-            {new Date(day + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}
-            {report?.sent_at && ` · sent ${clock(report.sent_at)}${report.sent_by_name ? ` by ${report.sent_by_name}` : ''}`}
+            {new Date(day + 'T12:00:00').toLocaleDateString(locale(), { weekday: 'long', month: 'short', day: 'numeric' })}
+            {report?.sent_at && ' · ' + (report.sent_by_name
+              ? t('sent {time} by {name}', { time: clock(report.sent_at), name: report.sent_by_name })
+              : t('sent {time}', { time: clock(report.sent_at) }))}
           </div>
         </div>
       </div>
@@ -167,20 +173,20 @@ function ReportPanel({ child, facilityId, day, manager, logs, checkins, report, 
 
       {report?.sent_at && reads && <ReportReadsSummary reads={reads}/>}
       <div style={{ maxHeight: '42vh', overflowY: 'auto', margin: '8px 0 10px' }}>
-        <DailyReportView logs={logs} checkins={checkins} onEdit={locked ? null : l => setLogFor({ editing: l })}/>
+        <DailyReportView logs={logs} checkins={checkins} t={t} onEdit={locked ? null : l => setLogFor({ editing: l })}/>
       </div>
-      <button className="bg" style={{ fontSize: 12, padding: '6px 12px', marginBottom: 12 }} onClick={() => setLogFor({})}>+ Add an entry</button>
-      {locked && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: -6, marginBottom: 10 }}>Sent reports can be added to; your director or office can change earlier entries.</div>}
+      <button className="bg" style={{ fontSize: 12, padding: '6px 12px', marginBottom: 12 }} onClick={() => setLogFor({})}>+ {t('Add an entry')}</button>
+      {locked && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: -6, marginBottom: 10 }}>{t('Sent reports can be added to; your director or office can change earlier entries.')}</div>}
 
-      <label className="fl">Note for the family <span style={{ fontWeight: 400 }}>(optional)</span></label>
+      <label className="fl">{t('Note for the family')} <span style={{ fontWeight: 400 }}>{t('(optional)')}</span></label>
       <textarea className="fi" rows={3} value={note} onChange={e => setNote(e.target.value)} maxLength={2000}
-        placeholder={`How ${child.preferred_name || child.name}'s day went, anything to bring tomorrow…`}/>
+        placeholder={t("How {name}'s day went, anything to bring tomorrow…", { name: kid })}/>
 
       <div style={{ display: 'flex', gap: 10 }}>
         <button className="bp full" onClick={send} disabled={sending}>
-          {sending ? <Spinner/> : report?.sent_at ? 'Send the updated report' : 'Send to the family'}
+          {sending ? <Spinner/> : report?.sent_at ? t('Send the updated report') : t('Send to the family')}
         </button>
-        <button className="bg" onClick={onClose} disabled={sending}>Close</button>
+        <button className="bg" onClick={onClose} disabled={sending}>{t('Close')}</button>
       </div>
 
       <CareLogModal open={!!logFor} facilityId={facilityId} day={day} kids={[child]} editing={logFor?.editing || null}
