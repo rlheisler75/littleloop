@@ -9,7 +9,7 @@ import { Confirm } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import RecurringInvoices from './RecurringInvoices';
 import { SitterYearEnd, FamilyYearEnd } from './YearEndStatements';
-import { useT, t } from '../../lib/i18n';
+import { useT, t, tc } from '../../lib/i18n';
 
 // ─── Pay Buttons (family side) ────────────────────────────────────────────────
 
@@ -73,6 +73,7 @@ export function PayButtons({ sitter, invoice }) {
 // ─── Sitter Invoices Tab ──────────────────────────────────────────────────────
 
 export function SitterInvoicesTab({ sitterId, sitterName, isPro = false, onUpgrade }) {
+  useT();
   const [invoices,       setInvoices]       = useState([]);
   const [families,       setFamilies]       = useState([]);
   const [familyChildren, setFamilyChildren] = useState({});
@@ -157,10 +158,10 @@ export function SitterInvoicesTab({ sitterId, sitterName, isPro = false, onUpgra
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>Invoices</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{t('Invoices')}</div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="bg" style={{ padding: '7px 12px', fontSize: 12 }} onClick={() => setShowSettings(true)}>⚙️ Settings</button>
-          <button className="bp" onClick={() => setShowNew(true)}>+ New Invoice</button>
+          <button className="bg" style={{ padding: '7px 12px', fontSize: 12 }} onClick={() => setShowSettings(true)}>⚙️ {t('Settings')}</button>
+          <button className="bp" onClick={() => setShowNew(true)}>{t('+ New Invoice')}</button>
         </div>
       </div>
 
@@ -171,13 +172,13 @@ export function SitterInvoicesTab({ sitterId, sitterName, isPro = false, onUpgra
         {['all', 'draft', 'sent', 'paid'].map(s => (
           <button key={s} onClick={() => setFilter(s)}
             style={{ padding: '5px 12px', borderRadius: 20, border: `1px solid ${filter === s ? 'var(--accent)' : 'var(--border)'}`, background: filter === s ? 'color-mix(in srgb,var(--accent) 15%,transparent)' : 'var(--input-bg)', color: filter === s ? 'var(--accent)' : 'var(--text-dim)', fontSize: 11, cursor: 'pointer', textTransform: 'capitalize' }}>
-            {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+            {tc('invoice', { all: 'All', draft: 'Draft', sent: 'Sent', paid: 'Paid' }[s])}
           </button>
         ))}
       </div>
 
       {filtered.length === 0
-        ? <div className="es"><div className="ic">💰</div><h3>No invoices yet</h3><p>Create your first invoice for a family.</p><button className="bp" onClick={() => setShowNew(true)}>+ Create Invoice</button></div>
+        ? <div className="es"><div className="ic">💰</div><h3>{t('No invoices yet')}</h3><p>{t('Create your first invoice for a family.')}</p><button className="bp" onClick={() => setShowNew(true)}>{t('+ Create Invoice')}</button></div>
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {filtered.map(inv => {
@@ -188,18 +189,18 @@ export function SitterInvoicesTab({ sitterId, sitterName, isPro = false, onUpgra
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                         <span style={{ fontWeight: 700, fontSize: 15 }}>{inv.invoice_number}</span>
-                        <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: `${statusColors[inv.status]}22`, color: statusColors[inv.status], textTransform: 'capitalize' }}>{inv.status}</span>
+                        <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: `${statusColors[inv.status]}22`, color: statusColors[inv.status] }}>{tc('invoice', { draft: 'Draft', sent: 'Sent', paid: 'Paid' }[inv.status] || inv.status)}</span>
                       </div>
-                      <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>{fam?.name} · Issued {fmtDate(inv.issued_date)}</div>
-                      {inv.due_date  && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Due {fmtDate(inv.due_date)}</div>}
-                      {inv.paid_date && <div style={{ fontSize: 11, color: 'var(--ok-text)' }}>Paid {fmtDate(inv.paid_date)}</div>}
+                      <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>{fam?.name} · {t('Issued {date}', { date: fmtDate(inv.issued_date) })}</div>
+                      {inv.due_date  && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Due {date}', { date: fmtDate(inv.due_date) })}</div>}
+                      {inv.paid_date && <div style={{ fontSize: 11, color: 'var(--ok-text)' }}>{t('Paid {date}', { date: fmtDate(inv.paid_date) })}</div>}
                     </div>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                       <button className="bg" style={{ padding: '5px 10px', fontSize: 11 }} onClick={() => openPrint(inv)}>🖨️ PDF</button>
-                      {inv.status !== 'paid' && <button className="bg" style={{ padding: '5px 10px', fontSize: 11 }} onClick={() => setEditInv(inv)}>✏️ Edit</button>}
-                      {inv.status === 'sent' && <button className="bp" style={{ padding: '5px 10px', fontSize: 11, background: 'linear-gradient(135deg,#3A9E7A,#2A7A5A)' }} onClick={() => setConfirmPaid(inv)}>✅ Mark Paid</button>}
-                      {inv.status === 'sent' && <button className="bg" style={{ padding: '5px 10px', fontSize: 11, color: reminderSent === inv.id ? '#5EE89A' : 'inherit' }} onClick={() => sendReminder(inv)}>{reminderSent === inv.id ? '✓ Sent!' : '🔔 Remind'}</button>}
-                      {inv.status === 'paid' && <button className="bg" style={{ padding: '5px 10px', fontSize: 11, color: 'var(--err-text)' }} onClick={() => setConfirmUnpaid(inv)}>↩ Unmark Paid</button>}
+                      {inv.status !== 'paid' && <button className="bg" style={{ padding: '5px 10px', fontSize: 11 }} onClick={() => setEditInv(inv)}>✏️ {t('Edit')}</button>}
+                      {inv.status === 'sent' && <button className="bp" style={{ padding: '5px 10px', fontSize: 11, background: 'linear-gradient(135deg,#3A9E7A,#2A7A5A)' }} onClick={() => setConfirmPaid(inv)}>✅ {t('Mark Paid')}</button>}
+                      {inv.status === 'sent' && <button className="bg" style={{ padding: '5px 10px', fontSize: 11, color: reminderSent === inv.id ? '#5EE89A' : 'inherit' }} onClick={() => sendReminder(inv)}>{reminderSent === inv.id ? `✓ ${t('Sent!')}` : `🔔 ${t('Remind')}`}</button>}
+                      {inv.status === 'paid' && <button className="bg" style={{ padding: '5px 10px', fontSize: 11, color: 'var(--err-text)' }} onClick={() => setConfirmUnpaid(inv)}>↩ {t('Unmark Paid')}</button>}
                       {inv.status === 'draft' && <button className="bd" style={{ padding: '5px 10px', fontSize: 11 }} onClick={async () => { await supabase.from('invoices').delete().eq('id', inv.id); load(); }}>🗑️</button>}
                     </div>
                   </div>
@@ -212,8 +213,8 @@ export function SitterInvoicesTab({ sitterId, sitterName, isPro = false, onUpgra
 
       <InvoiceModal open={showNew || !!editInv} onClose={() => { setShowNew(false); setEditInv(null); }} sitterId={sitterId} sitterName={sitterName || ''} families={families} allFamilyChildren={familyChildren} onSaved={load} editInvoice={editInv || null}/>
       <PaymentSettingsModal open={showSettings} onClose={() => setShowSettings(false)} sitterId={sitterId} onSaved={load}/>
-      <Confirm open={!!confirmPaid} title="Mark as paid?" message={`Mark ${confirmPaid?.invoice_number} as paid today?`} onConfirm={() => markPaid(confirmPaid)} onCancel={() => setConfirmPaid(null)}/>
-      <Confirm open={!!confirmUnpaid} title="Unmark as paid?" message={`Mark ${confirmUnpaid?.invoice_number} back to sent? This will remove the paid date.`} danger onConfirm={() => unmarkPaid(confirmUnpaid)} onCancel={() => setConfirmUnpaid(null)}/>
+      <Confirm open={!!confirmPaid} title={t('Mark as paid?')} message={t('Mark {number} as paid today?', { number: confirmPaid?.invoice_number })} onConfirm={() => markPaid(confirmPaid)} onCancel={() => setConfirmPaid(null)}/>
+      <Confirm open={!!confirmUnpaid} title={t('Unmark as paid?')} message={t('Mark {number} back to sent? This will remove the paid date.', { number: confirmUnpaid?.invoice_number })} danger onConfirm={() => unmarkPaid(confirmUnpaid)} onCancel={() => setConfirmUnpaid(null)}/>
     </div>
   );
 }

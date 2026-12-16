@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { useFieldTripSitter } from '../../hooks/useFieldTrip';
+import { useT, t, locale } from '../../lib/i18n';
 
 /**
  * Props: 
@@ -11,6 +12,7 @@ import { useFieldTripSitter } from '../../hooks/useFieldTrip';
  *   checkedInNames    – array of child name strings (for display)
  */
 export default function SitterFieldTripPanel({ sitterId, checkedInChildren = [], checkedInNames = [] }) {
+  useT();
   const [note, setNote] = useState('');
   const [showNoteInput, setShowNoteInput] = useState(false);
 
@@ -31,7 +33,7 @@ export default function SitterFieldTripPanel({ sitterId, checkedInChildren = [],
   };
 
   const formatTime = (date) =>
-    date ? new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+    date ? new Date(date).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
 
   return (
     <div style={styles.card}>
@@ -39,13 +41,13 @@ export default function SitterFieldTripPanel({ sitterId, checkedInChildren = [],
       <div style={styles.header}>
         <span style={styles.headerIcon}>🗺️</span>
         <div>
-          <div style={styles.headerTitle}>Field Trip</div>
-          <div style={styles.headerSub}>Share live location with families</div>
+          <div style={styles.headerTitle}>{t('Field Trip')}</div>
+          <div style={styles.headerSub}>{t('Share live location with families')}</div>
         </div>
         {isTracking && (
           <div style={styles.liveBadge}>
             <span style={styles.liveDot} />
-            LIVE
+            {t('LIVE')}
           </div>
         )}
       </div>
@@ -62,30 +64,30 @@ export default function SitterFieldTripPanel({ sitterId, checkedInChildren = [],
         <div>
           <div style={styles.activeInfo}>
             <div style={styles.activeRow}>
-              <span style={styles.label}>Started</span>
+              <span style={styles.label}>{t('Started')}</span>
               <span style={styles.value}>{formatTime(session.started_at)}</span>
             </div>
             {session.note && (
               <div style={styles.activeRow}>
-                <span style={styles.label}>Note</span>
+                <span style={styles.label}>{t('Note')}</span>
                 <span style={styles.value}>"{session.note}"</span>
               </div>
             )}
             <div style={styles.activeRow}>
-              <span style={styles.label}>Last ping</span>
-              <span style={styles.value}>{lastPing ? formatTime(lastPing) : 'Sending…'}</span>
+              <span style={styles.label}>{t('Last ping')}</span>
+              <span style={styles.value}>{lastPing ? formatTime(lastPing) : t('Sending…')}</span>
             </div>
             {checkedInNames.length > 0 && (
               <div style={styles.activeRow}>
-                <span style={styles.label}>Sharing with</span>
-                <span style={styles.value}>{checkedInNames.join(', ')}'s families</span>
+                <span style={styles.label}>{t('Sharing with')}</span>
+                <span style={styles.value}>{t("{names}'s families", { names: checkedInNames.join(', ') })}</span>
               </div>
             )}
           </div>
 
           <div style={styles.trackingIndicator}>
             <PulsingDot />
-            <span>GPS tracking active — parents can see your location</span>
+            <span>{t('GPS tracking is on: parents can see your location')}</span>
           </div>
 
           <button
@@ -93,7 +95,7 @@ export default function SitterFieldTripPanel({ sitterId, checkedInChildren = [],
             disabled={loading}
             style={{ ...styles.btn, ...styles.btnStop }}
           >
-            {loading ? 'Ending…' : "🏠 We're back: end the trip"}
+            {loading ? t('Ending…') : `🏠 ${t("We're back: end the trip")}`}
           </button>
         </div>
       ) : (
@@ -101,11 +103,11 @@ export default function SitterFieldTripPanel({ sitterId, checkedInChildren = [],
         <div>
           {checkedInChildren.length === 0 ? (
             <div style={styles.emptyState}>
-              No children are currently checked in. Check in children before starting a field trip.
+              {t('No children are currently checked in. Check in children before starting a field trip.')}
             </div>
           ) : (
             <div style={styles.childrenPreview}>
-              <div style={styles.label}>Currently checked in:</div>
+              <div style={styles.label}>{t('Currently checked in:')}</div>
               <div style={styles.childPills}>
                 {checkedInNames.map((name, i) => (
                   <span key={i} style={styles.pill}>{name}</span>
@@ -119,7 +121,7 @@ export default function SitterFieldTripPanel({ sitterId, checkedInChildren = [],
             <div style={styles.noteArea}>
               <input
                 type="text"
-                placeholder="e.g. We're heading to Riverside Park"
+                placeholder={t("e.g. We're heading to Riverside Park")}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 style={styles.noteInput}
@@ -132,7 +134,7 @@ export default function SitterFieldTripPanel({ sitterId, checkedInChildren = [],
               onClick={() => setShowNoteInput(true)}
               style={styles.noteToggle}
             >
-              + Add a note for parents
+              {t('+ Add a note for parents')}
             </button>
           )}
 
@@ -145,7 +147,7 @@ export default function SitterFieldTripPanel({ sitterId, checkedInChildren = [],
               opacity: checkedInChildren.length === 0 ? 0.5 : 1,
             }}
           >
-            {loading ? 'Starting…' : '📍 Start Field Trip'}
+            {loading ? t('Starting…') : `📍 ${t('Start Field Trip')}`}
           </button>
         </div>
       )}

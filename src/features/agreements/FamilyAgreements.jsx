@@ -9,7 +9,7 @@ import AgreementView, { printAgreement, PERIODS } from './AgreementView';
 import { loadTemplate } from './AgreementEditor';
 import { findBlanks } from './defaultTemplate';
 import { EmergencyCardModal } from './FamilyInfo';
-import { useT, t, locale } from '../../lib/i18n';
+import { useT, t, tc, locale } from '../../lib/i18n';
 
 async function loadCurrent(familyId, sitterId) {
   const { data } = await supabase.from('family_agreements').select('*')
@@ -37,6 +37,7 @@ export function agreementStatus(agreement, signatures) {
 // ─── Sitter: one family's agreement ──────────────────────────────────────────
 
 export function SitterAgreementPanel({ family, children, sitterId, sitterName }) {
+  useT();
   const [state,    setState]    = useState(null);
   const [view,     setView]     = useState(false);
   const [sending,  setSending]  = useState(false);
@@ -50,7 +51,7 @@ export function SitterAgreementPanel({ family, children, sitterId, sitterName })
 
   async function uploadScan(file) {
     if (!file) return;
-    if (file.size > 15 * 1024 * 1024) { setMsg({ t: 'e', m: 'That file is over 15 MB.' }); return; }
+    if (file.size > 15 * 1024 * 1024) { setMsg({ t: 'e', m: t('That file is over 15 MB.') }); return; }
     setBusy(true); setMsg(null);
     try {
       let agreement = state.agreement;
@@ -73,7 +74,7 @@ export function SitterAgreementPanel({ family, children, sitterId, sitterName })
       if (agreement.status !== 'signed') Object.assign(patch, { status: 'signed', signed_at: new Date().toISOString() });
       const { error } = await supabase.from('family_agreements').update(patch).eq('id', agreement.id);
       if (error) throw error;
-      setMsg({ t: 's', m: 'Signed copy saved. Only you and this family can see it.' });
+      setMsg({ t: 's', m: t('Signed copy saved. Only you and this family can see it.') });
       load();
     } catch (e) { setMsg({ t: 'e', m: e.message }); }
     finally { setBusy(false); if (fileRef.current) fileRef.current.value = ''; }
@@ -85,23 +86,23 @@ export function SitterAgreementPanel({ family, children, sitterId, sitterName })
 
   return (
     <div style={{ marginBottom: 20 }}>
-      <SectionLabel>Care Agreement &amp; Emergency Info</SectionLabel>
+      <SectionLabel>{t('Care Agreement & Emergency Info')}</SectionLabel>
       {msg && <div className={`al al-${msg.t}`}>{msg.m}</div>}
       <div style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid var(--border)', background: 'var(--input-bg)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 13, fontWeight: 600, flex: 1, minWidth: 140 }}>📜 {agreement?.title || 'Care agreement'}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, flex: 1, minWidth: 140 }}>📜 {agreement?.title || t('Care agreement')}</span>
           <span className={`sb sb-${st.cls}`} style={{ fontSize: 10 }}>{st.label}</span>
         </div>
         {agreement && signatures.length > 0 && (
-          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 4 }}>Signed by {signatures.map(s => s.signed_name).join(', ')}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 4 }}>{t('Signed by {names}', { names: signatures.map(s => s.signed_name).join(', ') })}</div>
         )}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-          <button className="bp" style={{ fontSize: 11, padding: '5px 11px' }} onClick={() => setSending(true)}>{agreement ? 'Send updated version' : 'Send agreement'}</button>
-          {agreement && agreement.sections?.length > 0 && <button className="bg" style={{ fontSize: 11, padding: '5px 11px' }} onClick={() => setView(true)}>View</button>}
+          <button className="bp" style={{ fontSize: 11, padding: '5px 11px' }} onClick={() => setSending(true)}>{agreement ? t('Send updated version') : t('Send agreement')}</button>
+          {agreement && agreement.sections?.length > 0 && <button className="bg" style={{ fontSize: 11, padding: '5px 11px' }} onClick={() => setView(true)}>{t('View')}</button>}
           {agreement?.scan_path
-            ? <button className="bg" style={{ fontSize: 11, padding: '5px 11px' }} onClick={() => openScan(agreement.scan_path)}>📎 Paper copy</button>
-            : <button className="bg" style={{ fontSize: 11, padding: '5px 11px' }} disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? <Spinner size={10}/> : '📎 Upload signed paper copy'}</button>}
-          <button className="bg" style={{ fontSize: 11, padding: '5px 11px' }} onClick={() => setShowEmerg(true)}>🚑 Emergency card</button>
+            ? <button className="bg" style={{ fontSize: 11, padding: '5px 11px' }} onClick={() => openScan(agreement.scan_path)}>📎 {t('Paper copy')}</button>
+            : <button className="bg" style={{ fontSize: 11, padding: '5px 11px' }} disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? <Spinner size={10}/> : `📎 ${t('Upload signed paper copy')}`}</button>}
+          <button className="bg" style={{ fontSize: 11, padding: '5px 11px' }} onClick={() => setShowEmerg(true)}>🚑 {t('Emergency card')}</button>
           <input ref={fileRef} type="file" accept="application/pdf,image/*" style={{ display: 'none' }} onChange={e => uploadScan(e.target.files?.[0])}/>
         </div>
       </div>
@@ -109,17 +110,18 @@ export function SitterAgreementPanel({ family, children, sitterId, sitterName })
       <Modal open={view} onClose={() => setView(false)}>
         <AgreementView agreement={agreement} signatures={signatures}/>
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          <button className="bp" onClick={() => printAgreement(agreement, signatures)}>🖨️ Print</button>
-          <button className="bg" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setView(false)}>Close</button>
+          <button className="bp" onClick={() => printAgreement(agreement, signatures)}>🖨️ {t('Print')}</button>
+          <button className="bg" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setView(false)}>{t('Close')}</button>
         </div>
       </Modal>
-      <SendAgreementModal open={sending} onClose={() => setSending(false)} family={family} children={children} sitterId={sitterId} sitterName={sitterName} previous={agreement} onSent={() => { setSending(false); setMsg({ t: 's', m: 'Agreement sent. The family will see it on their Home tab.' }); load(); }}/>
+      <SendAgreementModal open={sending} onClose={() => setSending(false)} family={family} children={children} sitterId={sitterId} sitterName={sitterName} previous={agreement} onSent={() => { setSending(false); setMsg({ t: 's', m: t('Agreement sent. The family will see it on their Home tab.') }); load(); }}/>
       <EmergencyCardModal open={showEmerg} onClose={() => setShowEmerg(false)} familyId={family.id} familyName={family.name} children={children} sitterView/>
     </div>
   );
 }
 
 function SendAgreementModal({ open, onClose, family, children, sitterId, sitterName, previous, onSent }) {
+  useT();
   const [tpl,     setTpl]     = useState(undefined);
   const [terms,   setTerms]   = useState({});
   const [sig,     setSig]     = useState('');
@@ -131,15 +133,15 @@ function SendAgreementModal({ open, onClose, family, children, sitterId, sitterN
     if (!open) return;
     setErr(null); setAgree(false); setSig(sitterName || '');
     setTerms({ children: children.map(c => c.name).join(', '), period: 'week', ...(previous?.terms || {}) });
-    loadTemplate(sitterId).then(t => setTpl(t));
+    loadTemplate(sitterId).then(x => setTpl(x));
   }, [open]);
 
-  const T = (k, v) => setTerms(t => ({ ...t, [k]: v }));
+  const T = (k, v) => setTerms(x => ({ ...x, [k]: v }));
   const blanks = tpl ? findBlanks(tpl.sections) : [];
 
   async function send() {
-    if (sig.trim().length < 2) { setErr('Type your name to sign.'); return; }
-    if (!agree) { setErr('Tick the box to confirm.'); return; }
+    if (sig.trim().length < 2) { setErr(t('Type your name to sign.')); return; }
+    if (!agree) { setErr(t('Tick the box to confirm.')); return; }
     setSaving(true); setErr(null);
     try {
       const clean = Object.fromEntries(Object.entries(terms).map(([k, v]) => [k, String(v ?? '').trim()]).filter(([, v]) => v));
@@ -161,46 +163,46 @@ function SendAgreementModal({ open, onClose, family, children, sitterId, sitterN
 
   return (
     <Modal open={open} onClose={onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>Send agreement to {family.name}</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>{t('Send agreement to {family}', { family: family.name })}</div>
       {tpl === undefined ? <div style={{ textAlign: 'center', padding: 30 }}><Spinner size={20}/></div>
       : !tpl ? (
-        <div className="al al-w" style={{ marginTop: 12 }}>Set up your Care Agreement first: <strong>Profile → Care Agreement</strong>. It starts from the littleloop template, so it only takes a few minutes.</div>
+        <div className="al al-w" style={{ marginTop: 12 }}>{t('Set up your Care Agreement first: Profile → Care Agreement. It starts from the littleloop template, so it only takes a few minutes.')}</div>
       ) : (
         <>
           <p style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 14, lineHeight: 1.6 }}>
-            The family gets a copy of “{tpl.title}” as it is now. {previous ? 'Their current copy is replaced and they’ll be asked to sign again.' : ''}
+            {t('The family gets a copy of “{title}” as it is now.', { title: tpl.title })} {previous ? t('Their current copy is replaced and they’ll be asked to sign again.') : ''}
           </p>
           {blanks.length > 0 && (
-            <div className="al al-w">Your agreement still has {blanks.length} unfilled blank{blanks.length !== 1 ? 's' : ''} (like “[{blanks[0].text}]”). Fill them in under Profile → Care Agreement before sending.</div>
+            <div className="al al-w">{t('Your agreement still has {n} unfilled blanks (like “[{example}]”). Fill them in under Profile → Care Agreement before sending.', { n: blanks.length, example: blanks[0].text })}</div>
           )}
-          <SectionLabel>This family's terms</SectionLabel>
-          <label className="fl">Children</label>
+          <SectionLabel>{t("This family's terms")}</SectionLabel>
+          <label className="fl">{t('Children')}</label>
           <input className="fi" value={terms.children || ''} onChange={e => T('children', e.target.value)}/>
-          <label className="fl">Usual days</label>
-          <input className="fi" value={terms.days || ''} onChange={e => T('days', e.target.value)} placeholder="e.g. Monday – Friday"/>
+          <label className="fl">{t('Usual days')}</label>
+          <input className="fi" value={terms.days || ''} onChange={e => T('days', e.target.value)} placeholder={t('e.g. Monday – Friday')}/>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <div><label className="fl">Drop-off</label><input className="fi" value={terms.dropoff || ''} onChange={e => T('dropoff', e.target.value)} placeholder="7:45 a.m."/></div>
-            <div><label className="fl">Pick-up</label><input className="fi" value={terms.pickup || ''} onChange={e => T('pickup', e.target.value)} placeholder="5:30 p.m."/></div>
-            <div><label className="fl">Tuition ($)</label><input className="fi" inputMode="decimal" value={terms.rate || ''} onChange={e => T('rate', e.target.value.replace(/[^\d.,]/g, ''))} placeholder="250.00"/></div>
-            <div><label className="fl">Per</label>
-              <select className="fi" value={terms.period || 'week'} onChange={e => T('period', e.target.value)}>{PERIODS.map(p => <option key={p} value={p}>{p}</option>)}</select>
+            <div><label className="fl">{t('Drop-off')}</label><input className="fi" value={terms.dropoff || ''} onChange={e => T('dropoff', e.target.value)} placeholder="7:45 a.m."/></div>
+            <div><label className="fl">{t('Pick-up')}</label><input className="fi" value={terms.pickup || ''} onChange={e => T('pickup', e.target.value)} placeholder="5:30 p.m."/></div>
+            <div><label className="fl">{t('Tuition ($)')}</label><input className="fi" inputMode="decimal" value={terms.rate || ''} onChange={e => T('rate', e.target.value.replace(/[^\d.,]/g, ''))} placeholder="250.00"/></div>
+            <div><label className="fl">{t('Per')}</label>
+              <select className="fi" value={terms.period || 'week'} onChange={e => T('period', e.target.value)}>{PERIODS.map(p => <option key={p} value={p}>{tc('period', p)}</option>)}</select>
             </div>
           </div>
-          <label className="fl">Payment method</label>
-          <input className="fi" value={terms.payment_method || ''} onChange={e => T('payment_method', e.target.value)} placeholder="e.g. Venmo or cash"/>
+          <label className="fl">{t('Payment method')}</label>
+          <input className="fi" value={terms.payment_method || ''} onChange={e => T('payment_method', e.target.value)} placeholder={t('e.g. Venmo or cash')}/>
 
-          <SectionLabel>Your signature</SectionLabel>
-          <input className="fi" value={sig} onChange={e => setSig(e.target.value)} placeholder="Type your full name" style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16 }}/>
+          <SectionLabel>{t('Your signature')}</SectionLabel>
+          <input className="fi" value={sig} onChange={e => setSig(e.target.value)} placeholder={t('Type your full name')} style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16 }}/>
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12, color: 'var(--text-dim)', marginBottom: 14, cursor: 'pointer' }}>
             <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ accentColor: 'var(--accent)', marginTop: 2 }}/>
-            I agree to provide care under this agreement, and typing my name counts as my signature.
+            {t('I agree to provide care under this agreement, and typing my name counts as my signature.')}
           </label>
           {err && <div className="al al-e">{err}</div>}
         </>
       )}
       <div style={{ display: 'flex', gap: 10 }}>
-        {tpl && <button className="bp full" onClick={send} disabled={saving || blanks.length > 0}>{saving ? <Spinner/> : 'Sign & send'}</button>}
-        <button className="bg" onClick={onClose}>Cancel</button>
+        {tpl && <button className="bp full" onClick={send} disabled={saving || blanks.length > 0}>{saving ? <Spinner/> : t('Sign & send')}</button>}
+        <button className="bg" onClick={onClose}>{t('Cancel')}</button>
       </div>
     </Modal>
   );

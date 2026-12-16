@@ -194,7 +194,7 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null })
               {t('Free plan · Upgrade')}
             </button>
           )}
-          {switchTo && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={switchTo.onClick}>{switchTo.label}</button>}
+          {switchTo && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={switchTo.onClick}>{t(switchTo.label)}</button>}
           <NotificationCenter userId={sitterId}/>
           <button className="bg" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onSignOut}>{t('Sign out')}</button>
         </div>

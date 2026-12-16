@@ -12,6 +12,7 @@ const sectionTitle = { fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWei
 
 // ─── Sitter side: earnings summary + tax ID ──────────────────────────────────
 export function SitterYearEnd({ sitterId, sitter, families, onOpenSettings }) {
+  useT();
   const [open,    setOpen]    = useState(false);
   const [year,    setYear]    = useState(defaultYear);
   const [rows,    setRows]    = useState(null);     // paid invoices in year
@@ -67,7 +68,7 @@ export function SitterYearEnd({ sitterId, sitter, families, onOpenSettings }) {
   async function saveTin(e) {
     e.preventDefault();
     const digits = tin.replace(/\D/g, '');
-    if (digits.length !== 9) { setMsg('A tax ID is 9 digits.'); return; }
+    if (digits.length !== 9) { setMsg(t('A tax ID is 9 digits.')); return; }
     const { error } = await supabase.from('sitter_tax_info')
       .upsert({ sitter_id: sitterId, tin: digits, tin_type: tinType, updated_at: new Date().toISOString() });
     if (error) { setMsg(error.message); return; }
@@ -87,8 +88,8 @@ export function SitterYearEnd({ sitterId, sitter, families, onOpenSettings }) {
     <div className="card" style={{ padding: '16px 18px', marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, cursor: 'pointer' }} onClick={() => setOpen(o => !o)}>
         <div>
-          <div style={sectionTitle}>🧾 Year-end statements</div>
-          <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>Your earnings summary, plus the tax statement your families need for FSA and Form 2441.</div>
+          <div style={sectionTitle}>🧾 {t('Year-end statements')}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t('Your earnings summary, plus the tax statement your families need for FSA and Form 2441.')}</div>
         </div>
         <span style={{ fontSize: 18, color: 'var(--text-faint)' }}>{open ? '▾' : '▸'}</span>
       </div>
@@ -100,29 +101,29 @@ export function SitterYearEnd({ sitterId, sitter, families, onOpenSettings }) {
               {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
             </select>
             {rows === null
-              ? <span style={{ fontSize: 13, color: 'var(--text-faint)' }}>Adding up…</span>
-              : <span style={{ fontSize: 14 }}><strong>{fmt(total)}</strong> <span style={{ color: 'var(--text-faint)' }}>received from {famCount} famil{famCount === 1 ? 'y' : 'ies'} · {rows.length} paid invoice{rows.length === 1 ? '' : 's'}</span></span>}
+              ? <span style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('Adding up…')}</span>
+              : <span style={{ fontSize: 14 }}><strong>{fmt(total)}</strong> <span style={{ color: 'var(--text-faint)' }}>{t('received from {f} · {n} paid', { f: famCount === 1 ? t('1 family') : t('{n} families', { n: famCount }), n: rows.length })}</span></span>}
           </div>
-          {unpaid.count > 0 && <div style={{ fontSize: 12, color: '#F5A623', marginBottom: 10 }}>{unpaid.count} unpaid invoice{unpaid.count === 1 ? '' : 's'} ({fmt(unpaid.amount)}) from {year} won't show until you mark them paid.</div>}
+          {unpaid.count > 0 && <div style={{ fontSize: 12, color: '#F5A623', marginBottom: 10 }}>{t("{n} unpaid ({amount}) from {year} won't show until you mark them paid.", { n: unpaid.count, amount: fmt(unpaid.amount), year })}</div>}
 
           <button className="bp" disabled={!rows?.length} style={{ padding: '8px 14px', fontSize: 13 }}
             onClick={() => printEarningsSummary({ year, sitter, invoices: rows, outstanding: unpaid })}>
-            📊 Print my {year} earnings summary
+            📊 {t('Print my {year} earnings summary', { year })}
           </button>
 
           <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
-            <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>What your families' statement shows</div>
+            <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>{t("What your families' statement shows")}</div>
             <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 10 }}>
-              Parents download it from their Invoices tab. To claim childcare on taxes or an FSA, they need your legal name, address and tax ID.
+              {t('Parents download it from their Invoices tab. To claim childcare on taxes or an FSA, they need your legal name, address and tax ID.')}
             </div>
             <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>
-              <div>{missingProfile ? '⚠️' : '✅'} Legal name &amp; address {missingProfile
-                ? <button className="bg" style={{ padding: '3px 10px', fontSize: 11, marginLeft: 6 }} onClick={onOpenSettings}>Add in Settings</button>
+              <div>{missingProfile ? '⚠️' : '✅'} {t('Legal name & address')} {missingProfile
+                ? <button className="bg" style={{ padding: '3px 10px', fontSize: 11, marginLeft: 6 }} onClick={onOpenSettings}>{t('Add in Settings')}</button>
                 : <span style={{ color: 'var(--text-faint)' }}>· {sitter.legal_name}, {sitter.city}</span>}</div>
-              <div>{tax ? '✅' : '⚠️'} Tax ID {tax && !editing && <>
+              <div>{tax ? '✅' : '⚠️'} {t('Tax ID')} {tax && !editing && <>
                 <span style={{ color: 'var(--text-faint)' }}>· {masked}</span>
-                <button className="bg" style={{ padding: '3px 10px', fontSize: 11, marginLeft: 6 }} onClick={() => setEditing(true)}>Change</button>
-              </>}{!tax && !editing && <button className="bg" style={{ padding: '3px 10px', fontSize: 11, marginLeft: 6 }} onClick={() => setEditing(true)}>Add</button>}</div>
+                <button className="bg" style={{ padding: '3px 10px', fontSize: 11, marginLeft: 6 }} onClick={() => setEditing(true)}>{t('Change')}</button>
+              </>}{!tax && !editing && <button className="bg" style={{ padding: '3px 10px', fontSize: 11, marginLeft: 6 }} onClick={() => setEditing(true)}>{t('Add')}</button>}</div>
             </div>
 
             {editing && (
@@ -137,13 +138,12 @@ export function SitterYearEnd({ sitterId, sitter, families, onOpenSettings }) {
                     value={tin} onChange={e => setTin(e.target.value)} style={{ flex: 1, minWidth: 140, marginBottom: 0 }}/>
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--text-faint)', margin: '8px 0' }}>
-                  Only families who paid you that year see it, and only on their statement.
-                  Prefer not to share your SSN? A free EIN from the IRS (irs.gov/ein, about 10 minutes) works the same way.
+                  {t('Only families who paid you that year see it, and only on their statement. Prefer not to share your SSN? A free EIN from the IRS (irs.gov/ein, about 10 minutes) works the same way.')}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="bp" type="submit" style={{ padding: '7px 14px', fontSize: 12 }}>Save</button>
-                  <button className="bg" type="button" style={{ padding: '7px 14px', fontSize: 12 }} onClick={() => { setEditing(false); setMsg(''); setTin(''); }}>Cancel</button>
-                  {tax && <button className="bd" type="button" style={{ padding: '7px 14px', fontSize: 12, marginLeft: 'auto' }} onClick={removeTin}>Remove</button>}
+                  <button className="bp" type="submit" style={{ padding: '7px 14px', fontSize: 12 }}>{t('Save')}</button>
+                  <button className="bg" type="button" style={{ padding: '7px 14px', fontSize: 12 }} onClick={() => { setEditing(false); setMsg(''); setTin(''); }}>{t('Cancel')}</button>
+                  {tax && <button className="bd" type="button" style={{ padding: '7px 14px', fontSize: 12, marginLeft: 'auto' }} onClick={removeTin}>{t('Remove')}</button>}
                 </div>
               </form>
             )}
