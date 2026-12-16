@@ -9,10 +9,12 @@ import { Confirm } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import RecurringInvoices from './RecurringInvoices';
 import { SitterYearEnd, FamilyYearEnd } from './YearEndStatements';
+import { useT, t } from '../../lib/i18n';
 
 // ─── Pay Buttons (family side) ────────────────────────────────────────────────
 
 export function PayButtons({ sitter, invoice }) {
+  useT();
   const [items,      setItems]      = useState(null);
   // Only trust preloaded payment methods if they belong to the sitter who sent this invoice.
   const own = sitter && sitter.id === invoice.sitter_id ? sitter : null;
@@ -35,7 +37,7 @@ export function PayButtons({ sitter, invoice }) {
 
   return (
     <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-      <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.9px', textTransform: 'uppercase', color: 'var(--text-faint)', marginBottom: 8 }}>Pay {fmt(total)}</div>
+      <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.9px', textTransform: 'uppercase', color: 'var(--text-faint)', marginBottom: 8 }}>{t('Pay {amount}', { amount: fmt(total) })}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {enabled.map(m => {
           const pt      = PAYMENT_TYPES.find(p => p.id === m.type);
@@ -57,7 +59,7 @@ export function PayButtons({ sitter, invoice }) {
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10,
                   background: pt.brand || 'var(--accent,#3A6FD4)', border: 'none', color: '#fff',
                   textDecoration: 'none', fontSize: 12, fontWeight: 600, boxShadow: '0 2px 6px rgba(0,0,0,.15)' }}>
-                {pt.icon} Pay {fmt(total)} with {pt.label}
+                {pt.icon} {t('Pay {amount} with {method}', { amount: fmt(total), method: pt.label })}
               </a>
             : <div key={m.type} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: 'var(--card-bg)', border: '1px solid var(--border)', color: 'var(--text-dim)', fontSize: 12 }}>
                 {pt.icon} {pt.label}{m.handle ? `: ${m.handle}` : ''}
@@ -219,6 +221,7 @@ export function SitterInvoicesTab({ sitterId, sitterName, isPro = false, onUpgra
 // ─── Family Invoices Tab ──────────────────────────────────────────────────────
 
 export function FamilyInvoicesTab({ familyId, currentUserId }) {
+  useT();
   const [invoices, setInvoices] = useState([]);
   const [sitters,  setSitters]  = useState({});
   const [family,   setFamily]   = useState(null);
@@ -256,10 +259,10 @@ export function FamilyInvoicesTab({ familyId, currentUserId }) {
 
   return (
     <div>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 16 }}>Invoices</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('Invoices')}</div>
       <FamilyYearEnd familyId={familyId} role={member?.role}/>
       {invoices.length === 0
-        ? <div className="es"><div className="ic">💰</div><h3>No invoices yet</h3><p>Your sitter hasn't sent any invoices yet.</p></div>
+        ? <div className="es"><div className="ic">💰</div><h3>{t('No invoices yet')}</h3><p>{t("Your sitter hasn't sent any invoices yet.")}</p></div>
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {invoices.map(inv => (
@@ -268,12 +271,12 @@ export function FamilyInvoicesTab({ familyId, currentUserId }) {
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                       <span style={{ fontWeight: 700, fontSize: 15 }}>{inv.invoice_number}</span>
-                      <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: `${statusColors[inv.status]}22`, color: statusColors[inv.status], textTransform: 'capitalize' }}>{inv.status}</span>
+                      <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: `${statusColors[inv.status]}22`, color: statusColors[inv.status], textTransform: 'capitalize' }}>{inv.status === 'paid' ? t('paid') : t('sent')}</span>
                     </div>
-                    {Object.keys(sitters).length > 1 && sitters[inv.sitter_id] && <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>From {sitters[inv.sitter_id].name}</div>}
-                    <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>Issued {fmtDate(inv.issued_date)}</div>
-                    {inv.due_date  && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Due {fmtDate(inv.due_date)}</div>}
-                    {inv.paid_date && <div style={{ fontSize: 11, color: 'var(--ok-text)' }}>Paid {fmtDate(inv.paid_date)}</div>}
+                    {Object.keys(sitters).length > 1 && sitters[inv.sitter_id] && <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>{t('From {name}', { name: sitters[inv.sitter_id].name })}</div>}
+                    <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>{t('Issued {date}', { date: fmtDate(inv.issued_date) })}</div>
+                    {inv.due_date  && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Due {date}', { date: fmtDate(inv.due_date) })}</div>}
+                    {inv.paid_date && <div style={{ fontSize: 11, color: 'var(--ok-text)' }}>{t('Paid {date}', { date: fmtDate(inv.paid_date) })}</div>}
                   </div>
                   <button className="bg" style={{ padding: '5px 10px', fontSize: 11 }} onClick={() => openPrint(inv)}>🖨️ PDF</button>
                 </div>
@@ -282,8 +285,8 @@ export function FamilyInvoicesTab({ familyId, currentUserId }) {
                   <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: 'rgba(88,216,184,.1)', border: '1px solid rgba(88,216,184,.25)', display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ fontSize: 16 }}>✅</span>
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ok-text)' }}>Payment Received</div>
-                      {inv.paid_date && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Marked paid on {fmtDate(inv.paid_date)}</div>}
+                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ok-text)' }}>{t('Payment Received')}</div>
+                      {inv.paid_date && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Marked paid on {date}', { date: fmtDate(inv.paid_date) })}</div>}
                     </div>
                   </div>
                 )}

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { fmt } from '../../services/format';
 import { printEarningsSummary, printCareStatement } from '../../services/statements';
+import { useT, t } from '../../lib/i18n';
 
 const thisYear = new Date().getFullYear();
 // Default to last year until March (tax season), otherwise this year.
@@ -155,6 +156,7 @@ export function SitterYearEnd({ sitterId, sitter, families, onOpenSettings }) {
 
 // ─── Family side: download the statement ─────────────────────────────────────
 export function FamilyYearEnd({ familyId, role }) {
+  useT();
   const [year, setYear] = useState(defaultYear);
   const [busy, setBusy] = useState(false);
   const [err,  setErr]  = useState('');
@@ -164,8 +166,8 @@ export function FamilyYearEnd({ familyId, role }) {
     setBusy(true); setErr('');
     const { data, error } = await supabase.rpc('get_care_statement', { p_family_id: familyId, p_year: year });
     setBusy(false);
-    if (error) { setErr("Couldn't build the statement. Try again."); return; }
-    if (!data?.providers?.length) { setErr(`No paid invoices recorded for ${year}.`); return; }
+    if (error) { setErr(t("Couldn't build the statement. Try again.")); return; }
+    if (!data?.providers?.length) { setErr(t('No paid invoices recorded for {year}.', { year })); return; }
     printCareStatement(data);
   }
 
@@ -173,14 +175,14 @@ export function FamilyYearEnd({ familyId, role }) {
     <div className="card" style={{ padding: '14px 18px', marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={sectionTitle}>🧾 Year-end childcare statement</div>
-          <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>Everything you paid this year, with your provider's name, address and tax ID. Use it for your Dependent Care FSA or Form 2441.</div>
+          <div style={sectionTitle}>🧾 {t('Year-end childcare statement')}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t("Everything you paid this year, with your provider's name, address and tax ID. Use it for your Dependent Care FSA or Form 2441.")}</div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <select className="fi" value={year} onChange={e => setYear(Number(e.target.value))} style={{ width: 'auto', marginBottom: 0 }}>
             {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
-          <button className="bp" style={{ padding: '8px 14px', fontSize: 13 }} disabled={busy} onClick={download}>{busy ? 'Building…' : '📄 Download'}</button>
+          <button className="bp" style={{ padding: '8px 14px', fontSize: 13 }} disabled={busy} onClick={download}>{busy ? t('Building…') : `📄 ${t('Download')}`}</button>
         </div>
       </div>
       {err && <div style={{ fontSize: 12, color: '#F5A623', marginTop: 8 }}>{err}</div>}
