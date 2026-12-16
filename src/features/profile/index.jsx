@@ -1168,6 +1168,7 @@ function useIsMobile(bp = 700) {
 }
 
 export function PublicSitterProfile({ username, session = null }) {
+  useT();
   const [sitter,     setSitter]     = useState(null);
   const [reviews,    setReviews]    = useState([]);
   const [loading,    setLoading]    = useState(true);
@@ -1215,9 +1216,9 @@ export function PublicSitterProfile({ username, session = null }) {
   if (notFound) return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20 }}>
       <div><LoopMark size={40}/></div>
-      <div style={{ fontSize: 16, fontWeight: 600 }}>Profile not found</div>
-      <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>This sitter profile doesn't exist or isn't public.</div>
-      <button className="bp" onClick={() => window.location.href = '/?browse'} style={{ marginTop: 8 }}>Browse Sitters</button>
+      <div style={{ fontSize: 16, fontWeight: 600 }}>{t('Profile not found')}</div>
+      <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t("This sitter profile doesn't exist or isn't public.")}</div>
+      <button className="bp" onClick={() => window.location.href = '/?browse'} style={{ marginTop: 8 }}>{t('Browse Sitters')}</button>
     </div>
   );
 
@@ -1229,36 +1230,36 @@ export function PublicSitterProfile({ username, session = null }) {
   const bannerGrad = nameToBannerGradient(sitter.name);
   const isLoggedInFamily = session && familyId;
   const isLoggedInSitter = session && !familyId;
-  const firstName  = sitter.name?.split(' ')[0] || 'this sitter';
+  const firstName  = sitter.name?.split(' ')[0] || t('this sitter');
 
   function CtaBlock({ compact = false }) {
     if (isLoggedInSitter) return null;
     const pad = compact ? '14px 16px' : '16px';
     if (!session) return (
       <div style={{ padding: pad, borderRadius: 14, background: 'var(--card-bg)', border: '1px solid var(--border)', textAlign: 'center' }}>
-        <div style={{ fontSize: compact ? 13 : 14, fontWeight: 600, marginBottom: 4 }}>Interested in {firstName}?</div>
-        <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>Join littleloop to connect and manage your childcare in one place.</div>
-        <button className="bp full" onClick={() => window.location.href = '/?portal=parent'} style={{ fontSize: 13 }}>Get Started — it's free</button>
+        <div style={{ fontSize: compact ? 13 : 14, fontWeight: 600, marginBottom: 4 }}>{t('Interested in {name}?', { name: firstName })}</div>
+        <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>{t('Join littleloop to connect and manage your childcare in one place.')}</div>
+        <button className="bp full" onClick={() => window.location.href = '/?portal=parent'} style={{ fontSize: 13 }}>{t("Get Started — it's free")}</button>
       </div>
     );
     if (connStatus === 'active') return (
       <div style={{ padding: pad, borderRadius: 14, background: 'rgba(58,158,122,.08)', border: '1px solid rgba(58,158,122,.25)', textAlign: 'center' }}>
-        <div style={{ fontSize: 13, color: 'var(--ok-text)', fontWeight: 600 }}>✅ Connected with {firstName}</div>
-        <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 4 }}>Message them from the Messages tab</div>
+        <div style={{ fontSize: 13, color: 'var(--ok-text)', fontWeight: 600 }}>✅ {t('Connected with {name}', { name: firstName })}</div>
+        <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 4 }}>{t('Message them from the Messages tab')}</div>
       </div>
     );
     if (connStatus === 'requested') return (
       <div style={{ padding: pad, borderRadius: 14, background: 'rgba(200,120,74,.08)', border: '1px solid rgba(200,120,74,.25)', textAlign: 'center' }}>
-        <div style={{ fontSize: 13, color: 'var(--pend-text)', fontWeight: 600 }}>⏳ Request sent to {firstName}</div>
-        <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 4 }}>Waiting for them to accept</div>
+        <div style={{ fontSize: 13, color: 'var(--pend-text)', fontWeight: 600 }}>⏳ {t('Request sent to {name}', { name: firstName })}</div>
+        <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 4 }}>{t('Waiting for them to accept')}</div>
       </div>
     );
     return (
       <div style={{ padding: pad, borderRadius: 14, background: 'var(--card-bg)', border: '1px solid var(--border)', textAlign: 'center' }}>
-        <div style={{ fontSize: compact ? 13 : 14, fontWeight: 600, marginBottom: 4 }}>Interested in {firstName}?</div>
-        <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>Send a connection request to get started.</div>
+        <div style={{ fontSize: compact ? 13 : 14, fontWeight: 600, marginBottom: 4 }}>{t('Interested in {name}?', { name: firstName })}</div>
+        <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>{t('Send a connection request to get started.')}</div>
         <button className="bp full" onClick={requestConnection} disabled={requesting} style={{ fontSize: 13 }}>
-          {requesting ? <><Spinner size={12}/> Sending…</> : '🤝 Request Connection'}
+          {requesting ? <><Spinner size={12}/> {t('Sending…')}</> : '🤝 ' + t('Request Connection')}
         </button>
       </div>
     );
@@ -1269,26 +1270,26 @@ export function PublicSitterProfile({ username, session = null }) {
     return (
       <>
         {sitter.bio && (
-          <ProfileSection title="About">
+          <ProfileSection title={t('About')}>
             <p style={{ fontSize: 14, lineHeight: 1.75, color: 'var(--text-dim)', margin: 0 }}>
               {expanded ? sitter.bio : bioShort}{hasBioMore && !expanded && '…'}
             </p>
             {hasBioMore && (
               <button onClick={() => setExpanded(v => !v)} style={{ background: 'none', border: 'none', color: 'var(--accent,#7BAAEE)', fontSize: 12, cursor: 'pointer', padding: '6px 0 0', fontWeight: 600 }}>
-                {expanded ? 'Show less' : 'Read more'}
+                {expanded ? t('Show less') : t('Read more')}
               </button>
             )}
           </ProfileSection>
         )}
         {sitter.services?.length > 0 && (
-          <ProfileSection title="Services">
+          <ProfileSection title={t('Services')}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {sitter.services.map(s => <Chip key={s} label={s}/>)}
+              {sitter.services.map(s => <Chip key={s} label={t(s)}/>)}
             </div>
           </ProfileSection>
         )}
         {sitter.age_ranges?.length > 0 && (
-          <ProfileSection title="Works with">
+          <ProfileSection title={t('Works with')}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               {sitter.age_ranges.map(id => {
                 const r = ageMap[id];
@@ -1296,7 +1297,7 @@ export function PublicSitterProfile({ username, session = null }) {
                 return (
                   <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, background: 'var(--card-bg)', border: '1px solid var(--border)' }}>
                     <span style={{ fontSize: 16 }}>{r.icon}</span>
-                    <div><div style={{ fontSize: 12, fontWeight: 500 }}>{r.label}</div><div style={{ fontSize: 10, color: 'var(--text-faint)' }}>{r.sub}</div></div>
+                    <div><div style={{ fontSize: 12, fontWeight: 500 }}>{t(r.label)}</div><div style={{ fontSize: 10, color: 'var(--text-faint)' }}>{t(r.sub)}</div></div>
                   </div>
                 );
               })}
@@ -1304,7 +1305,7 @@ export function PublicSitterProfile({ username, session = null }) {
           </ProfileSection>
         )}
         {sitter.certifications?.length > 0 && (
-          <ProfileSection title="Certifications">
+          <ProfileSection title={t('Certifications')}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {sitter.certifications.map(id => {
                 const c = certMap[id];
@@ -1316,10 +1317,10 @@ export function PublicSitterProfile({ username, session = null }) {
                     border: `1px solid ${isVerified ? 'rgba(11,165,173,.35)' : 'rgba(60,180,100,.2)'}`,
                   }}>
                     <span style={{ fontSize: 14 }}>{c?.icon || '✅'}</span>
-                    <span style={{ fontSize: 12, color: isVerified ? '#0BA5AD' : '#5EE89A' }}>{c?.label || id}</span>
+                    <span style={{ fontSize: 12, color: isVerified ? '#0BA5AD' : '#5EE89A' }}>{c ? t(c.label) : id}</span>
                     {isVerified
-                      ? <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 10, background: 'rgba(11,165,173,.2)', color: '#0BA5AD' }}>🛡️ Verified</span>
-                      : <span style={{ fontSize: 10, color: 'var(--text-faint)', fontStyle: 'italic' }}>self-reported</span>
+                      ? <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 10, background: 'rgba(11,165,173,.2)', color: '#0BA5AD' }}>🛡️ {t('Verified')}</span>
+                      : <span style={{ fontSize: 10, color: 'var(--text-faint)', fontStyle: 'italic' }}>{t('self-reported')}</span>
                     }
                   </div>
                 );
@@ -1327,35 +1328,35 @@ export function PublicSitterProfile({ username, session = null }) {
             </div>
             {sitter.certifications.some(id => !sitter.verified_certifications?.includes(id)) && (
               <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8, fontStyle: 'italic' }}>
-                Self-reported certifications have not been verified by littleloop.
+                {t('Self-reported certifications have not been verified by littleloop.')}
               </div>
             )}
           </ProfileSection>
         )}
         {(sitter.education || sitter.languages?.length || sitter.comfortable_with?.length || sitter.has_car || sitter.can_drive_kids) && (
-          <ProfileSection title="Details">
+          <ProfileSection title={t('Details')}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {sitter.education && <DetailRow icon="🎓" label="Education" value={sitter.education}/>}
-              {sitter.languages?.length > 0 && <DetailRow icon="🗣️" label="Languages" value={sitter.languages.join(', ')}/>}
-              {sitter.has_car && <DetailRow icon="🚗" label="Transportation" value={sitter.can_drive_kids ? 'Has car · can drive kids' : 'Has car'}/>}
-              {sitter.comfortable_with?.length > 0 && <DetailRow icon="😊" label="Comfortable with" value={sitter.comfortable_with.join(', ')}/>}
+              {sitter.education && <DetailRow icon="🎓" label={t('Education')} value={sitter.education}/>}
+              {sitter.languages?.length > 0 && <DetailRow icon="🗣️" label={t('Languages')} value={sitter.languages.map(l => tc('lang', l)).join(', ')}/>}
+              {sitter.has_car && <DetailRow icon="🚗" label={t('Transportation')} value={sitter.can_drive_kids ? t('Has car · can drive kids') : t('Has car')}/>}
+              {sitter.comfortable_with?.length > 0 && <DetailRow icon="😊" label={tc('pub', 'Comfortable with')} value={sitter.comfortable_with.map(c => t(c)).join(', ')}/>}
             </div>
           </ProfileSection>
         )}
 
         {/* Background check — prominent verified badge */}
         {sitter.background_check && (
-          <ProfileSection title="Safety">
+          <ProfileSection title={t('Safety')}>
             {sitter.background_check_verified ? (
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 16px', borderRadius: 14, background: 'rgba(11,165,173,.08)', border: '2px solid rgba(11,165,173,.3)' }}>
                 <div style={{ fontSize: 28, flexShrink: 0 }}>🛡️</div>
                 <div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: '#0BA5AD', marginBottom: 3 }}>Background Check Verified</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: '#0BA5AD', marginBottom: 3 }}>{t('Background Check Verified')}</div>
                   <div style={{ fontSize: 12, color: 'var(--text-dim)', lineHeight: 1.5 }}>
-                    This sitter's background check has been reviewed and verified by littleloop.
+                    {t("This sitter's background check has been reviewed and verified by littleloop.")}
                     {sitter.background_check_verified_at && (
                       <span style={{ color: 'var(--text-faint)', display: 'block', marginTop: 2 }}>
-                        Verified {new Date(sitter.background_check_verified_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                        {tc('pub', 'Verified {date}', { date: new Date(sitter.background_check_verified_at).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) })}
                       </span>
                     )}
                   </div>
@@ -1365,8 +1366,8 @@ export function PublicSitterProfile({ username, session = null }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 12, background: 'rgba(58,158,122,.06)', border: '1px solid rgba(58,158,122,.2)' }}>
                 <span style={{ fontSize: 20 }}>✅</span>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ok-text)' }}>Background check on file</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>Self-reported · pending verification</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ok-text)' }}>{t('Background check on file')}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t('Self-reported · pending verification')}</div>
                 </div>
               </div>
             )}
@@ -1377,11 +1378,11 @@ export function PublicSitterProfile({ username, session = null }) {
             const av = typeof sitter.availability === 'string' ? JSON.parse(sitter.availability) : sitter.availability;
             const hasAny = Object.values(av).some(v => Array.isArray(v) && v.length > 0);
             if (!hasAny) return null;
-            return <ProfileSection title="Availability"><AvailabilityDisplay value={av}/></ProfileSection>;
+            return <ProfileSection title={t('Availability')}><AvailabilityDisplay value={av}/></ProfileSection>;
           } catch { return null; }
         })()}
         {sitter.photo_gallery?.length > 0 && (
-          <ProfileSection title="Photos">
+          <ProfileSection title={t('Photos')}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8 }}>
               {sitter.photo_gallery.map((url, i) => (
                 <div key={i} onClick={() => setLightbox(url)} style={{ aspectRatio: '1', borderRadius: 10, overflow: 'hidden', cursor: 'zoom-in' }}>
@@ -1392,25 +1393,25 @@ export function PublicSitterProfile({ username, session = null }) {
           </ProfileSection>
         )}
         {sitter.promo_flyer_url && (
-          <ProfileSection title="📋 Promo Flyer">
+          <ProfileSection title={'📋 ' + t('Promo Flyer')}>
             <img
               src={sitter.promo_flyer_url}
-              alt={`${sitter.name}'s promo flyer`}
+              alt={t("{name}'s promo flyer", { name: sitter.name })}
               onClick={() => setLightbox(sitter.promo_flyer_url)}
               style={{ display: 'block', width: '100%', maxWidth: 360, borderRadius: 12, border: '1px solid var(--border)', cursor: 'zoom-in', objectFit: 'contain' }}
             />
-            <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 6 }}>Tap to view full size</div>
+            <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 6 }}>{t('Tap to view full size')}</div>
           </ProfileSection>
         )}
-        <ProfileSection title={`Reviews${reviews.length ? ` (${reviews.length})` : ''}`}>
+        <ProfileSection title={t('Reviews') + (reviews.length ? ` (${reviews.length})` : '')}>
           {reviews.length === 0
-            ? <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>No reviews yet.</div>
+            ? <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('No reviews yet.')}</div>
             : reviews.map(r => (
               <div key={r.id} style={{ paddingBottom: 14, marginBottom: 14, borderBottom: '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                   <StarRating value={r.rating} size={13}/>
-                  <span style={{ fontSize: 12, fontWeight: 600 }}>{r.reviewer_name || 'A family'}</span>
-                  <span style={{ fontSize: 11, color: 'var(--text-faint)', marginLeft: 'auto' }}>{new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600 }}>{r.reviewer_name || t('A family')}</span>
+                  <span style={{ fontSize: 11, color: 'var(--text-faint)', marginLeft: 'auto' }}>{new Date(r.created_at).toLocaleDateString(locale(), { month: 'short', year: 'numeric' })}</span>
                 </div>
                 {r.review_text && <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: 0, lineHeight: 1.6 }}>{r.review_text}</p>}
               </div>
@@ -1426,16 +1427,16 @@ export function PublicSitterProfile({ username, session = null }) {
     return (
       <div style={{ display: 'flex', flexDirection: column ? 'column' : 'row', flexWrap: 'wrap', gap: column ? 6 : 10 }}>
         {(sitter.city || sitter.state) && <Stat icon="📍" text={[sitter.city, sitter.state].filter(Boolean).join(', ')}/>}
-        {(sitter.hourly_rate_min || sitter.hourly_rate_max) && <Stat icon="💰" text={`from $${sitter.hourly_rate_min || sitter.hourly_rate_max}/hr`}/>}
-        {sitter.years_experience > 0 && <Stat icon="🏅" text={`${sitter.years_experience} yr${sitter.years_experience !== 1 ? 's' : ''} exp`}/>}
-        {avgRating && <Stat icon="⭐" text={`${avgRating} (${reviews.length} review${reviews.length !== 1 ? 's' : ''})`}/>}
-        {sitter.response_time && <Stat icon="⚡" text={sitter.response_time}/>}
+        {(sitter.hourly_rate_min || sitter.hourly_rate_max) && <Stat icon="💰" text={t('from ${rate}/hr', { rate: sitter.hourly_rate_min || sitter.hourly_rate_max })}/>}
+        {sitter.years_experience > 0 && <Stat icon="🏅" text={sitter.years_experience === 1 ? t('1 yr exp') : t('{n} yrs exp', { n: sitter.years_experience })}/>}
+        {avgRating && <Stat icon="⭐" text={`${avgRating} (${reviews.length === 1 ? t('1 review') : t('{n} reviews', { n: reviews.length })})`}/>}
+        {sitter.response_time && <Stat icon="⚡" text={t(sitter.response_time)}/>}
         {sitter.background_check && (
           sitter.background_check_verified
-            ? <Stat icon="🛡️" text="Background check verified" color="#0BA5AD"/>
-            : <Stat icon="✅" text="Background checked" color="#88D8B8"/>
+            ? <Stat icon="🛡️" text={t('Background check verified')} color="#0BA5AD"/>
+            : <Stat icon="✅" text={t('Background checked')} color="#88D8B8"/>
         )}
-        {sitter.has_car && <Stat icon="🚗" text="Has car"/>}
+        {sitter.has_car && <Stat icon="🚗" text={t('Has car')}/>}
       </div>
     );
   }
@@ -1458,11 +1459,12 @@ export function PublicSitterProfile({ username, session = null }) {
           {sitter.headline_photo_url && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom,transparent 50%,rgba(0,0,0,.35) 100%)' }}/>}
         </div>
         <div style={{ position: 'absolute', top: 12, left: 14, zIndex: 2 }}>
-          <button className="bg" onClick={() => window.history.back()} style={{ padding: '6px 14px', fontSize: 12, background: 'rgba(255,251,243,.9)', border: 'none', color: '#22244D', boxShadow: '0 2px 10px rgba(34,36,77,.15)' }}>← Back</button>
+          <button className="bg" onClick={() => window.history.back()} style={{ padding: '6px 14px', fontSize: 12, background: 'rgba(255,251,243,.9)', border: 'none', color: '#22244D', boxShadow: '0 2px 10px rgba(34,36,77,.15)' }}>← {t('Back')}</button>
         </div>
         {!session && (
-          <div style={{ position: 'absolute', top: 12, right: 14, zIndex: 2 }}>
-            <button className="bp" onClick={() => window.location.href = '/?portal=parent'} style={{ fontSize: 12 }}>Join littleloop</button>
+          <div style={{ position: 'absolute', top: 12, right: 14, zIndex: 2, display: 'flex', gap: 8, alignItems: 'center' }}>
+            <LangToggle/>
+            <button className="bp" onClick={() => window.location.href = '/?portal=parent'} style={{ fontSize: 12 }}>{t('Join littleloop')}</button>
           </div>
         )}
         {/* Mobile avatar — absolutely positioned to straddle the banner bottom */}
