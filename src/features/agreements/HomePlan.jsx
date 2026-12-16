@@ -386,6 +386,7 @@ const TRAIN_KINDS = [
 ];
 
 export function SitterTrainingCard({ sitterId }) {
+  useT();
   const [rows, setRows] = useState(null);
   const [f, setF] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -402,52 +403,52 @@ export function SitterTrainingCard({ sitterId }) {
     setErr(null); setF({ kind, title: '', provider: '', completed_on: todayISO(), expires_on: exp });
   };
   const save = async () => {
-    if (f.expires_on && f.expires_on < f.completed_on) { setErr('The expiry date is before the completed date.'); return; }
+    if (f.expires_on && f.expires_on < f.completed_on) { setErr(t('The expiry date is before the completed date.')); return; }
     setBusy(true);
     const { error } = await supabase.from('sitter_trainings').insert({ kind: f.kind, title: f.title.trim() || null, provider: f.provider.trim() || null,
       completed_on: f.completed_on, expires_on: f.expires_on || null });
     setBusy(false);
-    if (error) setErr('Couldn’t save. Please try again.'); else { setF(null); load(); }
+    if (error) setErr(t('Couldn’t save. Please try again.')); else { setF(null); load(); }
   };
   const remove = async id => { await supabase.from('sitter_trainings').delete().eq('id', id); load(); };
 
   return (
     <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 6 }}>❤️ Safety Training</div>
-      <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>Your CPR, first aid and emergency training. Families you work with see what’s current and when it expires.</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 6 }}>❤️ {t('Safety Training')}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>{t('Your CPR, first aid and emergency training. Families you work with see what’s current and when it expires.')}</div>
       {rows === null ? <Spinner size={14}/> : rows.length === 0
-        ? <div style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic', marginBottom: 10 }}>Nothing added yet.</div>
+        ? <div style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic', marginBottom: 10 }}>{t('Nothing added yet.')}</div>
         : rows.map(r => {
             const k = TRAIN_KINDS.find(x => x.id === r.kind);
             const left = daysUntil(r.expires_on);
             return (
               <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                <span style={{ flex: 1 }}>{k?.icon} <strong>{r.title || k?.label}</strong>{r.provider && <span style={{ color: 'var(--text-faint)' }}> · {r.provider}</span>}
+                <span style={{ flex: 1 }}>{k?.icon} <strong>{r.title || (k && t(k.label))}</strong>{r.provider && <span style={{ color: 'var(--text-faint)' }}> · {r.provider}</span>}
                   <span style={{ display: 'block', fontSize: 11, color: r.expires_on && left < 0 ? 'var(--err-text)' : r.expires_on && left <= 60 ? 'var(--warn-text,#B7791F)' : 'var(--text-faint)' }}>
-                    Completed {fmtD(r.completed_on)}{r.expires_on && (left < 0 ? ` · expired ${fmtD(r.expires_on)}` : ` · good until ${fmtD(r.expires_on)}`)}
+                    {t('Completed {date}', { date: fmtD(r.completed_on) })}{r.expires_on && (' · ' + (left < 0 ? t('expired {date}', { date: fmtD(r.expires_on) }) : t('good until {date}', { date: fmtD(r.expires_on) })))}
                   </span>
                 </span>
-                <button className="bg" style={{ fontSize: 10, padding: '2px 7px' }} aria-label="Remove training" onClick={() => remove(r.id)}>✕</button>
+                <button className="bg" style={{ fontSize: 10, padding: '2px 7px' }} aria-label={t('Remove training')} onClick={() => remove(r.id)}>✕</button>
               </div>
             );
           })}
       {!f ? (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-          {TRAIN_KINDS.map(k => <button key={k.id} className="bg" style={{ fontSize: 11, padding: '5px 10px' }} onClick={() => start(k.id)}>+ {k.label}</button>)}
+          {TRAIN_KINDS.map(k => <button key={k.id} className="bg" style={{ fontSize: 11, padding: '5px 10px' }} onClick={() => start(k.id)}>+ {t(k.label)}</button>)}
         </div>
       ) : (
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {err && <div className="al al-e">{err}</div>}
-          <div style={{ fontSize: 13, fontWeight: 600 }}>{TRAIN_KINDS.find(k => k.id === f.kind)?.label}</div>
-          <input className="fi" maxLength={200} placeholder="Course name (optional)" value={f.title} onChange={e => setF(p => ({ ...p, title: e.target.value }))}/>
-          <input className="fi" maxLength={200} placeholder="Given by, e.g. American Red Cross (optional)" value={f.provider} onChange={e => setF(p => ({ ...p, provider: e.target.value }))}/>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>{t(TRAIN_KINDS.find(k => k.id === f.kind)?.label || '')}</div>
+          <input className="fi" maxLength={200} placeholder={t('Course name (optional)')} value={f.title} onChange={e => setF(p => ({ ...p, title: e.target.value }))}/>
+          <input className="fi" maxLength={200} placeholder={t('Given by, e.g. American Red Cross (optional)')} value={f.provider} onChange={e => setF(p => ({ ...p, provider: e.target.value }))}/>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <label style={{ flex: 1, minWidth: 140, fontSize: 12 }}>Completed<input type="date" className="fi" value={f.completed_on} max={todayISO()} onChange={e => setF(p => ({ ...p, completed_on: e.target.value }))}/></label>
-            <label style={{ flex: 1, minWidth: 140, fontSize: 12 }}>Expires (if it does)<input type="date" className="fi" value={f.expires_on} onChange={e => setF(p => ({ ...p, expires_on: e.target.value }))}/></label>
+            <label style={{ flex: 1, minWidth: 140, fontSize: 12 }}>{t('Completed')}<input type="date" className="fi" value={f.completed_on} max={todayISO()} onChange={e => setF(p => ({ ...p, completed_on: e.target.value }))}/></label>
+            <label style={{ flex: 1, minWidth: 140, fontSize: 12 }}>{t('Expires (if it does)')}<input type="date" className="fi" value={f.expires_on} onChange={e => setF(p => ({ ...p, expires_on: e.target.value }))}/></label>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="bp" disabled={busy || !f.completed_on} onClick={save}>{busy ? <Spinner size={12}/> : 'Save'}</button>
-            <button className="bg" onClick={() => setF(null)}>Cancel</button>
+            <button className="bp" disabled={busy || !f.completed_on} onClick={save}>{busy ? <Spinner size={12}/> : t('Save')}</button>
+            <button className="bg" onClick={() => setF(null)}>{t('Cancel')}</button>
           </div>
         </div>
       )}

@@ -1,6 +1,12 @@
 import { AVAIL_DAYS, AVAIL_TIMES } from '../../lib/constants';
+import { useT, tc } from '../../lib/i18n';
+
+// Day keys stay English (they're saved in the profile); only the labels translate.
+const dayLabel  = d => tc('availday', d);
+const slotLabel = s => tc('avail', s);
 
 export function AvailabilityPicker({ value, onChange }) {
+  useT();
   const parsed = (() => {
     try { return typeof value === 'object' && value ? value : JSON.parse(value || '{}'); }
     catch { return {}; }
@@ -45,7 +51,7 @@ export function AvailabilityPicker({ value, onChange }) {
                       color:       allOn ? 'var(--accent)' : 'var(--text-dim)',
                     }}
                   >
-                    {d}
+                    {dayLabel(d)}
                   </button>
                 </th>
               );
@@ -56,8 +62,8 @@ export function AvailabilityPicker({ value, onChange }) {
           {AVAIL_TIMES.map(t => (
             <tr key={t.id}>
               <td style={{ padding: '3px 8px', fontSize: 10, color: 'var(--text-faint)', whiteSpace: 'nowrap' }}>
-                <div style={{ fontWeight: 600, fontSize: 10 }}>{t.label}</div>
-                <div style={{ fontSize: 9, opacity: .7 }}>{t.sub}</div>
+                <div style={{ fontWeight: 600, fontSize: 10 }}>{slotLabel(t.label)}</div>
+                <div style={{ fontSize: 9, opacity: .7 }}>{slotLabel(t.sub)}</div>
               </td>
               {AVAIL_DAYS.map(d => {
                 const key = d.toLowerCase();
@@ -95,6 +101,7 @@ export function AvailabilityPicker({ value, onChange }) {
 }
 
 export function AvailabilityDisplay({ value }) {
+  useT();
   let parsed = {};
   try { parsed = typeof value === 'object' && value ? value : JSON.parse(value || '{}'); } catch {}
 
@@ -106,10 +113,11 @@ export function AvailabilityDisplay({ value }) {
       {days.map(d => {
         const slots = (parsed[d.toLowerCase()] || [])
           .map(id => AVAIL_TIMES.find(t => t.id === id)?.label)
-          .filter(Boolean);
+          .filter(Boolean)
+          .map(slotLabel);
         return (
           <span key={d} className="chip" style={{ fontSize: 10 }}>
-            {d}: {slots.join(', ')}
+            {dayLabel(d)}: {slots.join(', ')}
           </span>
         );
       })}
