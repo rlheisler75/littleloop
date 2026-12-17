@@ -3214,6 +3214,21 @@ const ES = {
   'Soy': 'Soya',
   'Sesame': 'Ajonjolí',
 
+  // Document upload window (parents and staff)
+  'Choose a photo or PDF of the document.': 'Elija una foto o un PDF del documento.',
+  'Say what the document is.': 'Diga qué documento es.',
+  'Other document': 'Otro documento',
+  'For {name}': 'Para {name}',
+  'What is it?': '¿Qué es?',
+  'e.g. Note from Dr. Lee': 'p. ej. Nota de la Dra. Lee',
+  'Take a photo or choose a file': 'Tome una foto o elija un archivo',
+  'Date on the document': 'Fecha del documento',
+  'Good until {date} (renewed every year).': 'Válido hasta el {date} (se renueva cada año).',
+  'Good until {date} (renewed every {n} months).': 'Válido hasta el {date} (se renueva cada {n} meses).',
+  'Photo or PDF, up to 15 MB.': 'Foto o PDF, hasta 15 MB.',
+  "Only your family and the daycare's director, office and your child's teachers can open it.": 'Solo su familia y el director, la oficina y los maestros de su hijo en la guardería pueden abrirlo.',
+  "The family, your director and office, and the child's home-room teachers can open it.": 'La familia, su director y oficina, y los maestros del salón del niño pueden abrirlo.',
+
   // Staff records tab
   'Reminder sent to {email}.': 'Recordatorio enviado a {email}.',
   'Complete': 'Completo',
