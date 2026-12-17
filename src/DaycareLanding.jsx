@@ -277,6 +277,7 @@ export default function DaycareLanding({ onTrial, onLogin }) {
           <div className="ll-footer-links">
             <a href="/">{t('Home')}</a>
             <a onClick={onLogin}>{t('Sign In')}</a>
+            <a href="/compare">{t('Compare')}</a>
             <a href="/privacy">{t('Privacy')}</a>
             <a href="/terms">{t('Terms')}</a>
             <a href="mailto:littleloop@loopwaresolutions.com">{t('Contact')}</a>

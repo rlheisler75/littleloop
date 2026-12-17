@@ -26,6 +26,7 @@ import { syncLangFromUser } from './lib/i18n';
 rememberRef(); // keep ?ref= from a referral link until signup
 import LandingPage from './LandingPage';
 import DaycareLanding, { isDaycareLandingPath } from './DaycareLanding';
+import ComparePage, { isComparePath } from './ComparePage';
 import LegalPage, { legalPageFromPath } from './features/legal/LegalPage';
 
 export default function App() {
@@ -148,6 +149,18 @@ export default function App() {
       <Analytics />
     </>
   );
+
+  // ── littleloop.xyz/compare: every feature by role + how we compare ───────────
+  if (isComparePath() && !authPortal) {
+    const start = (portal, mode = 'signup') => { if (session) window.location.href = '/'; else { setAuthMode(mode); setAuthPortal(portal); } };
+    return (
+      <>
+        <ComparePage onSitterSignup={() => start('sitter')} onFamilySignup={() => start('parent')}
+          onDaycareTrial={() => start('daycare')} onLogin={() => start('sitter', 'login')}/>
+        <Analytics />
+      </>
+    );
+  }
 
   // ── Public routes — show even when logged in ─────────────────────────────────
   if (sitterParam) return <><Bg/><PublicSitterProfile username={sitterParam} session={session}/><Analytics /></>;
