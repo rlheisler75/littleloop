@@ -9,7 +9,7 @@ const SITTER_STEPS = [
   ['first_checkin',    'Did a check-in'],
   ['activated_7d',     'Checked in within 7 days of signup'],
   ['active_this_week', 'Active this week'],
-  ['over_free_limit',  'Over the 2-family free limit'],
+  ['over_free_limit',  'Over the free plan (more than 3 children)'],
   ['paying',           'Paying for Pro'],
 ];
 const FAMILY_STEPS = [
@@ -62,7 +62,7 @@ export default function GrowthFunnel({ isMobile }) {
   return (
     <div style={box}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
-        <div style={label}>Growth funnel</div>
+        <div style={label}>Sitter and family funnel</div>
         <div style={{ display: 'flex', gap: 4 }}>
           {RANGES.map(([d, l]) => (
             <button key={l} onClick={() => setDays(d)} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 20, cursor: 'pointer', border: '1px solid rgba(255,255,255,.12)', background: days === d ? 'rgba(123,170,238,.2)' : 'transparent', color: days === d ? '#A8CCFF' : 'rgba(255,255,255,.5)' }}>{l}</button>

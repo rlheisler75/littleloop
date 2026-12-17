@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { AdminHeader, AdminSpinner } from '../AdminUI';
 import GrowthFunnel from './GrowthFunnel';
+import DaycareGrowth from './DaycareGrowth';
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' && window.innerWidth < 768);
@@ -165,6 +166,8 @@ export default function AdminOverview() {
         title="Overview"
         subtitle={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
       />
+
+      <DaycareGrowth isMobile={isMobile}/>
 
       {/* Stats grid — 2 cols on mobile, 4 on desktop */}
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 10, marginBottom: 20 }}>
