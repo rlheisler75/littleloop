@@ -12,6 +12,9 @@
 //   status    { facilityId }             director/office: refresh the account from Stripe.
 //   checkout  { facilityId, familyId, amount, returnUrl }  a parent on the family: Stripe Checkout.
 //   confirm   { paymentId }              the parent or director/office: re-check one payment.
+//   app_fee_info     { token }                   no login: what an application's pay link is for.
+//   app_fee_checkout { token, returnUrl, lang }  no login: Stripe Checkout (card) for the application
+//             fee. The token is facility_inquiries.fee_pay_token, sent only to the applicant and staff.
 //   reconcile                            pg_cron (x-cron-secret) or the service key: re-check open
 //             payments and unfinished accounts (bank payments clear in about 4 business days).
 // Webhook (a Stripe Connect endpoint, header stripe-signature): the body is untrusted. It only says
@@ -91,8 +94,30 @@ async function notify(sb: any, userIds: string[], title: string, body: string, d
     .catch((e: any) => console.error("daycare-payments push:", e));
 }
 
+// Application fee paid online (no family yet): the application shows Paid; a full refund makes it Due again
+async function settleAppFee(sb: any, p: any, kind: "paid" | "refunded" | "disputed", refunded = 0) {
+  if (!p.inquiry_id) return;
+  const { data: lead } = await sb.from("facility_inquiries").select("id, parent_name, fee_status").eq("id", p.inquiry_id).maybeSingle();
+  if (!lead) return;
+  const amt = money(p.amount);
+  if (kind === "paid" && lead.fee_status === "due") {
+    const { error } = await sb.from("facility_inquiries").update({ fee_status: "paid", fee_note: "Paid online by card" }).eq("id", lead.id).eq("fee_status", "due");
+    if (error) console.error("app fee paid:", error.message);
+  } else if (kind === "refunded" && refunded >= Number(p.amount) - 0.004 && lead.fee_status === "paid") {
+    const { error } = await sb.from("facility_inquiries").update({ fee_status: "due", fee_note: "Refunded in Stripe" }).eq("id", lead.id).eq("fee_status", "paid");
+    if (error) console.error("app fee refund:", error.message);
+  }
+  const who = lead.parent_name || "An applicant";
+  const data = { facility_id: p.facility_id, item_id: lead.id, payment_id: p.id };
+  const managers = await managerIds(sb, p.facility_id);
+  if (kind === "paid") await notify(sb, managers, `${who} paid the ${amt} application fee`, lead.fee_status === "due" ? "Card payment. Their application shows Paid." : "Card payment. Their fee was already marked, so check whether to refund one.", data);
+  else if (kind === "refunded") await notify(sb, managers, `Application fee refund: ${who}`, `${money(refunded)} of ${amt} refunded in Stripe.`, data);
+  else await notify(sb, managers, `${who} disputed the ${amt} application fee`, "Respond in your Stripe dashboard before Stripe's deadline.", data);
+}
+
 // Tell the family and the director/office what happened to a payment
 async function announce(sb: any, p: any, kind: "paid" | "failed" | "refunded" | "disputed", refunded = 0) {
+  if (p.kind === "app_fee") { if (kind !== "failed") await settleAppFee(sb, p, kind, refunded); return; }
   const [{ data: fac }, { data: fam }] = await Promise.all([
     sb.from("facilities").select("name").eq("id", p.facility_id).maybeSingle(),
     sb.from("families").select("name").eq("id", p.family_id).maybeSingle(),
@@ -174,7 +199,9 @@ async function syncPayment(sb: any, row: any) {
       .eq("id", row.id).eq("status", row.status).select("id");
     next = { ...next, status };
     if (moved?.length) {
-      if (status === "paid") {
+      if (status === "paid" && row.kind === "app_fee") {
+        await announce(sb, next, "paid");
+      } else if (status === "paid") {
         const { error } = await sb.rpc("daycare_record_online_payment", { p_id: row.id });
         if (error) console.error("record payment:", error.message);
         else await announce(sb, next, "paid");
@@ -182,7 +209,7 @@ async function syncPayment(sb: any, row: any) {
         await announce(sb, next, "failed");
       }
     }
-  } else if (status === "paid" && !row.ledger_id) {
+  } else if (status === "paid" && !row.ledger_id && row.kind !== "app_fee") {
     const { error } = await sb.rpc("daycare_record_online_payment", { p_id: row.id });   // a retry after a hiccup
     if (error) console.error("record payment:", error.message);
   }
@@ -252,6 +279,75 @@ serve(async (req) => {
         .eq("charges_enabled", false).gte("updated_at", new Date(Date.now() - 30 * 86400000).toISOString()).limit(30);
       for (const a of accts || []) await refreshAccount(sb, a);
       return reply({ payments: (open || []).length, accounts: (accts || []).length });
+    }
+
+    // ── Application fee pay link (no login: the private token in the link is the key) ──
+    if (action === "app_fee_info" || action === "app_fee_checkout") {
+      const token = String(body.token || "").toLowerCase();
+      if (!/^[0-9a-f-]{36}$/.test(token)) return reply({ error: "This pay link doesn't look right." }, 400);
+      const { data: lead } = await sb.from("facility_inquiries")
+        .select("id, facility_id, parent_name, email, fee_amount, fee_status, children").eq("fee_pay_token", token).maybeSingle();
+      if (!lead || lead.fee_status === "none") return reply({ error: "This pay link isn't active. Please contact the daycare." }, 404);
+      const [{ data: fac }, { data: acct }] = await Promise.all([
+        sb.from("facilities").select("name").eq("id", lead.facility_id).maybeSingle(),
+        sb.from("daycare_payment_accounts").select("*").eq("facility_id", lead.facility_id).maybeSingle(),
+      ]);
+      const canPay = !!acct?.stripe_account_id && !!acct.charges_enabled && !!acct.card_enabled;
+      const facName = fac?.name || "the daycare";
+
+      if (action === "app_fee_info") {
+        // Coming back from Stripe: bring this application's open payments up to date first
+        const { data: open } = await sb.from("daycare_online_payments").select("*").eq("inquiry_id", lead.id)
+          .in("status", ["started", "processing"]).order("created_at", { ascending: false }).limit(3);
+        for (const p of open || []) await syncPayment(sb, p);
+        const { data: fresh } = await sb.from("facility_inquiries").select("fee_status").eq("id", lead.id).maybeSingle();
+        const kids = (Array.isArray(lead.children) ? lead.children : []).map((c: any) => String(c?.name || "").split(" ")[0]).filter(Boolean);
+        return reply({ daycare: facName, amount: Number(lead.fee_amount), status: fresh?.fee_status || lead.fee_status,
+                       first: String(lead.parent_name || "").split(" ")[0], kids, canPay });
+      }
+
+      if (lead.fee_status !== "due") return reply({ error: lead.fee_status === "paid" ? "This fee is already paid." : "The daycare waived this fee. There's nothing to pay." }, 409);
+      if (!canPay) return reply({ error: "This daycare doesn't take card payments online yet. Please ask them how to pay." }, 409);
+      const { count: recent } = await sb.from("daycare_online_payments").select("id", { count: "exact", head: true })
+        .eq("inquiry_id", lead.id).gte("created_at", new Date(Date.now() - 3600_000).toISOString());
+      if ((recent ?? 0) >= 6) return reply({ error: "Too many tries right now. Please wait a bit and try again." }, 429);
+
+      const cents = Math.round(Number(lead.fee_amount) * 100);
+      if (!(cents >= 100)) return reply({ error: "This fee can't be paid online." }, 409);
+      const fee = Math.round(cents * (Number(acct.fee_bps) || 0) / 10000);
+      const { data: row, error: insErr } = await sb.from("daycare_online_payments").insert({
+        kind: "app_fee", inquiry_id: lead.id, facility_id: lead.facility_id, family_id: null,
+        amount: cents / 100, fee: fee / 100, test_mode: acct.test_mode, stripe_account_id: acct.stripe_account_id,
+        payer_name: String(lead.parent_name || "").slice(0, 120) || null, paid_by_name: String(lead.parent_name || "").slice(0, 120) || null,
+      }).select("*").single();
+      if (insErr || !row) { console.error("app fee insert:", insErr?.message); return reply({ error: "Couldn't start the payment. Please try again." }, 500); }
+
+      const back = withParams(baseUrl(body.returnUrl), { appfee: token, ...(body.lang === "es" ? { lang: "es" } : {}) });
+      const p: Record<string, string> = {
+        mode: "payment", client_reference_id: row.id,
+        "payment_method_types[0]": "card",
+        "line_items[0][quantity]": "1",
+        "line_items[0][price_data][currency]": "usd",
+        "line_items[0][price_data][unit_amount]": String(cents),
+        "line_items[0][price_data][product_data][name]": `Application fee: ${facName}`.slice(0, 250),
+        "line_items[0][price_data][product_data][description]": `Applicant: ${lead.parent_name || "family"}`.slice(0, 250),
+        "payment_intent_data[description]": `${facName}: application fee (${lead.parent_name || "applicant"})`.slice(0, 250),
+        "payment_intent_data[metadata][payment_id]": row.id, "payment_intent_data[metadata][facility_id]": lead.facility_id,
+        "payment_intent_data[metadata][inquiry_id]": lead.id, "payment_intent_data[metadata][app]": "littleloop",
+        "metadata[payment_id]": row.id, "metadata[app]": "littleloop", "metadata[kind]": "app_fee",
+        locale: body.lang === "es" ? "es" : "auto",
+        success_url: withParams(back, { paid: "1" }),
+        cancel_url: back,
+      };
+      if (fee > 0) p["payment_intent_data[application_fee_amount]"] = String(fee);
+      if (lead.email) p.customer_email = lead.email;
+      const r = await stripe(acct.test_mode, "/checkout/sessions", "POST", p, acct.stripe_account_id);
+      if (!r.ok || !r.data?.url) {
+        await sb.from("daycare_online_payments").update({ status: "failed", failure_reason: stripeMsg(r).slice(0, 300), updated_at: nowIso() }).eq("id", row.id);
+        return reply({ error: `Couldn't start the payment: ${stripeMsg(r)}` }, 502);
+      }
+      await sb.from("daycare_online_payments").update({ checkout_session_id: r.data.id, updated_at: nowIso() }).eq("id", row.id);
+      return reply({ url: r.data.url });
     }
 
     // ── Signed-in people ──

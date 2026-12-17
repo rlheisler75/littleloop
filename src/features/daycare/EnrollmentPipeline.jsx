@@ -32,15 +32,30 @@ function KidsLine({ lead, onDate }) {
   );
 }
 
-function FeeRow({ lead, onSaved }) {
+function FeeRow({ lead, facilityId, onSaved }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [err,  setErr]  = useState('');
   const [note, setNote] = useState(null);   // null = closed; string = asking for a note before waive/paid
   const [to,   setTo]   = useState(null);
   if (!lead.fee_status || lead.fee_status === 'none') return null;
   const color = { due: '#D4A23A', paid: '#5DBB8A', waived: '#8A9BB0' }[lead.fee_status];
   const label = { due: 'Due', paid: 'Paid', waived: 'Waived' }[lead.fee_status];
+
+  async function copyPayLink() {
+    setBusy(true); setErr(''); setCopied(false);
+    const [{ data: row, error }, { data: card }] = await Promise.all([
+      supabase.from('facility_inquiries').select('fee_pay_token, lang').eq('id', lead.id).maybeSingle(),
+      supabase.rpc('daycare_takes_card', { p_facility: facilityId }),
+    ]);
+    setBusy(false);
+    if (error || !row?.fee_pay_token) { setErr(t("Couldn't get the pay link. Please try again.")); return; }
+    if (!card) { setErr(t('Turn on online card payments under Billing first, then families can pay this fee by card.')); return; }
+    const url = `${window.location.origin}/?appfee=${row.fee_pay_token}${row.lang === 'es' ? '&lang=es' : ''}`;
+    try { await navigator.clipboard.writeText(url); setCopied(true); }
+    catch { window.prompt(t('Copy this pay link:'), url); }
+  }
 
   async function set(status, feeNote) {
     setBusy(true); setErr('');
@@ -62,6 +77,7 @@ function FeeRow({ lead, onSaved }) {
         <span style={{ flex: 1 }}/>
         {busy ? <Spinner size={12}/> : lead.fee_status === 'due' ? (
           <>
+            <button className="bg" style={{ fontSize: 11, padding: '3px 10px' }} onClick={copyPayLink}>{copied ? `✓ ${t('Link copied')}` : `🔗 ${t('Copy pay link')}`}</button>
             <button className="bg" style={{ fontSize: 11, padding: '3px 10px' }} onClick={() => { setTo('paid'); setNote(''); }}>{t('Mark paid')}</button>
             <button className="bg" style={{ fontSize: 11, padding: '3px 10px' }} onClick={() => { setTo('waived'); setNote(''); }}>{t('Waive fee')}</button>
           </>
@@ -187,7 +203,7 @@ function AddLeadModal({ facilityId, rooms, onClose, onSaved }) {
   );
 }
 
-function LeadCard({ lead, rooms, position, onChange, onEnroll, onOffer }) {
+function LeadCard({ lead, rooms, facilityId, position, onChange, onEnroll, onOffer }) {
   const t = useT();
   const [note, setNote] = useState(lead.staff_note || '');
   const [err,  setErr]  = useState('');
@@ -249,7 +265,7 @@ function LeadCard({ lead, rooms, position, onChange, onEnroll, onOffer }) {
         </div>
       ) : <button className="bg" style={{ fontSize: 11, padding: '2px 10px', marginBottom: 6 }} onClick={() => setMore(true)}>{t('More details')}</button>)}
       {lead.message && <div style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.55, whiteSpace: 'pre-wrap', marginBottom: 8 }}>“{lead.message}”</div>}
-      <FeeRow lead={lead} onSaved={onChange}/>
+      <FeeRow lead={lead} facilityId={facilityId} onSaved={onChange}/>
 
       {open && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 8 }}>
@@ -336,7 +352,7 @@ export default function EnrollmentPipeline({ facilityId, view, onFamiliesChanged
     </>
   );
   const banner = alert && <div className={`al ${alert.ok ? 'al-s' : 'al-e'}`}>{alert.m}</div>;
-  const cardProps = { rooms, onChange: replace, onEnroll: setEnrollFor, onOffer: setOfferFor };
+  const cardProps = { rooms, facilityId, onChange: replace, onEnroll: setEnrollFor, onOffer: setOfferFor };
 
   if (view === 'waitlist') {
     const waiting = leads.filter(l => l.status === 'waitlist' || l.status === 'offered').filter(match);

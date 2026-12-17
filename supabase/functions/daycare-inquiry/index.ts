@@ -135,20 +135,24 @@ serve(async (req) => {
       ...(isApp ? { kind: "application", status: "applied", children: kids, desired_start: desiredStart, ...extra,
                     ...(fee ? { fee_amount: fee, fee_status: "due" } : {}) } : {}),
     };
-    let { data: row, error: insErr } = await sb.from("facility_inquiries").insert({ ...rowData, lang: es ? "es" : "en" }).select("id").single();
-    // Before 20261222_inquiry_lang.sql has run there's no lang column: save without it
-    if (insErr && /lang/.test(insErr.message || "")) ({ data: row, error: insErr } = await sb.from("facility_inquiries").insert(rowData).select("id").single());
+    let { data: row, error: insErr } = await sb.from("facility_inquiries").insert({ ...rowData, lang: es ? "es" : "en" }).select("id, fee_pay_token").single();
+    // Before 20261229_app_fee_card.sql has run there's no fee_pay_token: save without the pay link
+    if (insErr && /fee_pay_token/.test(insErr.message || "")) ({ data: row, error: insErr } = await sb.from("facility_inquiries").insert({ ...rowData, lang: es ? "es" : "en" }).select("id").single());
     if (insErr || !row) {
       console.error("daycare-inquiry insert:", insErr?.message);
       return reply({ error: "Could not send your request. Please try again." }, 500);
     }
 
     // Tell the director and office
-    const [{ data: fac }, { data: managers }] = await Promise.all([
+    const [{ data: fac }, { data: managers }, { data: acct }] = await Promise.all([
       sb.from("facilities").select("name").eq("id", facilityId).maybeSingle(),
       sb.from("facility_staff").select("user_id, email")
         .eq("facility_id", facilityId).eq("status", "active").in("role", ["director", "office"]),
+      sb.from("daycare_payment_accounts").select("charges_enabled, card_enabled").eq("facility_id", facilityId).maybeSingle(),
     ]);
+    // The fee can be paid by card right away when the daycare takes online payments
+    const payUrl = fee && row.fee_pay_token && acct?.charges_enabled && acct?.card_enabled
+      ? `${SITE}/?appfee=${row.fee_pay_token}${es ? "&lang=es" : ""}` : null;
     const daycare = fac?.name || "your daycare";
     const userIds = [...new Set((managers || []).map((m: any) => m.user_id).filter(Boolean))] as string[];
     const emails  = [...new Set((managers || []).map((m: any) => String(m.email || "").trim().toLowerCase()).filter(Boolean))] as string[];
@@ -184,7 +188,7 @@ serve(async (req) => {
             start_when: isApp ? desiredStart : r.start_when,
             second: extra.second_parent_name ? [extra.second_parent_name, extra.second_parent_email, extra.second_parent_phone].filter(Boolean).join(" · ") : null,
             days_needed: isApp ? extra.days_needed : null, how_heard: isApp ? extra.how_heard : null,
-            fee: feeText ? `${feeText} (not paid yet)` : null,
+            fee: feeText ? `${feeText} (not paid yet${payUrl ? "; they can pay by card from their confirmation email" : ""})` : null,
             language: es ? "Spanish (they used the Español page)" : null,
           }, isApp),
         }),
@@ -201,25 +205,32 @@ serve(async (req) => {
           from: "littleloop <hello@littleloop.xyz>", to: [r.email],
           ...(emails[0] ? { reply_to: emails[0] } : {}),
           subject: (es ? `Recibimos su solicitud para ${daycare}` : `We got your application to ${daycare}`).replace(/[\r\n]+/g, " "),
-          html: confirmHtml(daycare, first, kids.map((k) => k.name.split(" ")[0]), feeText, es),
+          html: confirmHtml(daycare, first, kids.map((k) => k.name.split(" ")[0]), feeText, es, payUrl),
         }),
       });
       if (!res.ok) console.error("daycare-inquiry confirmation:", res.status, (await res.text()).slice(0, 300));
     }
 
-    return reply({ ok: true });
+    return reply({ ok: true, ...(payUrl ? { payToken: row.fee_pay_token } : {}) });
   } catch (e) {
     console.error("daycare-inquiry error:", e);
     return reply({ error: "Something went wrong. Please try again." }, 500);
   }
 });
 
-function confirmHtml(daycare: string, first: string, kids: string[], feeText: string | null, es = false) {
+function confirmHtml(daycare: string, first: string, kids: string[], feeText: string | null, es = false, payUrl: string | null = null) {
   const and = es ? " y " : " and ";
   const who = kids.length > 1 ? kids.slice(0, -1).join(", ") + and + kids[kids.length - 1] : kids[0] || (es ? "su niño" : "your child");
   const p = (html: string) => `<p style="font-size:15px;color:#3A5070;line-height:1.6;margin:0 0 14px">${html}</p>`;
+  const payBtn = payUrl ? `<div style="text-align:center;margin:6px 0 18px"><a href="${esc(payUrl)}" style="display:inline-block;background:linear-gradient(135deg,#3A6FD4,#2550A8);color:#fff !important;padding:13px 32px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px">${es ? `Pagar ${esc(feeText)} con tarjeta` : `Pay ${esc(feeText)} by card`}</a></div>` : "";
+  const feeEs = !feeText ? "" : payUrl
+    ? p(`Hay una cuota de solicitud de <strong>${esc(feeText)}</strong>. Puede pagarla con tarjeta ahora:`) + payBtn
+    : p(`Hay una cuota de solicitud de <strong>${esc(feeText)}</strong>. ${esc(daycare)} le dirá cómo pagarla.`);
+  const feeEn = !feeText ? "" : payUrl
+    ? p(`There is a <strong>${esc(feeText)}</strong> application fee. You can pay it by card now:`) + payBtn
+    : p(`There is a <strong>${esc(feeText)}</strong> application fee. ${esc(daycare)} will let you know how to pay it.`);
   const inner = es
-    ? `<h1 style="font-size:22px;font-weight:700;color:#14243A;margin:0 0 12px">¡Gracias, ${esc(first)}!</h1>${p(`${esc(daycare)} recibió su solicitud para <strong>${esc(who)}</strong>.`)}${p("Su equipo se comunicará con usted sobre los próximos pasos, como una visita o un lugar en la lista de espera. Puede responder a este correo para comunicarse con ellos.")}${feeText ? p(`Hay una cuota de solicitud de <strong>${esc(feeText)}</strong>. ${esc(daycare)} le dirá cómo pagarla.`) : ""}`
-    : `<h1 style="font-size:22px;font-weight:700;color:#14243A;margin:0 0 12px">Thanks, ${esc(first)}!</h1>${p(`${esc(daycare)} received your application for <strong>${esc(who)}</strong>.`)}${p("Their team will be in touch about next steps, like a visit or a spot on the waitlist. You can reply to this email to reach them.")}${feeText ? p(`There is a <strong>${esc(feeText)}</strong> application fee. ${esc(daycare)} will let you know how to pay it.`) : ""}`;
+    ? `<h1 style="font-size:22px;font-weight:700;color:#14243A;margin:0 0 12px">¡Gracias, ${esc(first)}!</h1>${p(`${esc(daycare)} recibió su solicitud para <strong>${esc(who)}</strong>.`)}${p("Su equipo se comunicará con usted sobre los próximos pasos, como una visita o un lugar en la lista de espera. Puede responder a este correo para comunicarse con ellos.")}${feeEs}`
+    : `<h1 style="font-size:22px;font-weight:700;color:#14243A;margin:0 0 12px">Thanks, ${esc(first)}!</h1>${p(`${esc(daycare)} received your application for <strong>${esc(who)}</strong>.`)}${p("Their team will be in touch about next steps, like a visit or a spot on the waitlist. You can reply to this email to reach them.")}${feeEn}`;
   return `<!DOCTYPE html><html lang="${es ? "es" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#F4F7FB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;"><div style="max-width:520px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08)"><div style="background:linear-gradient(135deg,#0C1420,#1A2E4A);padding:32px 36px"><img src="https://www.littleloop.xyz/icons/mark-coral.png" width="56" height="28" alt="littleloop" style="display:block;margin-bottom:6px;border:0"><div style="font-size:22px;font-weight:700;color:#A8CCFF;letter-spacing:-0.5px">littleloop</div></div><div style="padding:32px 36px">${inner}</div><div style="padding:18px 36px;border-top:1px solid #EAF0F8;text-align:center"><div style="font-size:11px;color:#B0BEC5">${es ? `Enviado de parte de ${esc(daycare)} por littleloop` : `Sent for ${esc(daycare)} by littleloop`} &middot; littleloop.xyz</div></div></div></body></html>`;
 }

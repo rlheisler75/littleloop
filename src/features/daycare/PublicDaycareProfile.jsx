@@ -125,6 +125,7 @@ function ApplyForm({ slug, daycare, rooms, fee }) {
   const [busy, setBusy] = useState(false);
   const [err,  setErr]  = useState('');
   const [done, setDone] = useState(false);
+  const [payToken, setPayToken] = useState(null);
   const set = k => e => setF(x => ({ ...x, [k]: e.target.value }));
   const setKid = (i, patch) => setKids(ks => ks.map((k, j) => j === i ? { ...k, ...patch } : k));
   const today = new Date().toISOString().slice(0, 10);
@@ -138,7 +139,7 @@ function ApplyForm({ slug, daycare, rooms, fee }) {
     if (!children.length) { setErr(t("Please add your child's name.")); return; }
     setBusy(true);
     const body = { slug, kind: 'application', lang: getLang(), ...f, children, ...(second ? {} : { second_parent_name: '', second_parent_email: '', second_parent_phone: '' }) };
-    const { error } = await supabase.functions.invoke('daycare-inquiry', { body });
+    const { data, error } = await supabase.functions.invoke('daycare-inquiry', { body });
     setBusy(false);
     if (error) {
       let msg = 'Could not send your application. Please try again.';
@@ -146,6 +147,7 @@ function ApplyForm({ slug, daycare, rooms, fee }) {
       setErr(t(msg));
       return;
     }
+    setPayToken(data?.payToken || null);
     setDone(true);
   }
 
@@ -155,8 +157,15 @@ function ApplyForm({ slug, daycare, rooms, fee }) {
       <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>{t('Application sent!')}</div>
       <div style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.55 }}>
         {t("{daycare} has your application, and we emailed you a copy. They'll be in touch about next steps.", { daycare })}
-        {fee ? ` ${t("They'll also tell you how to pay the {fee} application fee.", { fee: money(fee) })}` : ''}
+        {fee && !payToken ? ` ${t("They'll also tell you how to pay the {fee} application fee.", { fee: money(fee) })}` : ''}
       </div>
+      {fee && payToken ? (
+        <>
+          <a className="bp full" style={{ display: 'block', marginTop: 14, textDecoration: 'none' }}
+            href={`/?appfee=${payToken}${getLang() === 'es' ? '&lang=es' : ''}`}>💳 {t('Pay the {fee} application fee', { fee: money(fee) })}</a>
+          <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 6 }}>{t('You can also pay later from the link in your email.')}</div>
+        </>
+      ) : null}
     </div>
   );
 

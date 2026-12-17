@@ -5,7 +5,8 @@ import { supabase } from './lib/supabase';
 import { applyTheme } from './lib/theme';
 import { CSS } from './styles/global';
 import { DEFAULT_THEME } from './styles/themes';
-import { getPortal, getInviteToken, getSitterParam, getDaycareParam, getBrowseParam, getChoresParam, getScreenParam, getLobbyParam, rememberRef } from './lib/utils';
+import { getPortal, getInviteToken, getSitterParam, getDaycareParam, getBrowseParam, getChoresParam, getScreenParam, getLobbyParam, getAppFeeParam, rememberRef } from './lib/utils';
+import AppFeePay from './features/daycare/AppFeePay';
 import Bg from './components/ui/Bg';
 import Spinner from './components/ui/Spinner';
 import AuthForm from './components/auth/AuthForm';
@@ -52,6 +53,7 @@ export default function App() {
   const daycareParam = getDaycareParam();
   const browseParam = getBrowseParam();
   const choresParam = getChoresParam();
+  const appFeeParam = getAppFeeParam();
   const screenParam = getScreenParam();
   const lobbyParam = getLobbyParam();
 
@@ -166,6 +168,7 @@ export default function App() {
   if (sitterParam) return <><Bg/><PublicSitterProfile username={sitterParam} session={session}/><Analytics /></>;
   if (daycareParam) return <><Bg/><PublicDaycareProfile slug={daycareParam}/><Analytics /></>;
   if (choresParam) return <><Bg/><ChoreLinkPage token={choresParam}/><Analytics /></>;
+  if (appFeeParam) return <><Bg/><AppFeePay token={appFeeParam}/><Analytics /></>;
   if (browseParam) return <><Bg/><BrowseSitters session={session} familyId={null}/><Analytics /></>;
 
   // ── Invite welcome page ──────────────────────────────────────────────────────
