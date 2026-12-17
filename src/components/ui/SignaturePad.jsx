@@ -1,8 +1,11 @@
 import { useRef, useEffect, useState } from 'react';
+import { useT } from '../../lib/i18n';
 
 // Draw-with-a-finger signature. Calls onChange with a compact SVG path ("M10 20L11 21…") in a
 // 300 x 100 box, or '' when cleared. <SignatureView path=…/> draws it back.
-export default function SignaturePad({ onChange, height = 120, label = 'Sign here' }) {
+export default function SignaturePad({ onChange, height = 120, label: labelProp }) {
+  const t = useT();
+  const label = labelProp || t('Sign here');
   const ref = useRef(null);
   const path = useRef('');
   const drawing = useRef(false);
@@ -20,8 +23,8 @@ export default function SignaturePad({ onChange, height = 120, label = 'Sign her
 
   function point(e) {
     const r = ref.current.getBoundingClientRect();
-    const t = e.touches?.[0] || e;
-    return { x: t.clientX - r.left, y: t.clientY - r.top, w: r.width, h: r.height };
+    const pt = e.touches?.[0] || e;
+    return { x: pt.clientX - r.left, y: pt.clientY - r.top, w: r.width, h: r.height };
   }
   function add(p, move) {
     const sx = Math.round(p.x / p.w * 300), sy = Math.round(p.y / p.h * 100);
@@ -63,7 +66,7 @@ export default function SignaturePad({ onChange, height = 120, label = 'Sign her
           aria-label={label}/>
         {empty && <span style={{ position: 'absolute', left: 14, bottom: 10, fontSize: 12, color: '#94a3b8', pointerEvents: 'none' }}>✍️ {label}</span>}
       </div>
-      {!empty && <button type="button" onClick={clear} style={{ background: 'none', border: 'none', color: 'var(--text-faint)', fontSize: 11, cursor: 'pointer', padding: '4px 0' }}>Clear and sign again</button>}
+      {!empty && <button type="button" onClick={clear} style={{ background: 'none', border: 'none', color: 'var(--text-faint)', fontSize: 11, cursor: 'pointer', padding: '4px 0' }}>{t('Clear and sign again')}</button>}
     </div>
   );
 }
