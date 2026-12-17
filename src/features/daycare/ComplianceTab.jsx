@@ -1,5 +1,7 @@
 // Compliance center: staff files (Missouri defaults), training hours, building and license
 // items, and an inspection binder. Director/office see everything; other staff see their own file.
+// Requirement names, help text and the status details come from the daycare's settings and the
+// database, so they show as stored; the inspection binder printout stays English.
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Confirm } from '../../components/ui/Modal';
@@ -11,22 +13,28 @@ import {
   ORIENTATION_TOPICS, DUE_RULES, STATUS, isIssue, tally, loadStatus, seedCompliance, uploadFile, openFile,
   FILE_ACCEPT, fmtDay, staffName,
 } from './compliance';
+import { useT, tc, dateLocale } from '../../lib/i18n';
 
-const chip = s => {
+// Dates on screen follow the language (fmtDay stays for the English printout)
+const fmtD = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+function Chip({ s }) {
+  const t = useT();
   const m = STATUS[s] || STATUS.ok;
   return <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 20, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap',
-    color: m.color, background: `${m.color}1a`, border: `1px solid ${m.color}40` }}>{m.label}</span>;
-};
+    color: m.color, background: `${m.color}1a`, border: `1px solid ${m.color}40` }}>{tc('comp', m.label)}</span>;
+}
 const small = { fontSize: 11, padding: '4px 9px' };
 
 export default function ComplianceTab({ facility, facilityId, me, manager, onGoTo }) {
+  const t = useT();
   const [d,      setD]      = useState(null);
   const [view,   setView]   = useState('overview');
   const [openId, setOpenId] = useState(null);        // staff card expanded
   const [notice, setNotice] = useState(null);
 
   const load = useCallback(async () => {
-    const q = t => supabase.from(t).select('*').eq('facility_id', facilityId);
+    const q = tbl => supabase.from(tbl).select('*').eq('facility_id', facilityId);
     const [{ data: types }, settingsRes, { data: staff }, { data: records }, { data: training }] = await Promise.all([
       q('staff_req_types').order('sort').order('created_at'),
       supabase.from('facility_compliance_settings').select('*').eq('facility_id', facilityId).maybeSingle(),
@@ -39,7 +47,7 @@ export default function ComplianceTab({ facility, facilityId, me, manager, onGoT
       const { error } = await seedCompliance(facilityId);
       if (error) { setNotice({ t: 'e', m: errText(error) }); }
       else {
-        setNotice({ t: 'i', m: 'We set up Missouri\'s staff requirements and yearly building items. Add your license anniversary and capacity under Settings, then each person\'s hire date.' });
+        setNotice({ t: 'i', m: 'seeded' });
         return load();
       }
     }
@@ -58,37 +66,39 @@ export default function ComplianceTab({ facility, facilityId, me, manager, onGoT
   const mine = d.staff.find(s => s.id === me?.id);
   if (!manager) return (
     <div style={{ maxWidth: 760 }}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 6 }}>My compliance file</div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>What licensing needs on file for you. Add your certificates and training; your director or office checks them.</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 6 }}>{t('My compliance file')}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>{t('What licensing needs on file for you. Add your certificates and training; your director or office checks them.')}</div>
       {mine ? <StaffFile staff={mine} d={d} facilityId={facilityId} manager={false} isSelf onChanged={load} open/> :
-        <div className="al al-i">Your staff record isn't active yet.</div>}
+        <div className="al al-i">{t("Your staff record isn't active yet.")}</div>}
     </div>
   );
 
-  const t = tally(d.status);
+  const tl = tally(d.status);
   const views = [
-    { id: 'overview', label: t.issues ? `Overview (${t.issues})` : 'Overview' },
-    { id: 'staff', label: 'Staff' }, { id: 'building', label: 'Building' }, { id: 'settings', label: 'Settings' },
+    { id: 'overview', label: tl.issues ? t('Overview ({n})', { n: tl.issues }) : t('Overview') },
+    { id: 'staff', label: t('Staff') }, { id: 'building', label: t('Building') }, { id: 'settings', label: t('Settings') },
   ];
   const goStaff = id => { setOpenId(id); setView('staff'); };
 
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>Compliance</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 }}>{t('Compliance')}</div>
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {views.map(v => (
             <button key={v.id} className="chip" onClick={() => setView(v.id)}
               style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700, background: view === v.id ? 'var(--accent)' : undefined, color: view === v.id ? '#fff' : undefined }}>{v.label}</button>
           ))}
-          <button className="chip" style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700 }} onClick={() => printBinder(facility, d)}>🖨️ Inspection binder</button>
+          <button className="chip" style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700 }} onClick={() => printBinder(facility, d)}>🖨️ {t('Inspection binder')}</button>
         </div>
       </div>
-      {notice && <div className={`al al-${notice.t}`}>{notice.m}</div>}
-      {view === 'overview' && <Overview d={d} t={t} onStaff={goStaff} onBuilding={() => setView('building')} onSettings={() => setView('settings')} onRecords={() => onGoTo?.('records')}/>}
+      {notice && <div className={`al al-${notice.t}`}>{notice.m === 'seeded'
+        ? t("We set up Missouri's staff requirements and yearly building items. Add your license anniversary and capacity under Settings, then each person's hire date.")
+        : notice.m}</div>}
+      {view === 'overview' && <Overview d={d} tl={tl} onStaff={goStaff} onBuilding={() => setView('building')} onSettings={() => setView('settings')} onRecords={() => onGoTo?.('records')}/>}
       {view === 'staff' && (
         <div>
-          <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>Set each person's hire date first: most due dates count from it.</div>
+          <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>{t("Set each person's hire date first: most due dates count from it.")}</div>
           {d.staff.map(s => <StaffFile key={s.id} staff={s} d={d} facilityId={facilityId} manager isSelf={s.id === me?.id}
             open={openId === s.id} onToggle={() => setOpenId(openId === s.id ? null : s.id)} onChanged={load}/>)}
         </div>
@@ -100,26 +110,27 @@ export default function ComplianceTab({ facility, facilityId, me, manager, onGoT
 }
 
 // ── Overview ──────────────────────────────────────────────────────────────────
-function Overview({ d, t, onStaff, onBuilding, onSettings, onRecords }) {
+function Overview({ d, tl, onStaff, onBuilding, onSettings, onRecords }) {
+  const t = useT();
   const groups = [
-    ['Needs attention', r => isIssue(r.status)],
-    ['Coming up (next 60 days)', r => r.status === 'due'],
-    ['To verify', r => r.status === 'verify'],
-    ['Finish setting up', r => r.status === 'setup'],
+    [t('Needs attention'), r => isIssue(r.status)],
+    [t('Coming up (next 60 days)'), r => r.status === 'due'],
+    [t('To verify'), r => r.status === 'verify'],
+    [t('Finish setting up'), r => r.status === 'setup'],
   ];
   const go = r => r.scope === 'staff' ? onStaff(r.subject_id) : r.scope === 'child' ? onRecords() : r.status === 'setup' ? onSettings() : onBuilding();
-  const nothing = !t.issues && !t.due && !t.verify && !t.setup;
+  const nothing = !tl.issues && !tl.due && !tl.verify && !tl.setup;
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 14 }}>
-        {[['Need attention', t.issues, STATUS.overdue.color], ['Due in 60 days', t.due, STATUS.due.color], ['To verify', t.verify, STATUS.verify.color], ['Set up', t.setup, STATUS.setup.color]].map(([l, n, c]) => (
+        {[[t('Need attention'), tl.issues, STATUS.overdue.color], [t('Due in 60 days'), tl.due, STATUS.due.color], [t('To verify'), tl.verify, STATUS.verify.color], [tc('comp', 'Set up'), tl.setup, STATUS.setup.color]].map(([l, n, c]) => (
           <div key={l} className="card" style={{ padding: '12px 14px' }}>
             <div style={{ fontSize: 26, fontWeight: 800, color: n ? c : 'var(--text-faint)', lineHeight: 1 }}>{n}</div>
             <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 4 }}>{l}</div>
           </div>
         ))}
       </div>
-      {nothing && <div className="es"><div className="ic">✅</div><h3>All caught up</h3><p>Nothing is overdue or due in the next 60 days.</p></div>}
+      {nothing && <div className="es"><div className="ic">✅</div><h3>{t('All caught up')}</h3><p>{t('Nothing is overdue or due in the next 60 days.')}</p></div>}
       {groups.map(([label, fn]) => {
         const rows = d.status.filter(fn).sort((a, b) => (STATUS[a.status].rank - STATUS[b.status].rank) || String(a.due_on || '9').localeCompare(String(b.due_on || '9')));
         if (!rows.length) return null;
@@ -129,12 +140,12 @@ function Overview({ d, t, onStaff, onBuilding, onSettings, onRecords }) {
             {rows.map((r, i) => (
               <button key={i} onClick={() => go(r)} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', background: 'none', border: 'none',
                 borderTop: '1px solid var(--border)', padding: '9px 0', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
-                {chip(r.status)}
+                <Chip s={r.status}/>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 600 }}>{r.subject_name} · {r.item_name}</div>
                   {r.detail && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{r.detail}</div>}
                 </div>
-                {r.due_on && <div style={{ fontSize: 11, color: 'var(--text-faint)', whiteSpace: 'nowrap' }}>{fmtDay(r.due_on)}</div>}
+                {r.due_on && <div style={{ fontSize: 11, color: 'var(--text-faint)', whiteSpace: 'nowrap' }}>{fmtD(r.due_on)}</div>}
                 <span style={{ color: 'var(--text-faint)' }}>›</span>
               </button>
             ))}
@@ -142,7 +153,7 @@ function Overview({ d, t, onStaff, onBuilding, onSettings, onRecords }) {
         );
       })}
       <div style={{ fontSize: 11, color: 'var(--text-faint)', lineHeight: 1.5 }}>
-        Children's rows come from Records (required documents, due 30 days after a child starts). Defaults follow Missouri's licensing rules; change them under Settings.
+        {t("Children's rows come from Records (required documents, due 30 days after a child starts). Defaults follow Missouri's licensing rules; change them under Settings.")}
       </div>
     </div>
   );
@@ -150,6 +161,7 @@ function Overview({ d, t, onStaff, onBuilding, onSettings, onRecords }) {
 
 // ── One staff member's file ───────────────────────────────────────────────────
 function StaffFile({ staff, d, facilityId, manager, isSelf, open, onToggle, onChanged }) {
+  const t = useT();
   const [err,  setErr]  = useState('');
   const [hire, setHire] = useState(staff.hire_date || '');
   const rows = d.status.filter(r => r.scope === 'staff' && r.subject_id === staff.id);
@@ -168,13 +180,13 @@ function StaffFile({ staff, d, facilityId, manager, isSelf, open, onToggle, onCh
     <div className="card" style={{ padding: '12px 16px', marginBottom: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: onToggle ? 'pointer' : 'default' }} onClick={onToggle}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 700 }}>{staffName(staff)}{isSelf && <span style={{ fontSize: 11, color: 'var(--accent)', marginLeft: 6 }}>you</span>}</div>
-          <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{roleLabel(staff.role)}{staff.status === 'invited' ? ' · invited' : ''} · hired {staff.hire_date ? fmtDay(staff.hire_date) : 'date not set'}</div>
+          <div style={{ fontSize: 15, fontWeight: 700 }}>{staffName(staff)}{isSelf && <span style={{ fontSize: 11, color: 'var(--accent)', marginLeft: 6 }}>{t('you')}</span>}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{t(roleLabel(staff.role))}{staff.status === 'invited' ? ` · ${t('invited')}` : ''} · {staff.hire_date ? t('hired {date}', { date: fmtD(staff.hire_date) }) : t('hire date not set')}</div>
         </div>
-        {tt.issues > 0 && chip('overdue')}{tt.issues > 0 && <span style={{ fontSize: 12, fontWeight: 700 }}>{tt.issues}</span>}
-        {!tt.issues && tt.due > 0 && chip('due')}
-        {!tt.issues && !tt.due && tt.verify > 0 && chip('verify')}
-        {!tt.issues && !tt.due && !tt.verify && chip('ok')}
+        {tt.issues > 0 && <Chip s="overdue"/>}{tt.issues > 0 && <span style={{ fontSize: 12, fontWeight: 700 }}>{tt.issues}</span>}
+        {!tt.issues && tt.due > 0 && <Chip s="due"/>}
+        {!tt.issues && !tt.due && tt.verify > 0 && <Chip s="verify"/>}
+        {!tt.issues && !tt.due && !tt.verify && <Chip s="ok"/>}
         {onToggle && <span style={{ color: 'var(--text-faint)' }}>{open ? '▾' : '▸'}</span>}
       </div>
       {open && (
@@ -182,12 +194,12 @@ function StaffFile({ staff, d, facilityId, manager, isSelf, open, onToggle, onCh
           {err && <div className="al al-e">{err}</div>}
           {manager && (
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, marginBottom: 8 }} onClick={e => e.stopPropagation()}>
-              Hire date <input className="fi" type="date" value={hire} onChange={e => saveHire(e.target.value)} style={{ width: 'auto', marginBottom: 0, padding: '5px 8px' }}/>
+              {t('Hire date')} <input className="fi" type="date" value={hire} onChange={e => saveHire(e.target.value)} style={{ width: 'auto', marginBottom: 0, padding: '5px 8px' }}/>
             </label>
           )}
-          {types.map(t => (
-            <Requirement key={t.id} type={t} staff={staff} st={statusOf(t.key || t.id)} facilityId={facilityId} manager={manager} isSelf={isSelf}
-              records={d.records.filter(r => r.staff_id === staff.id && r.type_id === t.id)} onChanged={onChanged}/>
+          {types.map(ty => (
+            <Requirement key={ty.id} type={ty} staff={staff} st={statusOf(ty.key || ty.id)} facilityId={facilityId} manager={manager} isSelf={isSelf}
+              records={d.records.filter(r => r.staff_id === staff.id && r.type_id === ty.id)} onChanged={onChanged}/>
           ))}
           <Training staff={staff} st={statusOf('training_hours')} facilityId={facilityId} manager={manager} isSelf={isSelf}
             entries={d.training.filter(x => x.staff_id === staff.id)} onChanged={onChanged}/>
@@ -197,15 +209,17 @@ function StaffFile({ staff, d, facilityId, manager, isSelf, open, onToggle, onCh
   );
 }
 
-function FilePick({ onPick, label = '📎 Attach file' }) {
+function FilePick({ onPick, label }) {
+  const t = useT();
   const ref = useRef();
   return <>
     <input ref={ref} type="file" accept={FILE_ACCEPT} style={{ display: 'none' }} onChange={e => { onPick(e.target.files?.[0] || null); e.target.value = ''; }}/>
-    <button type="button" className="bg" style={small} onClick={() => ref.current?.click()}>{label}</button>
+    <button type="button" className="bg" style={small} onClick={() => ref.current?.click()}>{label || `📎 ${t('Attach file')}`}</button>
   </>;
 }
 
 function Requirement({ type, staff, st, records, facilityId, manager, isSelf, onChanged }) {
+  const t = useT();
   const [adding, setAdding] = useState(false);
   const [busy,   setBusy]   = useState(false);
   const [err,    setErr]    = useState('');
@@ -268,17 +282,17 @@ function Requirement({ type, staff, st, records, facilityId, manager, isSelf, on
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '4px 12px', margin: '6px 0' }}>
           {ORIENTATION_TOPICS.map(([k, label]) => (
             <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-              <input type="checkbox" checked={ticked.has(k)} disabled={!canEdit || busy || locked || !!rec?.staff_signed_at} onChange={() => toggle(k)}/> {label}
+              <input type="checkbox" checked={ticked.has(k)} disabled={!canEdit || busy || locked || !!rec?.staff_signed_at} onChange={() => toggle(k)}/> {t(label)}
             </label>
           ))}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 11, color: 'var(--text-faint)' }}>
-          {rec?.staff_signed_at ? <span>✍️ Signed by {rec.staff_signed_name} {fmtDay(rec.staff_signed_at.slice(0, 10))}</span>
+          {rec?.staff_signed_at ? <span>✍️ {t('Signed by {name} {date}', { name: rec.staff_signed_name, date: fmtD(rec.staff_signed_at.slice(0, 10)) })}</span>
             : isSelf ? <button className="bp" style={small} disabled={!all || busy} onClick={() => patch(rec.id, { staff_signed_at: new Date().toISOString() })}>
-                {all ? 'Sign: I completed this orientation' : 'Tick every topic to sign'}</button>
-            : <span>Waiting for {staffName(staff)} to sign</span>}
-          {rec?.verified_at ? <span>· ✅ Signed off by {rec.verified_by_name}</span>
-            : manager && rec?.staff_signed_at ? <button className="bp" style={small} disabled={busy} onClick={() => patch(rec.id, { verified_at: new Date().toISOString() })}>Sign off</button> : null}
+                {all ? t('Sign: I completed this orientation') : t('Tick every topic to sign')}</button>
+            : <span>{t('Waiting for {name} to sign', { name: staffName(staff) })}</span>}
+          {rec?.verified_at ? <span>· ✅ {t('Signed off by {name}', { name: rec.verified_by_name })}</span>
+            : manager && rec?.staff_signed_at ? <button className="bp" style={small} disabled={busy} onClick={() => patch(rec.id, { verified_at: new Date().toISOString() })}>{t('Sign off')}</button> : null}
         </div>
         {err && <div className="al al-e" style={{ marginTop: 6 }}>{err}</div>}
       </div>
@@ -290,50 +304,52 @@ function Requirement({ type, staff, st, records, facilityId, manager, isSelf, on
       <ReqHead type={type} st={st}/>
       {latest && (
         <div style={{ fontSize: 12, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
-          <span>{latest.completed_on ? `Done ${fmtDay(latest.completed_on)}` : 'No date'}{latest.expires_on ? ` · expires ${fmtDay(latest.expires_on)}` : ''}</span>
+          <span>{latest.completed_on ? t('Done {date}', { date: fmtD(latest.completed_on) }) : t('No date')}{latest.expires_on ? ` · ${t('expires {date}', { date: fmtD(latest.expires_on) })}` : ''}</span>
           {latest.notes && <span style={{ color: 'var(--text-faint)' }}>“{latest.notes}”</span>}
-          {latest.file_path && <button className="bg" style={small} onClick={() => openFile(latest.file_path).then(ok => ok || setErr('Could not open the file.'))}>📄 {latest.file_name || 'File'}</button>}
+          {latest.file_path && <button className="bg" style={small} onClick={() => openFile(latest.file_path).then(ok => ok || setErr(t('Could not open the file.')))}>📄 {latest.file_name || t('File')}</button>}
           {latest.verified_at ? <span style={{ color: 'var(--ok-text)' }}>✅ {latest.verified_by_name}</span>
-            : manager ? <button className="bp" style={small} disabled={busy} onClick={() => patch(latest.id, { verified_at: new Date().toISOString() })}>Verify</button>
-            : <span style={{ color: 'var(--text-faint)' }}>waiting to be verified</span>}
-          {(manager || (isSelf && !latest.verified_at)) && <button className="bg" style={small} onClick={() => setDel(latest)}>✕</button>}
+            : manager ? <button className="bp" style={small} disabled={busy} onClick={() => patch(latest.id, { verified_at: new Date().toISOString() })}>{t('Verify')}</button>
+            : <span style={{ color: 'var(--text-faint)' }}>{t('waiting to be verified')}</span>}
+          {(manager || (isSelf && !latest.verified_at)) && <button className="bg" style={small} onClick={() => setDel(latest)} aria-label={t('Remove')}>✕</button>}
         </div>
       )}
-      {canEdit && !adding && <button className="bg" style={{ ...small, marginTop: 6 }} onClick={() => setAdding(true)}>{latest ? '+ Add a newer record' : '+ Add record'}</button>}
+      {canEdit && !adding && <button className="bg" style={{ ...small, marginTop: 6 }} onClick={() => setAdding(true)}>{latest ? `+ ${t('Add a newer record')}` : `+ ${t('Add record')}`}</button>}
       {adding && (
         <form onSubmit={add} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-          <label style={{ fontSize: 11 }}>Done <input className="fi" type="date" value={f.completed_on} onChange={e => setF(x => ({ ...x, completed_on: e.target.value }))} style={{ width: 'auto', marginBottom: 0, padding: '5px 8px' }}/></label>
-          {showExpiry && <label style={{ fontSize: 11 }}>Expires <input className="fi" type="date" value={f.expires_on} onChange={e => setF(x => ({ ...x, expires_on: e.target.value }))} style={{ width: 'auto', marginBottom: 0, padding: '5px 8px' }}/></label>}
-          <input className="fi" value={f.notes} maxLength={500} onChange={e => setF(x => ({ ...x, notes: e.target.value }))} placeholder="Note (optional)" style={{ flex: 1, minWidth: 140, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
-          <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }} title="Counts toward the Emergency tab's training requirement">
-            <input type="checkbox" checked={f.emergency} onChange={e => setF(x => ({ ...x, emergency: e.target.checked }))}/> Emergency preparedness
+          <label style={{ fontSize: 11 }}>{t('Done')} <input className="fi" type="date" value={f.completed_on} onChange={e => setF(x => ({ ...x, completed_on: e.target.value }))} style={{ width: 'auto', marginBottom: 0, padding: '5px 8px' }}/></label>
+          {showExpiry && <label style={{ fontSize: 11 }}>{t('Expires')} <input className="fi" type="date" value={f.expires_on} onChange={e => setF(x => ({ ...x, expires_on: e.target.value }))} style={{ width: 'auto', marginBottom: 0, padding: '5px 8px' }}/></label>}
+          <input className="fi" value={f.notes} maxLength={500} onChange={e => setF(x => ({ ...x, notes: e.target.value }))} placeholder={t('Note (optional)')} style={{ flex: 1, minWidth: 140, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
+          <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }} title={t("Counts toward the Emergency tab's training requirement")}>
+            <input type="checkbox" checked={f.emergency} onChange={e => setF(x => ({ ...x, emergency: e.target.checked }))}/> {t('Emergency preparedness')}
           </label>
-          <FilePick onPick={file => setF(x => ({ ...x, file }))} label={f.file ? `📎 ${f.file.name.slice(0, 20)}` : '📎 Attach file'}/>
-          <button className="bp" type="submit" disabled={busy} style={small}>{busy ? <Spinner size={10}/> : 'Save'}</button>
-          <button className="bg" type="button" onClick={() => setAdding(false)} style={small}>Cancel</button>
+          <FilePick onPick={file => setF(x => ({ ...x, file }))} label={f.file ? `📎 ${f.file.name.slice(0, 20)}` : undefined}/>
+          <button className="bp" type="submit" disabled={busy} style={small}>{busy ? <Spinner size={10}/> : t('Save')}</button>
+          <button className="bg" type="button" onClick={() => setAdding(false)} style={small}>{t('Cancel')}</button>
         </form>
       )}
       {err && <div className="al al-e" style={{ marginTop: 6 }}>{err}</div>}
-      <Confirm open={!!del} danger title="Remove this record?" message="The record and its file are removed from this staff member's file."
+      <Confirm open={!!del} danger title={t('Remove this record?')} message={t("The record and its file are removed from this staff member's file.")}
         onConfirm={remove} onCancel={() => setDel(null)}/>
     </div>
   );
 }
 
 function ReqHead({ type, st }) {
+  const t = useT();
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 700 }}>{type.name}{type.confidential && <span title="Private: director, office and this person only" style={{ fontSize: 11, marginLeft: 6 }}>🔒</span>}</div>
-        {st?.detail && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{st.detail}{st.due_on ? ` · ${fmtDay(st.due_on)}` : ''}</div>}
+        <div style={{ fontSize: 13, fontWeight: 700 }}>{type.name}{type.confidential && <span title={t('Private: director, office and this person only')} style={{ fontSize: 11, marginLeft: 6 }}>🔒</span>}</div>
+        {st?.detail && <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{st.detail}{st.due_on ? ` · ${fmtD(st.due_on)}` : ''}</div>}
         {type.help && <div style={{ fontSize: 11, color: 'var(--text-faint)', lineHeight: 1.45 }}>{type.help}</div>}
       </div>
-      {st && chip(st.status)}
+      {st && <Chip s={st.status}/>}
     </div>
   );
 }
 
 function Training({ staff, st, entries, facilityId, manager, isSelf, onChanged }) {
+  const t = useT();
   const blank = { taken_on: localDate(), title: '', hours: '', approval_code: '', trainer: '', file: null, emergency: false };
   const [f, setF] = useState(blank);
   const [adding, setAdding] = useState(false);
@@ -344,7 +360,7 @@ function Training({ staff, st, entries, facilityId, manager, isSelf, onChanged }
 
   async function add(e) {
     e.preventDefault(); setErr('');
-    if (!f.title.trim() || !(Number(f.hours) > 0)) { setErr('Add a title and the hours.'); return; }
+    if (!f.title.trim() || !(Number(f.hours) > 0)) { setErr(t('Add a title and the hours.')); return; }
     setBusy(true);
     let file = {};
     if (f.file) {
@@ -374,33 +390,33 @@ function Training({ staff, st, entries, facilityId, manager, isSelf, onChanged }
     <div style={{ borderTop: '1px solid var(--border)', padding: '10px 0' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 13, fontWeight: 700 }}>Training hours</div>
-          <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{st?.detail || ''} · 12 clock hours a calendar year; later hires 1 per month employed (5 CSR 25-500.102). Log them in the state system too.</div>
+          <div style={{ fontSize: 13, fontWeight: 700 }}>{t('Training hours')}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{st?.detail || ''} · {t('12 clock hours a calendar year; later hires 1 per month employed (5 CSR 25-500.102). Log them in the state system too.')}</div>
         </div>
-        {st && chip(st.status)}
+        {st && <Chip s={st.status}/>}
       </div>
       {thisYear.map(e => (
         <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '5px 0', flexWrap: 'wrap' }}>
-          <span style={{ color: 'var(--text-faint)', minWidth: 90 }}>{fmtDay(e.taken_on)}</span>
+          <span style={{ color: 'var(--text-faint)', minWidth: 90 }}>{fmtD(e.taken_on)}</span>
           <span style={{ flex: 1, minWidth: 140 }}>{e.emergency ? '🚨 ' : ''}{e.title}{e.trainer ? ` · ${e.trainer}` : ''}{e.approval_code ? ` · #${e.approval_code}` : ''}</span>
           <strong>{Number(e.hours)} h</strong>
           {e.file_path && <button className="bg" style={small} onClick={() => openFile(e.file_path)}>📄</button>}
           {e.verified_at ? <span style={{ color: 'var(--ok-text)' }}>✅</span>
-            : manager ? <button className="bp" style={small} onClick={() => verify(e.id)}>Verify</button> : <span style={{ color: 'var(--text-faint)' }}>to verify</span>}
-          {(manager || (isSelf && !e.verified_at)) && <button className="bg" style={small} onClick={() => remove(e.id)}>✕</button>}
+            : manager ? <button className="bp" style={small} onClick={() => verify(e.id)}>{t('Verify')}</button> : <span style={{ color: 'var(--text-faint)' }}>{t('to verify')}</span>}
+          {(manager || (isSelf && !e.verified_at)) && <button className="bg" style={small} onClick={() => remove(e.id)} aria-label={t('Remove')}>✕</button>}
         </div>
       ))}
-      {(manager || isSelf) && !adding && <button className="bg" style={{ ...small, marginTop: 6 }} onClick={() => setAdding(true)}>+ Add training</button>}
+      {(manager || isSelf) && !adding && <button className="bg" style={{ ...small, marginTop: 6 }} onClick={() => setAdding(true)}>+ {t('Add training')}</button>}
       {adding && (
         <form onSubmit={add} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
           <input className="fi" type="date" value={f.taken_on} onChange={e => setF(x => ({ ...x, taken_on: e.target.value }))} style={{ width: 'auto', marginBottom: 0, padding: '5px 8px' }}/>
-          <input className="fi" value={f.title} maxLength={150} onChange={e => setF(x => ({ ...x, title: e.target.value }))} placeholder="Course title" style={{ flex: 2, minWidth: 160, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
-          <input className="fi" type="number" step="0.5" min="0.5" max="40" value={f.hours} onChange={e => setF(x => ({ ...x, hours: e.target.value }))} placeholder="Hours" style={{ width: 80, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
-          <input className="fi" value={f.trainer} maxLength={100} onChange={e => setF(x => ({ ...x, trainer: e.target.value }))} placeholder="Trainer" style={{ flex: 1, minWidth: 110, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
-          <input className="fi" value={f.approval_code} maxLength={40} onChange={e => setF(x => ({ ...x, approval_code: e.target.value }))} placeholder="Approval code" style={{ width: 120, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
-          <FilePick onPick={file => setF(x => ({ ...x, file }))} label={f.file ? `📎 ${f.file.name.slice(0, 16)}` : '📎 Certificate'}/>
-          <button className="bp" type="submit" disabled={busy} style={small}>{busy ? <Spinner size={10}/> : 'Save'}</button>
-          <button className="bg" type="button" onClick={() => setAdding(false)} style={small}>Cancel</button>
+          <input className="fi" value={f.title} maxLength={150} onChange={e => setF(x => ({ ...x, title: e.target.value }))} placeholder={t('Course title')} style={{ flex: 2, minWidth: 160, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
+          <input className="fi" type="number" step="0.5" min="0.5" max="40" value={f.hours} onChange={e => setF(x => ({ ...x, hours: e.target.value }))} placeholder={t('Hours')} style={{ width: 80, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
+          <input className="fi" value={f.trainer} maxLength={100} onChange={e => setF(x => ({ ...x, trainer: e.target.value }))} placeholder={t('Trainer')} style={{ flex: 1, minWidth: 110, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
+          <input className="fi" value={f.approval_code} maxLength={40} onChange={e => setF(x => ({ ...x, approval_code: e.target.value }))} placeholder={t('Approval code')} style={{ width: 120, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
+          <FilePick onPick={file => setF(x => ({ ...x, file }))} label={f.file ? `📎 ${f.file.name.slice(0, 16)}` : `📎 ${t('Certificate')}`}/>
+          <button className="bp" type="submit" disabled={busy} style={small}>{busy ? <Spinner size={10}/> : t('Save')}</button>
+          <button className="bg" type="button" onClick={() => setAdding(false)} style={small}>{t('Cancel')}</button>
         </form>
       )}
       {err && <div className="al al-e" style={{ marginTop: 6 }}>{err}</div>}
@@ -410,18 +426,19 @@ function Training({ staff, st, entries, facilityId, manager, isSelf, onChanged }
 
 // ── Building and license ──────────────────────────────────────────────────────
 function Building({ d, facilityId, onChanged, onSettings }) {
+  const t = useT();
   const s = d.settings;
   return (
     <div>
       <div className="card" style={{ padding: '12px 16px', marginBottom: 12, display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
-        <span>License anniversary: <strong>{s?.license_anniversary ? fmtDay(s.license_anniversary) : 'not set'}</strong></span>
-        <span>Licensed capacity: <strong>{s?.licensed_capacity || 'not set'}</strong></span>
-        <button className="bg" style={small} onClick={onSettings}>Change</button>
+        <span>{t('License anniversary:')} <strong>{s?.license_anniversary ? fmtD(s.license_anniversary) : t('not set')}</strong></span>
+        <span>{t('Licensed capacity:')} <strong>{s?.licensed_capacity || t('not set')}</strong></span>
+        <button className="bg" style={small} onClick={onSettings}>{t('Change')}</button>
       </div>
       {d.status.filter(r => r.item_key === 'cpr_coverage').map(r => (
         <div key="cpr" className="card" style={{ padding: '12px 16px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ flex: 1 }}><div style={{ fontSize: 13, fontWeight: 700 }}>{r.item_name}</div><div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{r.detail}</div></div>
-          {chip(r.status)}
+          <Chip s={r.status}/>
         </div>
       ))}
       {d.items.filter(i => i.active).map(i => (
@@ -433,6 +450,7 @@ function Building({ d, facilityId, onChanged, onSettings }) {
 }
 
 function BuildingItem({ item, st, logs, facilityId, onChanged }) {
+  const t = useT();
   const [adding, setAdding] = useState(false);
   const [f, setF] = useState({ done_on: localDate(), notes: '', file: null });
   const [busy, setBusy] = useState(false);
@@ -460,28 +478,28 @@ function BuildingItem({ item, st, logs, facilityId, onChanged }) {
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</div>
-          <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{st?.detail}{st?.due_on ? ` · next due ${fmtDay(st.due_on)}` : ''}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>{st?.detail}{st?.due_on ? ` · ${t('next due {date}', { date: fmtD(st.due_on) })}` : ''}</div>
           {item.help && <div style={{ fontSize: 11, color: 'var(--text-faint)', lineHeight: 1.45 }}>{item.help}</div>}
         </div>
-        {st && chip(st.status)}
+        {st && <Chip s={st.status}/>}
       </div>
       {(showAll ? logs : logs.slice(0, 2)).map(l => (
         <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '5px 0', borderTop: '1px solid var(--border)', marginTop: 6, flexWrap: 'wrap' }}>
-          <span style={{ minWidth: 95 }}>{fmtDay(l.done_on)}</span>
+          <span style={{ minWidth: 95 }}>{fmtD(l.done_on)}</span>
           <span style={{ flex: 1, color: 'var(--text-faint)' }}>{l.notes || ''}{l.logged_by_name ? ` · ${l.logged_by_name}` : ''}</span>
-          {l.file_path && <button className="bg" style={small} onClick={() => openFile(l.file_path)}>📄 {l.file_name || 'File'}</button>}
-          <button className="bg" style={small} onClick={() => remove(l.id)}>✕</button>
+          {l.file_path && <button className="bg" style={small} onClick={() => openFile(l.file_path)}>📄 {l.file_name || t('File')}</button>}
+          <button className="bg" style={small} onClick={() => remove(l.id)} aria-label={t('Remove')}>✕</button>
         </div>
       ))}
-      {logs.length > 2 && <button className="bg" style={{ ...small, marginTop: 4 }} onClick={() => setShowAll(v => !v)}>{showAll ? 'Show less' : `Show all ${logs.length}`}</button>}
-      {!adding && <button className="bg" style={{ ...small, marginTop: 8 }} onClick={() => setAdding(true)}>+ Log it</button>}
+      {logs.length > 2 && <button className="bg" style={{ ...small, marginTop: 4 }} onClick={() => setShowAll(v => !v)}>{showAll ? t('Show less') : t('Show all {n}', { n: logs.length })}</button>}
+      {!adding && <button className="bg" style={{ ...small, marginTop: 8 }} onClick={() => setAdding(true)}>+ {t('Log it')}</button>}
       {adding && (
         <form onSubmit={add} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
           <input className="fi" type="date" value={f.done_on} onChange={e => setF(x => ({ ...x, done_on: e.target.value }))} style={{ width: 'auto', marginBottom: 0, padding: '5px 8px' }}/>
-          <input className="fi" value={f.notes} maxLength={500} onChange={e => setF(x => ({ ...x, notes: e.target.value }))} placeholder="Note (inspector, result...)" style={{ flex: 1, minWidth: 160, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
-          <FilePick onPick={file => setF(x => ({ ...x, file }))} label={f.file ? `📎 ${f.file.name.slice(0, 18)}` : '📎 Report'}/>
-          <button className="bp" type="submit" disabled={busy} style={small}>{busy ? <Spinner size={10}/> : 'Save'}</button>
-          <button className="bg" type="button" onClick={() => setAdding(false)} style={small}>Cancel</button>
+          <input className="fi" value={f.notes} maxLength={500} onChange={e => setF(x => ({ ...x, notes: e.target.value }))} placeholder={t('Note (inspector, result...)')} style={{ flex: 1, minWidth: 160, marginBottom: 0, padding: '5px 8px', fontSize: 12 }}/>
+          <FilePick onPick={file => setF(x => ({ ...x, file }))} label={f.file ? `📎 ${f.file.name.slice(0, 18)}` : `📎 ${t('Report')}`}/>
+          <button className="bp" type="submit" disabled={busy} style={small}>{busy ? <Spinner size={10}/> : t('Save')}</button>
+          <button className="bg" type="button" onClick={() => setAdding(false)} style={small}>{t('Cancel')}</button>
         </form>
       )}
       {err && <div className="al al-e" style={{ marginTop: 6 }}>{err}</div>}
@@ -491,6 +509,7 @@ function BuildingItem({ item, st, logs, facilityId, onChanged }) {
 
 // ── Settings ──────────────────────────────────────────────────────────────────
 function Settings({ d, facilityId, onChanged }) {
+  const t = useT();
   const s0 = d.settings || {};
   const [s, setS] = useState({ license_anniversary: s0.license_anniversary || '', licensed_capacity: s0.licensed_capacity || '',
     infants: s0.infants !== false, training_hours: s0.training_hours ?? 12, weekly_email: s0.weekly_email !== false });
@@ -508,7 +527,7 @@ function Settings({ d, facilityId, onChanged }) {
     }, { onConflict: 'facility_id' });
     setBusy(false);
     if (error) { setMsg({ t: 'e', m: errText(error) }); return; }
-    setMsg({ t: 's', m: 'Saved.' }); onChanged();
+    setMsg({ t: 's', m: t('Saved.') }); onChanged();
   }
   async function patchType(id, values) {
     const { error } = await supabase.from('staff_req_types').update(values).eq('id', id);
@@ -536,64 +555,64 @@ function Settings({ d, facilityId, onChanged }) {
     <div style={{ maxWidth: 760 }}>
       {msg && <div className={`al al-${msg.t}`}>{msg.m}</div>}
       <form className="card" style={{ padding: '14px 16px', marginBottom: 12 }} onSubmit={save}>
-        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>Your license</div>
+        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>{t('Your license')}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
-          <div><label className="fl">License anniversary date</label><input className="fi" type="date" value={s.license_anniversary} onChange={e => setS(x => ({ ...x, license_anniversary: e.target.value }))}/></div>
-          <div><label className="fl">Licensed capacity (children)</label><input className="fi" type="number" min="1" max="1000" value={s.licensed_capacity} onChange={e => setS(x => ({ ...x, licensed_capacity: e.target.value }))}/></div>
-          <div><label className="fl">Training hours a year</label><input className="fi" type="number" min="0" max="100" step="0.5" value={s.training_hours} onChange={e => setS(x => ({ ...x, training_hours: e.target.value }))}/></div>
+          <div><label className="fl">{t('License anniversary date')}</label><input className="fi" type="date" value={s.license_anniversary} onChange={e => setS(x => ({ ...x, license_anniversary: e.target.value }))}/></div>
+          <div><label className="fl">{t('Licensed capacity (children)')}</label><input className="fi" type="number" min="1" max="1000" value={s.licensed_capacity} onChange={e => setS(x => ({ ...x, licensed_capacity: e.target.value }))}/></div>
+          <div><label className="fl">{t('Training hours a year')}</label><input className="fi" type="number" min="0" max="100" step="0.5" value={s.training_hours} onChange={e => setS(x => ({ ...x, training_hours: e.target.value }))}/></div>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, margin: '4px 0 8px' }}><input type="checkbox" checked={s.infants} onChange={e => setS(x => ({ ...x, infants: e.target.checked }))}/> We're licensed for infants (adds safe sleep training)</label>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 12 }}><input type="checkbox" checked={s.weekly_email} onChange={e => setS(x => ({ ...x, weekly_email: e.target.checked }))}/> Email the director and office every Monday with what's due</label>
-        <button className="bp" type="submit" disabled={busy}>{busy ? <Spinner/> : 'Save'}</button>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, margin: '4px 0 8px' }}><input type="checkbox" checked={s.infants} onChange={e => setS(x => ({ ...x, infants: e.target.checked }))}/> {t("We're licensed for infants (adds safe sleep training)")}</label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 12 }}><input type="checkbox" checked={s.weekly_email} onChange={e => setS(x => ({ ...x, weekly_email: e.target.checked }))}/> {t("Email the director and office every Monday with what's due")}</label>
+        <button className="bp" type="submit" disabled={busy}>{busy ? <Spinner/> : t('Save')}</button>
       </form>
 
       <div className="card" style={{ padding: '14px 16px 8px', marginBottom: 12 }}>
-        <div style={{ fontSize: 14, fontWeight: 700 }}>Staff requirements</div>
-        <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 6 }}>Missouri's rules to start; change them to match yours.</div>
-        {d.types.map(t => (
-          <div key={t.id} style={{ ...row, opacity: t.active ? 1 : .55 }}>
-            <input className="fi" defaultValue={t.name} maxLength={80} onBlur={e => e.target.value.trim() && e.target.value.trim() !== t.name && patchType(t.id, { name: e.target.value.trim() })}
-              style={{ flex: 2, minWidth: 170, marginBottom: 0, padding: '5px 8px', fontSize: 13 }} disabled={t.kind === 'checklist' && false}/>
-            {t.kind !== 'checklist' && (
-              <select className="fi" value={t.due_rule} onChange={e => patchType(t.id, { due_rule: e.target.value, due_days: e.target.value === 'days_after_hire' ? (t.due_days || 30) : t.due_days })}
+        <div style={{ fontSize: 14, fontWeight: 700 }}>{t('Staff requirements')}</div>
+        <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 6 }}>{t("Missouri's rules to start; change them to match yours.")}</div>
+        {d.types.map(ty => (
+          <div key={ty.id} style={{ ...row, opacity: ty.active ? 1 : .55 }}>
+            <input className="fi" defaultValue={ty.name} maxLength={80} onBlur={e => e.target.value.trim() && e.target.value.trim() !== ty.name && patchType(ty.id, { name: e.target.value.trim() })}
+              style={{ flex: 2, minWidth: 170, marginBottom: 0, padding: '5px 8px', fontSize: 13 }}/>
+            {ty.kind !== 'checklist' && (
+              <select className="fi" value={ty.due_rule} onChange={e => patchType(ty.id, { due_rule: e.target.value, due_days: e.target.value === 'days_after_hire' ? (ty.due_days || 30) : ty.due_days })}
                 style={{ width: 'auto', marginBottom: 0, padding: '5px 8px', fontSize: 12 }}>
-                {DUE_RULES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
+                {DUE_RULES.map(r => <option key={r.id} value={r.id}>{t(r.label)}</option>)}
               </select>
             )}
-            {t.due_rule === 'days_after_hire' && <label style={{ fontSize: 11 }}><input className="fi" type="number" min="0" max="365" defaultValue={t.due_days ?? 30}
-              onBlur={e => Number(e.target.value) !== t.due_days && patchType(t.id, { due_days: Number(e.target.value) || 0 })} style={{ width: 60, marginBottom: 0, padding: '5px 6px' }}/> days</label>}
-            {t.kind !== 'checklist' && <label style={{ fontSize: 11 }}>renew every <input className="fi" type="number" min="1" max="120" defaultValue={t.renew_months ?? ''} placeholder="–"
-              onBlur={e => { const v = e.target.value ? Number(e.target.value) : null; if (v !== t.renew_months) patchType(t.id, { renew_months: v }); }} style={{ width: 56, marginBottom: 0, padding: '5px 6px' }}/> mo</label>}
-            <button className="bg" style={small} onClick={() => patchType(t.id, { active: !t.active })}>{t.active ? 'Turn off' : 'Turn on'}</button>
+            {ty.due_rule === 'days_after_hire' && <label style={{ fontSize: 11 }}><input className="fi" type="number" min="0" max="365" defaultValue={ty.due_days ?? 30}
+              onBlur={e => Number(e.target.value) !== ty.due_days && patchType(ty.id, { due_days: Number(e.target.value) || 0 })} style={{ width: 60, marginBottom: 0, padding: '5px 6px' }}/> {t('days')}</label>}
+            {ty.kind !== 'checklist' && <label style={{ fontSize: 11 }}>{t('renew every')} <input className="fi" type="number" min="1" max="120" defaultValue={ty.renew_months ?? ''} placeholder="–"
+              onBlur={e => { const v = e.target.value ? Number(e.target.value) : null; if (v !== ty.renew_months) patchType(ty.id, { renew_months: v }); }} style={{ width: 56, marginBottom: 0, padding: '5px 6px' }}/> {t('mo')}</label>}
+            <button className="bg" style={small} onClick={() => patchType(ty.id, { active: !ty.active })}>{ty.active ? t('Turn off') : t('Turn on')}</button>
           </div>
         ))}
         <form onSubmit={addType} style={{ ...row }}>
-          <input className="fi" value={newReq} maxLength={80} onChange={e => setNewReq(e.target.value)} placeholder="Add a requirement (e.g. Driver's license on file)" style={{ flex: 1, marginBottom: 0, padding: '5px 8px', fontSize: 13 }}/>
-          <button className="bg" type="submit" style={small}>Add</button>
+          <input className="fi" value={newReq} maxLength={80} onChange={e => setNewReq(e.target.value)} placeholder={t("Add a requirement (e.g. Driver's license on file)")} style={{ flex: 1, marginBottom: 0, padding: '5px 8px', fontSize: 13 }}/>
+          <button className="bg" type="submit" style={small}>{t('Add')}</button>
         </form>
       </div>
 
       <div className="card" style={{ padding: '14px 16px 8px' }}>
-        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>Building and license items</div>
+        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>{t('Building and license items')}</div>
         {d.items.map(i => (
           <div key={i.id} style={{ ...row, opacity: i.active ? 1 : .55 }}>
             <input className="fi" defaultValue={i.name} maxLength={80} onBlur={e => e.target.value.trim() && e.target.value.trim() !== i.name && patchItem(i.id, { name: e.target.value.trim() })}
               style={{ flex: 2, minWidth: 170, marginBottom: 0, padding: '5px 8px', fontSize: 13 }}/>
-            {i.key !== 'annual_declaration' && <label style={{ fontSize: 11 }}>every <input className="fi" type="number" min="1" max="120" defaultValue={i.renew_months}
-              onBlur={e => Number(e.target.value) && Number(e.target.value) !== i.renew_months && patchItem(i.id, { renew_months: Number(e.target.value) })} style={{ width: 56, marginBottom: 0, padding: '5px 6px' }}/> mo</label>}
-            <button className="bg" style={small} onClick={() => patchItem(i.id, { active: !i.active })}>{i.active ? 'Turn off' : 'Turn on'}</button>
+            {i.key !== 'annual_declaration' && <label style={{ fontSize: 11 }}>{t('every')} <input className="fi" type="number" min="1" max="120" defaultValue={i.renew_months}
+              onBlur={e => Number(e.target.value) && Number(e.target.value) !== i.renew_months && patchItem(i.id, { renew_months: Number(e.target.value) })} style={{ width: 56, marginBottom: 0, padding: '5px 6px' }}/> {t('mo')}</label>}
+            <button className="bg" style={small} onClick={() => patchItem(i.id, { active: !i.active })}>{i.active ? t('Turn off') : t('Turn on')}</button>
           </div>
         ))}
         <form onSubmit={addItem} style={{ ...row }}>
-          <input className="fi" value={newItem} maxLength={80} onChange={e => setNewItem(e.target.value)} placeholder="Add an item (e.g. Sprinkler system test)" style={{ flex: 1, marginBottom: 0, padding: '5px 8px', fontSize: 13 }}/>
-          <button className="bg" type="submit" style={small}>Add</button>
+          <input className="fi" value={newItem} maxLength={80} onChange={e => setNewItem(e.target.value)} placeholder={t('Add an item (e.g. Sprinkler system test)')} style={{ flex: 1, marginBottom: 0, padding: '5px 8px', fontSize: 13 }}/>
+          <button className="bg" type="submit" style={small}>{t('Add')}</button>
         </form>
       </div>
     </div>
   );
 }
 
-// ── Inspection binder ─────────────────────────────────────────────────────────
+// ── Inspection binder (English printout) ──────────────────────────────────────
 function printBinder(facility, d) {
   const types = d.types.filter(t => t.active && (!t.only_if_infants || d.settings?.infants !== false));
   const st = (sid, key) => d.status.find(r => r.scope === 'staff' && r.subject_id === sid && r.item_key === key);
