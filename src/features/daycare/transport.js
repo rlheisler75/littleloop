@@ -39,13 +39,13 @@ export function vehicleAlerts(v, today = localDate()) {
   for (const [key, label] of [['registration_due', 'Registration'], ['insurance_due', 'Insurance'], ['inspection_due', 'Inspection']]) {
     const d = v[key];
     if (!d) continue;
-    if (d < today) out.push({ label, state: 'overdue', text: `${label} expired ${fmtDate(d)}` });
-    else if (d <= soon) out.push({ label, state: 'soon', text: `${label} due ${fmtDate(d)}` });
+    if (d < today) out.push({ label, state: 'overdue', date: d, text: `${label} expired ${fmtDate(d)}` });
+    else if (d <= soon) out.push({ label, state: 'soon', date: d, text: `${label} due ${fmtDate(d)}` });
   }
   if (v.next_service_miles && v.odometer != null) {
     const left = v.next_service_miles - v.odometer;
-    if (left <= 0) out.push({ label: 'Service', state: 'overdue', text: `Service was due at ${v.next_service_miles.toLocaleString()} mi` });
-    else if (left <= 500) out.push({ label: 'Service', state: 'soon', text: `Service due in ${left.toLocaleString()} mi` });
+    if (left <= 0) out.push({ label: 'Service', state: 'overdue', at: v.next_service_miles, text: `Service was due at ${v.next_service_miles.toLocaleString()} mi` });
+    else if (left <= 500) out.push({ label: 'Service', state: 'soon', left, text: `Service due in ${left.toLocaleString()} mi` });
   }
   return out;
 }
