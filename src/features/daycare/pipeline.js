@@ -1,5 +1,6 @@
 // Enrollment pipeline (part C): prospective families from tour requests, applications and staff.
 import { supabase } from '../../lib/supabase';
+import { t } from '../../lib/i18n';
 
 export const STAGES = [
   { id: 'new',       label: 'New',          color: '#E8845C' },
@@ -54,12 +55,12 @@ export const waitlistOrder = (a, b) =>
 // "1 yr 4 mo" on a given date (start date), from a YYYY-MM-DD birthday
 export function ageOn(dob, onDate) {
   if (!dob) return '';
-  const d = new Date(dob + 'T12:00:00'), t = onDate ? new Date(onDate + 'T12:00:00') : new Date();
-  let m = (t.getFullYear() - d.getFullYear()) * 12 + (t.getMonth() - d.getMonth());
-  if (t.getDate() < d.getDate()) m -= 1;
-  if (m < 0) return 'not born yet';
-  if (m < 24) return `${m} mo`;
-  return `${Math.floor(m / 12)} yr${m % 12 ? ` ${m % 12} mo` : ''}`;
+  const d = new Date(dob + 'T12:00:00'), on = onDate ? new Date(onDate + 'T12:00:00') : new Date();
+  let m = (on.getFullYear() - d.getFullYear()) * 12 + (on.getMonth() - d.getMonth());
+  if (on.getDate() < d.getDate()) m -= 1;
+  if (m < 0) return t('not born yet');
+  if (m < 24) return t('{n} mo', { n: m });
+  return m % 12 ? t('{y} yr {m} mo', { y: Math.floor(m / 12), m: m % 12 }) : t('{n} yr', { n: Math.floor(m / 12) });
 }
 
 export const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(n) || 0);

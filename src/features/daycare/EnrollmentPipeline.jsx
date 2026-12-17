@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
+import { useT } from '../../lib/i18n';
 import { errText, dayText } from './api';
 import { EnrollFamilyModal } from './DaycareFamilies';
 import {
@@ -17,13 +18,14 @@ const kidsOf = l => Array.isArray(l.children) && l.children.length ? l.children
   : l.child_age ? [{ name: '', label: l.child_age }] : [];
 
 function KidsLine({ lead, onDate }) {
+  const t = useT();
   const kids = kidsOf(lead);
   if (!kids.length) return null;
   return (
     <div style={{ fontSize: 13, marginBottom: 6 }}>
       {kids.map((c, i) => (
         <span key={i} style={{ marginRight: 12, whiteSpace: 'nowrap' }}>
-          🧒 {c.label || <><b>{c.name}</b>{c.dob ? ` · ${ageOn(c.dob, onDate)}${onDate ? ' at start' : ''}` : ''}{c.room ? ` · wants ${c.room}` : ''}</>}
+          🧒 {c.label || <><b>{c.name}</b>{c.dob ? ` · ${onDate ? t('{age} at start', { age: ageOn(c.dob, onDate) }) : ageOn(c.dob, onDate)}` : ''}{c.room ? ` · ${t('wants {room}', { room: c.room })}` : ''}</>}
         </span>
       ))}
     </div>
@@ -31,6 +33,7 @@ function KidsLine({ lead, onDate }) {
 }
 
 function FeeRow({ lead, onSaved }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [err,  setErr]  = useState('');
   const [note, setNote] = useState(null);   // null = closed; string = asking for a note before waive/paid
@@ -51,27 +54,27 @@ function FeeRow({ lead, onSaved }) {
   return (
     <div style={{ padding: '8px 10px', borderRadius: 10, background: 'var(--input-bg)', border: '1px solid var(--border)', marginBottom: 8, fontSize: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <span>Application fee <b>{money(lead.fee_amount)}</b></span>
-        <span style={{ fontWeight: 700, color, padding: '1px 8px', borderRadius: 999, background: `${color}22` }}>{label}</span>
+        <span>{t('Application fee')} <b>{money(lead.fee_amount)}</b></span>
+        <span style={{ fontWeight: 700, color, padding: '1px 8px', borderRadius: 999, background: `${color}22` }}>{t(label)}</span>
         {lead.fee_changed_at && lead.fee_status !== 'due' && (
-          <span style={{ color: 'var(--text-faint)' }}>by {lead.fee_changed_by_name || 'staff'} {dayText(lead.fee_changed_at)}{lead.fee_note ? ` · “${lead.fee_note}”` : ''}</span>
+          <span style={{ color: 'var(--text-faint)' }}>{t('by {name} {date}', { name: lead.fee_changed_by_name || t('staff'), date: dayText(lead.fee_changed_at) })}{lead.fee_note ? ` · “${lead.fee_note}”` : ''}</span>
         )}
         <span style={{ flex: 1 }}/>
         {busy ? <Spinner size={12}/> : lead.fee_status === 'due' ? (
           <>
-            <button className="bg" style={{ fontSize: 11, padding: '3px 10px' }} onClick={() => { setTo('paid'); setNote(''); }}>Mark paid</button>
-            <button className="bg" style={{ fontSize: 11, padding: '3px 10px' }} onClick={() => { setTo('waived'); setNote(''); }}>Waive fee</button>
+            <button className="bg" style={{ fontSize: 11, padding: '3px 10px' }} onClick={() => { setTo('paid'); setNote(''); }}>{t('Mark paid')}</button>
+            <button className="bg" style={{ fontSize: 11, padding: '3px 10px' }} onClick={() => { setTo('waived'); setNote(''); }}>{t('Waive fee')}</button>
           </>
         ) : (
-          <button className="bg" style={{ fontSize: 11, padding: '3px 10px' }} onClick={() => set('due', null)}>Undo</button>
+          <button className="bg" style={{ fontSize: 11, padding: '3px 10px' }} onClick={() => set('due', null)}>{t('Undo')}</button>
         )}
       </div>
       {note !== null && (
         <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
           <input className="fi" autoFocus value={note} maxLength={200} onChange={e => setNote(e.target.value)} style={{ marginBottom: 0, fontSize: 12 }}
-            placeholder={to === 'waived' ? 'Why (optional), e.g. sibling already enrolled' : 'How (optional), e.g. check #1042'}/>
-          <button className="bp" style={{ fontSize: 11, padding: '4px 12px' }} onClick={() => set(to, note)}>{to === 'waived' ? 'Waive' : 'Save'}</button>
-          <button className="bg" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => { setNote(null); setTo(null); }}>Cancel</button>
+            placeholder={to === 'waived' ? t('Why (optional), e.g. sibling already enrolled') : t('How (optional), e.g. check #1042')}/>
+          <button className="bp" style={{ fontSize: 11, padding: '4px 12px' }} onClick={() => set(to, note)}>{to === 'waived' ? t('Waive') : t('Save')}</button>
+          <button className="bg" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => { setNote(null); setTo(null); }}>{t('Cancel')}</button>
         </div>
       )}
       {err && <div className="al al-e" style={{ marginTop: 6, marginBottom: 0 }}>{err}</div>}
@@ -80,6 +83,7 @@ function FeeRow({ lead, onSaved }) {
 }
 
 function OfferModal({ lead, rooms, onClose, onSaved }) {
+  const t = useT();
   const [room,  setRoom]  = useState(lead.waitlist_room_id || '');
   const [by,    setBy]    = useState(addDaysIso(3));
   const [email, setEmail] = useState(!!lead.email);
@@ -98,31 +102,32 @@ function OfferModal({ lead, rooms, onClose, onSaved }) {
 
   return (
     <Modal open onClose={busy ? undefined : onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 4 }}>Offer a spot</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 4 }}>{t('Offer a spot')}</div>
       <div style={{ fontSize: 13, color: 'var(--text-dim)', marginBottom: 12 }}>{lead.parent_name}</div>
       {err && <div className="al al-e">{err}</div>}
-      <label className="fl">Room</label>
+      <label className="fl">{t('Room')}</label>
       <select className="fi" value={room} onChange={e => setRoom(e.target.value)}>
-        <option value="">No room yet</option>
-        {rooms.filter(r => r.active).map(r => <option key={r.id} value={r.id}>{r.name}{r.open != null ? ` (${r.open} open)` : ''}</option>)}
+        <option value="">{t('No room yet')}</option>
+        {rooms.filter(r => r.active).map(r => <option key={r.id} value={r.id}>{r.name}{r.open != null ? ` (${t('{n} open', { n: r.open })})` : ''}</option>)}
       </select>
-      <label className="fl">Reply by</label>
+      <label className="fl">{t('Reply by')}</label>
       <input className="fi" type="date" value={by} min={addDaysIso(0)} onChange={e => setBy(e.target.value)}/>
       {lead.email ? (
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 14, cursor: 'pointer' }}>
           <input type="checkbox" checked={email} onChange={e => setEmail(e.target.checked)}/>
-          Email {lead.email} that a spot is open (replies come to you)
+          {t('Email {email} that a spot is open (replies come to you)', { email: lead.email })}
         </label>
-      ) : <div className="al al-w">No email on file. Give them a call{lead.phone ? ` at ${lead.phone}` : ''}.</div>}
+      ) : <div className="al al-w">{lead.phone ? t('No email on file. Give them a call at {phone}.', { phone: lead.phone }) : t('No email on file. Give them a call.')}</div>}
       <div style={{ display: 'flex', gap: 10 }}>
-        <button className="bp full" disabled={busy} onClick={offer}>{busy ? <Spinner size={12}/> : 'Offer spot'}</button>
-        <button className="bg" disabled={busy} onClick={onClose}>Cancel</button>
+        <button className="bp full" disabled={busy} onClick={offer}>{busy ? <Spinner size={12}/> : t('Offer spot')}</button>
+        <button className="bg" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
       </div>
     </Modal>
   );
 }
 
 function AddLeadModal({ facilityId, rooms, onClose, onSaved }) {
+  const t = useT();
   const [f, setF] = useState({ parent_name: '', email: '', phone: '', kid: '', dob: '', room: '', note: '', waitlist: false });
   const [busy, setBusy] = useState(false);
   const [err,  setErr]  = useState('');
@@ -130,9 +135,9 @@ function AddLeadModal({ facilityId, rooms, onClose, onSaved }) {
 
   async function save(e) {
     e.preventDefault(); setErr('');
-    if (!f.parent_name.trim()) { setErr("Add the parent's name."); return; }
-    if (!f.email.trim() && !f.phone.trim()) { setErr('Add an email or phone number.'); return; }
-    if (f.waitlist && !f.room) { setErr('Pick a room for the waitlist.'); return; }
+    if (!f.parent_name.trim()) { setErr(t("Add the parent's name.")); return; }
+    if (!f.email.trim() && !f.phone.trim()) { setErr(t('Add an email or phone number.')); return; }
+    if (f.waitlist && !f.room) { setErr(t('Pick a room for the waitlist.')); return; }
     setBusy(true);
     const { data: { user } } = await supabase.auth.getUser();
     const roomName = rooms.find(r => r.id === f.room)?.name || null;
@@ -149,33 +154,33 @@ function AddLeadModal({ facilityId, rooms, onClose, onSaved }) {
 
   return (
     <Modal open onClose={busy ? undefined : onClose}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 4 }}>Add a family</div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>For a family who called or stopped by. They aren't enrolled or emailed.</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 4 }}>{t('Add a family')}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12 }}>{t("For a family who called or stopped by. They aren't enrolled or emailed.")}</div>
       {err && <div className="al al-e">{err}</div>}
       <form onSubmit={save}>
-        <label className="fl">Parent's name</label>
+        <label className="fl">{t("Parent's name")}</label>
         <input className="fi" value={f.parent_name} onChange={set('parent_name')} maxLength={100}/>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          <div><label className="fl">Email</label><input className="fi" type="email" value={f.email} onChange={set('email')} maxLength={200}/></div>
-          <div><label className="fl">Phone</label><input className="fi" type="tel" value={f.phone} onChange={set('phone')} maxLength={40}/></div>
+          <div><label className="fl">{t('Email')}</label><input className="fi" type="email" value={f.email} onChange={set('email')} maxLength={200}/></div>
+          <div><label className="fl">{t('Phone')}</label><input className="fi" type="tel" value={f.phone} onChange={set('phone')} maxLength={40}/></div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          <div><label className="fl">Child's name</label><input className="fi" value={f.kid} onChange={set('kid')} maxLength={60}/></div>
-          <div><label className="fl">Birthday</label><input className="fi" type="date" value={f.dob} onChange={set('dob')}/></div>
+          <div><label className="fl">{t("Child's name")}</label><input className="fi" value={f.kid} onChange={set('kid')} maxLength={60}/></div>
+          <div><label className="fl">{t('Birthday')}</label><input className="fi" type="date" value={f.dob} onChange={set('dob')}/></div>
         </div>
-        <label className="fl">Room</label>
+        <label className="fl">{t('Room')}</label>
         <select className="fi" value={f.room} onChange={set('room')}>
-          <option value="">Not sure yet</option>
+          <option value="">{t('Not sure yet')}</option>
           {rooms.filter(r => r.active).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 10, cursor: 'pointer' }}>
-          <input type="checkbox" checked={f.waitlist} onChange={set('waitlist')}/> Put them on the waitlist for this room
+          <input type="checkbox" checked={f.waitlist} onChange={set('waitlist')}/> {t('Put them on the waitlist for this room')}
         </label>
-        <label className="fl">Note</label>
-        <input className="fi" value={f.note} onChange={set('note')} maxLength={1000} placeholder="e.g. Needs Mon/Wed/Fri, starting March"/>
+        <label className="fl">{t('Note')}</label>
+        <input className="fi" value={f.note} onChange={set('note')} maxLength={1000} placeholder={t('e.g. Needs Mon/Wed/Fri, starting March')}/>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button type="submit" className="bp full" disabled={busy}>{busy ? <Spinner size={12}/> : 'Add family'}</button>
-          <button type="button" className="bg" disabled={busy} onClick={onClose}>Cancel</button>
+          <button type="submit" className="bp full" disabled={busy}>{busy ? <Spinner size={12}/> : t('Add family')}</button>
+          <button type="button" className="bg" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
         </div>
       </form>
     </Modal>
@@ -183,6 +188,7 @@ function AddLeadModal({ facilityId, rooms, onClose, onSaved }) {
 }
 
 function LeadCard({ lead, rooms, position, onChange, onEnroll, onOffer }) {
+  const t = useT();
   const [note, setNote] = useState(lead.staff_note || '');
   const [err,  setErr]  = useState('');
   const [more, setMore] = useState(false);
@@ -215,18 +221,18 @@ function LeadCard({ lead, rooms, position, onChange, onEnroll, onOffer }) {
           <div style={{ fontSize: 15, fontWeight: 700 }}>
             {position != null && <span style={{ color: 'var(--text-faint)', marginRight: 6 }}>#{position}</span>}
             {lead.parent_name}
-            {lead.priority && <span title="Priority" style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: '#D4A23A' }}>★ Priority</span>}
+            {lead.priority && <span title={t('Priority')} style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: '#D4A23A' }}>★ {t('Priority')}</span>}
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>
-            {KIND_LABEL[lead.kind] || 'Request'} · {dayText(lead.created_at)}
-            {lead.desired_start ? ` · start ${dayText(lead.desired_start + 'T12:00:00')}` : lead.start_when ? ` · start ${lead.start_when}` : ''}
-            {lead.status === 'waitlist' && lead.waitlisted_at ? ` · waiting ${daysSince(lead.waitlisted_at)} days` : ''}
-            {lead.status === 'offered' && lead.offer_expires ? ` · reply by ${dayText(lead.offer_expires + 'T12:00:00')}` : ''}
+            {t(KIND_LABEL[lead.kind] || 'Request')} · {dayText(lead.created_at)}
+            {lead.desired_start ? ` · ${t('start {date}', { date: dayText(lead.desired_start + 'T12:00:00') })}` : lead.start_when ? ` · ${t('start {date}', { date: lead.start_when })}` : ''}
+            {lead.status === 'waitlist' && lead.waitlisted_at ? ` · ${t('waiting {n} days', { n: daysSince(lead.waitlisted_at) })}` : ''}
+            {lead.status === 'offered' && lead.offer_expires ? ` · ${t('reply by {date}', { date: dayText(lead.offer_expires + 'T12:00:00') })}` : ''}
           </div>
         </div>
-        <select className="fi" value={lead.status} onChange={e => setStage(e.target.value)} aria-label="Stage"
+        <select className="fi" value={lead.status} onChange={e => setStage(e.target.value)} aria-label={t('Stage')}
           style={{ width: 'auto', marginBottom: 0, padding: '6px 10px', fontSize: 12, fontWeight: 700, color: st.color }}>
-          {STAGES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+          {STAGES.map(s => <option key={s.id} value={s.id}>{t(s.label)}</option>)}
         </select>
       </div>
 
@@ -237,34 +243,34 @@ function LeadCard({ lead, rooms, position, onChange, onEnroll, onOffer }) {
       <KidsLine lead={lead} onDate={lead.desired_start}/>
       {hasMore && (more ? (
         <div style={{ fontSize: 12, color: 'var(--text-dim)', lineHeight: 1.6, marginBottom: 6 }}>
-          {lead.days_needed && <div>📅 Days: {lead.days_needed}</div>}
+          {lead.days_needed && <div>📅 {t('Days: {days}', { days: lead.days_needed })}</div>}
           {lead.second_parent_name && <div>👤 {[lead.second_parent_name, lead.second_parent_email, lead.second_parent_phone].filter(Boolean).join(' · ')}</div>}
-          {lead.how_heard && <div>💬 Heard about you: {lead.how_heard}</div>}
+          {lead.how_heard && <div>💬 {t('Heard about you: {how}', { how: lead.how_heard })}</div>}
         </div>
-      ) : <button className="bg" style={{ fontSize: 11, padding: '2px 10px', marginBottom: 6 }} onClick={() => setMore(true)}>More details</button>)}
+      ) : <button className="bg" style={{ fontSize: 11, padding: '2px 10px', marginBottom: 6 }} onClick={() => setMore(true)}>{t('More details')}</button>)}
       {lead.message && <div style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.55, whiteSpace: 'pre-wrap', marginBottom: 8 }}>“{lead.message}”</div>}
       <FeeRow lead={lead} onSaved={onChange}/>
 
       {open && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 8 }}>
-          <select className="fi" value={lead.waitlist_room_id || ''} onChange={e => update({ waitlist_room_id: e.target.value || null })} aria-label="Room"
+          <select className="fi" value={lead.waitlist_room_id || ''} onChange={e => update({ waitlist_room_id: e.target.value || null })} aria-label={t('Room')}
             style={{ width: 'auto', marginBottom: 0, padding: '5px 10px', fontSize: 12 }}>
-            <option value="">Room: not set</option>
-            {rooms.filter(r => r.active).map(r => <option key={r.id} value={r.id}>Room: {r.name}{r.open != null ? ` (${r.open} open)` : ''}</option>)}
+            <option value="">{t('Room: not set')}</option>
+            {rooms.filter(r => r.active).map(r => <option key={r.id} value={r.id}>{t('Room: {name}', { name: r.name })}{r.open != null ? ` (${t('{n} open', { n: r.open })})` : ''}</option>)}
           </select>
           {lead.status !== 'waitlist' && lead.status !== 'offered' && (
-            <button className="bg" style={{ fontSize: 12, padding: '5px 12px' }} onClick={() => setStage('waitlist')}>Add to waitlist</button>
+            <button className="bg" style={{ fontSize: 12, padding: '5px 12px' }} onClick={() => setStage('waitlist')}>{t('Add to waitlist')}</button>
           )}
           <button className="bg" style={{ fontSize: 12, padding: '5px 12px' }} onClick={() => update({ priority: !lead.priority })}>
-            {lead.priority ? '☆ Remove priority' : '★ Priority'}
+            {lead.priority ? `☆ ${t('Remove priority')}` : `★ ${t('Priority')}`}
           </button>
-          {lead.status === 'waitlist' && <button className="bg" style={{ fontSize: 12, padding: '5px 12px' }} onClick={() => onOffer(lead)}>Offer spot</button>}
-          <button className="bp" style={{ fontSize: 12, padding: '5px 12px' }} onClick={() => onEnroll(lead)}>Enroll</button>
+          {lead.status === 'waitlist' && <button className="bg" style={{ fontSize: 12, padding: '5px 12px' }} onClick={() => onOffer(lead)}>{t('Offer spot')}</button>}
+          <button className="bp" style={{ fontSize: 12, padding: '5px 12px' }} onClick={() => onEnroll(lead)}>{t('Enroll')}</button>
         </div>
       )}
-      {lead.status === 'waitlist' && !room && <div style={{ fontSize: 11, color: '#D4A23A', marginBottom: 6 }}>Pick a room so they get a place in line.</div>}
+      {lead.status === 'waitlist' && !room && <div style={{ fontSize: 11, color: '#D4A23A', marginBottom: 6 }}>{t('Pick a room so they get a place in line.')}</div>}
       {err && <div className="al al-e">{err}</div>}
-      <input className="fi" value={note} maxLength={1000} placeholder="Note for your team (e.g. tour Tue 10am)…" style={{ marginBottom: 0, fontSize: 12 }}
+      <input className="fi" value={note} maxLength={1000} placeholder={t('Note for your team (e.g. tour Tue 10am)…')} style={{ marginBottom: 0, fontSize: 12 }}
         onChange={e => setNote(e.target.value)}
         onBlur={() => { if (note.trim() !== (lead.staff_note || '')) update({ staff_note: note.trim() || null }); }}/>
     </div>
@@ -272,6 +278,7 @@ function LeadCard({ lead, rooms, position, onChange, onEnroll, onOffer }) {
 }
 
 export default function EnrollmentPipeline({ facilityId, view, onFamiliesChanged }) {
+  const t = useT();
   const [leads,   setLeads]   = useState(null);
   const [rooms,   setRooms]   = useState([]);
   const [stage,   setStage]   = useState('open');
@@ -320,9 +327,9 @@ export default function EnrollmentPipeline({ facilityId, view, onFamiliesChanged
       {offerFor && <OfferModal lead={offerFor} rooms={rooms} onClose={() => setOfferFor(null)}
         onSaved={(row, mailed) => {
           replace(row); setOfferFor(null);
-          setAlert(mailed == null ? { ok: true, m: `Marked as offered. Let ${row.parent_name} know.` }
-            : mailed.ok ? { ok: true, m: `Emailed ${row.email} that a spot is open.` }
-            : { ok: false, m: `Marked as offered, but ${mailed.error}` });
+          setAlert(mailed == null ? { ok: true, m: t('Marked as offered. Let {name} know.', { name: row.parent_name }) }
+            : mailed.ok ? { ok: true, m: t('Emailed {email} that a spot is open.', { email: row.email }) }
+            : { ok: false, m: t('Marked as offered, but {error}', { error: mailed.error }) });
         }}/>}
       {adding && <AddLeadModal facilityId={facilityId} rooms={rooms} onClose={() => setAdding(false)}
         onSaved={() => { setAdding(false); load(); }}/>}
@@ -339,27 +346,28 @@ export default function EnrollmentPipeline({ facilityId, view, onFamiliesChanged
       <div>
         {modals}{banner}
         <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-          <input className="fi" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search…" style={{ marginBottom: 0, flex: 1, minWidth: 180 }}/>
-          <button className="bg" onClick={() => setAdding(true)}>+ Add a family</button>
+          <input className="fi" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search…')} style={{ marginBottom: 0, flex: 1, minWidth: 180 }}/>
+          <button className="bg" onClick={() => setAdding(true)}>+ {t('Add a family')}</button>
         </div>
         {groups.filter(g => g.room || g.rows.length).map(g => {
           const rows = [...g.rows].sort(waitlistOrder);
           return (
             <div key={g.room?.id || 'none'} style={{ marginBottom: 18 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
-                <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 17, fontWeight: 600 }}>{g.room ? g.room.name : 'No room picked'}</div>
+                <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 17, fontWeight: 600 }}>{g.room ? g.room.name : t('No room picked')}</div>
                 {g.room && (
                   <div style={{ fontSize: 12, color: g.room.open > 0 ? '#2FA58E' : 'var(--text-faint)', fontWeight: g.room.open > 0 ? 700 : 400 }}>
-                    {g.room.capacity == null ? `${g.room.enrolled} enrolled · no capacity set in Rooms`
-                      : `${g.room.enrolled} of ${g.room.capacity} filled · ${g.room.open > 0 ? `${g.room.open} open` : 'full'}`}
+                    {g.room.capacity == null ? t('{n} enrolled · no capacity set in Rooms', { n: g.room.enrolled })
+                      : g.room.open > 0 ? t('{n} of {cap} filled · {open} open', { n: g.room.enrolled, cap: g.room.capacity, open: g.room.open })
+                      : t('{n} of {cap} filled · full', { n: g.room.enrolled, cap: g.room.capacity })}
                   </div>
                 )}
-                <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{rows.length} waiting</div>
+                <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t('{n} waiting', { n: rows.length })}</div>
               </div>
               {g.room?.open > 0 && rows.some(r => r.status === 'waitlist') && (
-                <div className="al al-s" style={{ fontSize: 12 }}>A spot is open. Offer it to #{rows.findIndex(r => r.status === 'waitlist') + 1} below.</div>
+                <div className="al al-s" style={{ fontSize: 12 }}>{t('A spot is open. Offer it to #{n} below.', { n: rows.findIndex(r => r.status === 'waitlist') + 1 })}</div>
               )}
-              {rows.length === 0 ? <div style={{ fontSize: 12, color: 'var(--text-faint)', padding: '4px 2px' }}>No one waiting.</div>
+              {rows.length === 0 ? <div style={{ fontSize: 12, color: 'var(--text-faint)', padding: '4px 2px' }}>{t('No one waiting.')}</div>
                 : rows.map((l, i) => <LeadCard key={l.id} lead={l} position={g.room ? i + 1 : null} {...cardProps}/>)}
             </div>
           );
@@ -383,17 +391,17 @@ export default function EnrollmentPipeline({ facilityId, view, onFamiliesChanged
     <div>
       {modals}{banner}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-        {chip('open', 'Open', openCount)}
-        {STAGES.map(s => chip(s.id, s.label, counts[s.id], s.color))}
-        {chip('all', 'All', leads.length)}
+        {chip('open', t('Open'), openCount)}
+        {STAGES.map(s => chip(s.id, t(s.label), counts[s.id], s.color))}
+        {chip('all', t('All'), leads.length)}
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-        <input className="fi" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search names, email, children…" style={{ marginBottom: 0, flex: 1, minWidth: 180 }}/>
-        <button className="bg" onClick={() => setAdding(true)}>+ Add a family</button>
+        <input className="fi" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search names, email, children…')} style={{ marginBottom: 0, flex: 1, minWidth: 180 }}/>
+        <button className="bg" onClick={() => setAdding(true)}>+ {t('Add a family')}</button>
       </div>
       {shown.length === 0 ? (
-        <div className="es"><div className="ic">📋</div><h3>{leads.length ? 'Nothing here' : 'No requests yet'}</h3>
-          <p>Tour requests and applications from your public page show up here. Turn them on in Center → Public page. You can also add a family who called.</p></div>
+        <div className="es"><div className="ic">📋</div><h3>{leads.length ? t('Nothing here') : t('No requests yet')}</h3>
+          <p>{t('Tour requests and applications from your public page show up here. Turn them on in Center → Public page. You can also add a family who called.')}</p></div>
       ) : shown.map(l => <LeadCard key={l.id} lead={l} {...cardProps}/>)}
     </div>
   );
