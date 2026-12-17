@@ -41,7 +41,7 @@ const CSS = `
   .cp-vs .cp-table th { text-align: left; }
   .cp-vs .cp-table td.us { background: #FFF8EC; }
   .cp-note { max-width: 1040px; margin: 16px auto 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
-  .cp-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 1040px; margin: 30px auto 0; }
+  .cp-why { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 1040px; margin: 30px auto 0; }
   .cp-why div { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 6px 20px rgba(43,45,107,.07); }
   .cp-why b { display: block; font-family: 'Fredoka', sans-serif; font-size: 18px; color: var(--bark); margin-bottom: 6px; }
   .cp-why span { font-size: 14.5px; color: var(--muted); line-height: 1.55; }
@@ -75,7 +75,7 @@ const GROUPS = [
     ['Expenses, profit and loss, QuickBooks export', '', false, false, true],
   ]],
   ['Running a daycare', [
-    ['Today board with live ratios and group sizes', "Missouri's ratio chart built in", false, false, true],
+    ['Today board with live ratios and group sizes', '', false, false, true],
     ['Kiosk check-in with parent PINs', '', 'Use a PIN', false, true],
     ['Online enrollment packet and document reminders', 'Signed forms, immunization records', 'Fill it in', false, true],
     ['Enrollment pipeline, waitlist and online applications', 'Optional application fee', 'Apply online', false, true],
@@ -224,7 +224,6 @@ export default function ComparePage({ onSitterSignup, onFamilySignup, onDaycareT
 
           <div className="cp-why">
             <div><b>💵 {t('Prices you can see')}</b><span>{t('One flat monthly price for your whole daycare, listed right here. Unlimited staff and rooms. Cancel anytime.')}</span></div>
-            <div><b>🛡️ {t('Built for Missouri')}</b><span>{t("Missouri's ratio chart, drill reminders, medication logs and staff files, kept as you go.")}</span></div>
             <div><b>🔁 {t('Found a sitter elsewhere?')}</b><span>{t('Bring them to littleloop. Care.com helps you find care; littleloop is where you run it day to day.')}</span></div>
           </div>
         </section>
