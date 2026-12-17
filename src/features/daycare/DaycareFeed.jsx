@@ -9,10 +9,14 @@ import SectionLabel from '../../components/ui/SectionLabel';
 import PhotoLightbox from '../children/PhotoLightbox';
 import { errText } from './api';
 import { loadPhotoConsent } from './enrollment';
+import { useT } from '../../lib/i18n';
+
+const famCount = (t, n) => n === 1 ? t('1 family') : t('{n} families', { n });
 
 // Classroom updates: one post to a room (or a few children) lands in each family's feed,
 // tagged with only that family's children.
 export default function DaycareFeed({ facility, facilityId, myName }) {
+  const t = useT();
   const [rooms,    setRooms]    = useState([]);
   const [kids,     setKids]     = useState([]);     // enrolled children with classroom_id
   const [posts,    setPosts]    = useState([]);     // grouped
@@ -49,7 +53,7 @@ export default function DaycareFeed({ facility, facilityId, myName }) {
       const key = [p.author_id, p.created_at.slice(0, 19), p.type, p.text || '', p.photo_url || ''].join('|');
       if (!byKey[key]) { byKey[key] = { ...p, ids: [], kids: [] }; groups.push(byKey[key]); }
       byKey[key].ids.push(p.id);
-      byKey[key].kids.push(...(tags[p.id] || []).map(id => childName[id] || 'a child'));
+      byKey[key].kids.push(...(tags[p.id] || []).map(id => childName[id] || t('a child')));
     }
     setPosts(groups.slice(0, 40));
     setLoading(false);
@@ -71,37 +75,38 @@ export default function DaycareFeed({ facility, facilityId, myName }) {
     <div>
       <Composer facility={facility} facilityId={facilityId} myName={myName} rooms={rooms} kids={kids} photoOk={photoOk} onPosted={load}/>
 
-      <SectionLabel>Recent updates</SectionLabel>
+      <SectionLabel>{t('Recent updates')}</SectionLabel>
       {posts.length === 0
-        ? <div className="es" style={{ padding: '30px 20px' }}><div className="ic">🌸</div><h3>No updates yet</h3><p>Share what the class did today. Each family sees it in their feed.</p></div>
+        ? <div className="es" style={{ padding: '30px 20px' }}><div className="ic">🌸</div><h3>{t('No updates yet')}</h3><p>{t('Share what the class did today. Each family sees it in their feed.')}</p></div>
         : posts.map(p => (
           <div key={p.id} className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 12 }}>
             {p.photo_url && <img src={p.photo_url} alt="" onClick={() => setLightbox(p.photo_url)} style={{ width: '100%', maxHeight: 320, objectFit: 'cover', display: 'block', cursor: 'zoom-in' }}/>}
             <div style={{ padding: '12px 14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <div style={{ fontSize: 13, fontWeight: 700 }}>
-                  {getTypeIcon(p.type)} {p.author_name || 'Staff'} {p.mood && <span>{getMoodIcon(p.mood)}</span>}
+                  {getTypeIcon(p.type)} {p.author_name || t('Staff')} {p.mood && <span>{getMoodIcon(p.mood)}</span>}
                   <span style={{ fontWeight: 500, fontSize: 11, color: 'var(--text-faint)' }}> · {timeAgo(p.created_at)}</span>
                 </div>
-                <button onClick={() => setDeleting(p)} aria-label="Delete update" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, opacity: .45 }}>🗑️</button>
+                <button onClick={() => setDeleting(p)} aria-label={t('Delete update')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, opacity: .45 }}>🗑️</button>
               </div>
               {p.text && <p style={{ fontSize: 14, lineHeight: 1.6, margin: '8px 0' }}>{p.text}</p>}
               <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>
-                Sent to {p.ids.length} famil{p.ids.length === 1 ? 'y' : 'ies'}{p.kids.length ? ` · ${[...new Set(p.kids)].join(', ')}` : ''}
+                {t('Sent to {who}', { who: famCount(t, p.ids.length) })}{p.kids.length ? ` · ${[...new Set(p.kids)].join(', ')}` : ''}
               </div>
             </div>
           </div>
         ))}
 
       {lightbox && <PhotoLightbox url={lightbox} onClose={() => setLightbox(null)}/>}
-      <Confirm open={!!deleting} danger title="Delete this update?"
-        message={`It will be removed from ${deleting?.ids.length || 0} famil${deleting?.ids.length === 1 ? 'y\'s feed' : 'ies\' feeds'}, with any comments.`}
+      <Confirm open={!!deleting} danger title={t('Delete this update?')}
+        message={deleting?.ids.length === 1 ? t("It will be removed from 1 family's feed, with any comments.") : t("It will be removed from {n} families' feeds, with any comments.", { n: deleting?.ids.length || 0 })}
         onConfirm={remove} onCancel={() => setDeleting(null)}/>
     </div>
   );
 }
 
 function Composer({ facility, facilityId, myName, rooms, kids, photoOk, onPosted }) {
+  const t = useT();
   const [room,    setRoom]    = useState(rooms[0]?.id || 'all');
   const [picked,  setPicked]  = useState([]);
   const [type,    setType]    = useState('activity');
@@ -125,19 +130,19 @@ function Composer({ facility, facilityId, myName, rooms, kids, photoOk, onPosted
   function choosePhoto(e) {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 10 * 1024 * 1024) { setAlert({ t: 'e', m: 'Photo must be under 10MB.' }); return; }
+    if (f.size > 10 * 1024 * 1024) { setAlert({ t: 'e', m: t('Photo must be under 10MB.') }); return; }
     setPhoto(f); setPreview(URL.createObjectURL(f));
     const removed = kids.filter(k => picked.includes(k.id) && noPhoto(k));
     if (removed.length) {
       setPicked(p => p.filter(id => !removed.some(k => k.id === id)));
-      setAlert({ t: 'w', m: `Took ${removed.map(k => k.preferred_name || k.name).join(', ')} off this post: their family said no to photos. Post a text-only update for them.` });
+      setAlert({ t: 'w', m: t('Took {names} off this post: their family said no to photos. Post a text-only update for them.', { names: removed.map(k => k.preferred_name || k.name).join(', ') }) });
     }
   }
 
   async function post() {
     setAlert(null);
-    if (!picked.length) { setAlert({ t: 'e', m: 'Pick at least one child.' }); return; }
-    if (!text.trim() && !photo) { setAlert({ t: 'e', m: 'Add some text or a photo.' }); return; }
+    if (!picked.length) { setAlert({ t: 'e', m: t('Pick at least one child.') }); return; }
+    if (!text.trim() && !photo) { setAlert({ t: 'e', m: t('Add some text or a photo.') }); return; }
     setSaving(true);
     try {
       let photo_url = null;
@@ -157,7 +162,7 @@ function Composer({ facility, facilityId, myName, rooms, kids, photoOk, onPosted
         invokeNotification({ body: { type: 'new_post', payload: { familyId: row.family_id, postId: row.post_id, sitterName: by, postType: type, postContent: text.trim() } } });
       }
       setText(''); setMood(''); setPhoto(null); setPreview(null);
-      setAlert({ t: 's', m: `Posted to ${created?.length || 0} famil${created?.length === 1 ? 'y' : 'ies'}.` });
+      setAlert({ t: 's', m: t('Posted to {who}.', { who: famCount(t, created?.length || 0) }) });
       onPosted();
     } catch (err) {
       setAlert({ t: 'e', m: errText(err) });
@@ -167,16 +172,16 @@ function Composer({ facility, facilityId, myName, rooms, kids, photoOk, onPosted
   }
 
   if (!kids.length) return (
-    <div className="al al-i" style={{ marginBottom: 18 }}>Enroll a family first. Updates go to the families of the children you pick.</div>
+    <div className="al al-i" style={{ marginBottom: 18 }}>{t('Enroll a family first. Updates go to the families of the children you pick.')}</div>
   );
 
   return (
     <div className="card" style={{ padding: '16px 16px 14px', marginBottom: 20 }}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 10 }}>Share an update</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 10 }}>{t('Share an update')}</div>
       {alert && <div className={`al al-${alert.t}`}>{alert.m}</div>}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-        {[...rooms.map(r => ({ id: r.id, label: r.name, color: r.color })), { id: 'all', label: 'All children' }].map(r => (
+        {[...rooms.map(r => ({ id: r.id, label: r.name, color: r.color })), { id: 'all', label: t('All children') }].map(r => (
           <Pill key={r.id} on={room === r.id} onClick={() => setRoom(r.id)}>
             {r.color && <span style={{ width: 8, height: 8, borderRadius: '50%', background: r.color, display: 'inline-block' }}/>} {r.label}
           </Pill>
@@ -184,18 +189,18 @@ function Composer({ facility, facilityId, myName, rooms, kids, photoOk, onPosted
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-        <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>{picked.length} of {roomKids.length} children · {new Set(kids.filter(k => picked.includes(k.id)).map(k => k.family_id)).size} families</span>
+        <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t('{n} of {total} children', { n: picked.length, total: roomKids.length })} · {famCount(t, new Set(kids.filter(k => picked.includes(k.id)).map(k => k.family_id)).size)}</span>
         <span style={{ display: 'flex', gap: 8 }}>
-          <button type="button" onClick={() => setPicked(roomKids.filter(k => !blocked(k.id)).map(k => k.id))} style={linkBtn}>All</button>
-          <button type="button" onClick={() => setPicked([])} style={linkBtn}>None</button>
+          <button type="button" onClick={() => setPicked(roomKids.filter(k => !blocked(k.id)).map(k => k.id))} style={linkBtn}>{t('All')}</button>
+          <button type="button" onClick={() => setPicked([])} style={linkBtn}>{t('None')}</button>
         </span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14, maxHeight: 150, overflowY: 'auto' }}>
-        {roomKids.length === 0 && <span style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>No children in this room.</span>}
+        {roomKids.length === 0 && <span style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>{t('No children in this room.')}</span>}
         {roomKids.map(k => (
           <button key={k.id} type="button" onClick={() => toggle(k.id)} disabled={blocked(k.id)}
-            title={noPhoto(k) ? 'Family said no to photos' : undefined}
-            aria-label={`${k.preferred_name || k.name}${noPhoto(k) ? ' (family said no to photos)' : ''}`}
+            title={noPhoto(k) ? t('Family said no to photos') : undefined}
+            aria-label={`${k.preferred_name || k.name}${noPhoto(k) ? ` (${t('Family said no to photos')})` : ''}`}
             style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 11px', borderRadius: 20, fontSize: 12, cursor: blocked(k.id) ? 'not-allowed' : 'pointer',
               border: `1px solid ${picked.includes(k.id) ? (k.color || 'var(--accent)') : 'var(--border)'}`,
               background: picked.includes(k.id) ? `${k.color || '#8B78D4'}22` : 'var(--input-bg)', color: 'var(--text-dim)', opacity: picked.includes(k.id) ? 1 : .6 }}>
@@ -205,7 +210,7 @@ function Composer({ facility, facilityId, myName, rooms, kids, photoOk, onPosted
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-        {POST_TYPES.map(t => <Pill key={t.id} on={type === t.id} onClick={() => setType(t.id)}>{t.icon} {t.label}</Pill>)}
+        {POST_TYPES.map(pt => <Pill key={pt.id} on={type === pt.id} onClick={() => setType(pt.id)}>{pt.icon} {t(pt.label)}</Pill>)}
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
         {POST_MOODS.map(m => (
@@ -216,24 +221,24 @@ function Composer({ facility, facilityId, myName, rooms, kids, photoOk, onPosted
         ))}
       </div>
 
-      <textarea className="fi" rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="What did the class do today?" style={{ resize: 'vertical' }} maxLength={5000}/>
+      <textarea className="fi" rows={3} value={text} onChange={e => setText(e.target.value)} placeholder={t('What did the class do today?')} style={{ resize: 'vertical' }} maxLength={5000}/>
 
       {preview && (
         <div style={{ position: 'relative', marginBottom: 12 }}>
           <img src={preview} alt="" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 12 }}/>
-          <button type="button" onClick={() => { setPhoto(null); setPreview(null); }} aria-label="Remove photo"
+          <button type="button" onClick={() => { setPhoto(null); setPreview(null); }} aria-label={t('Remove photo')}
             style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,.6)', border: 'none', borderRadius: '50%', width: 28, height: 28, cursor: 'pointer', color: '#fff' }}>✕</button>
         </div>
       )}
       <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 10 }}>
-        A photo goes to every family you picked. Only share group photos when each family is fine with that.
+        {t('A photo goes to every family you picked. Only share group photos when each family is fine with that.')}
       </div>
 
       <div style={{ display: 'flex', gap: 10 }}>
-        <button type="button" className="bg" onClick={() => fileRef.current?.click()}>📷 Photo</button>
+        <button type="button" className="bg" onClick={() => fileRef.current?.click()}>📷 {t('Photo')}</button>
         <input ref={fileRef} type="file" accept="image/*" onChange={choosePhoto} style={{ display: 'none' }}/>
         <button type="button" className="bp" style={{ marginLeft: 'auto' }} disabled={saving} onClick={post}>
-          {saving ? <><Spinner/> Posting…</> : 'Post update'}
+          {saving ? <><Spinner/> {t('Posting…')}</> : t('Post update')}
         </button>
       </div>
     </div>
