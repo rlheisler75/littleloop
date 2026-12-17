@@ -5,10 +5,13 @@ import StateChip from './StateChip';
 import DocUploadModal from './DocUploadModal';
 import { sendFacilityInvite, errText } from './api';
 import { loadEnrollment, loadContactCounts, formState, typesForChild, docState, fmtStamp, localDate, openDocument } from './enrollment';
+import { docLabel } from './EnrollmentPacket';
+import { useT } from '../../lib/i18n';
 
 // Records: every enrolled child's packet: forms, documents (missing / expiring / expired),
 // health details and contacts. Directors and office upload paper copies and nudge families.
 export default function RecordsTab({ facilityId }) {
+  const t = useT();
   const [loading, setLoading] = useState(true);
   const [rows,    setRows]    = useState([]);     // per child
   const [rooms,   setRooms]   = useState([]);
@@ -40,7 +43,7 @@ export default function RecordsTab({ facilityId }) {
     setRows((kids || []).filter(k => linkOf[k.family_id]).map(k => {
       const link = linkOf[k.family_id];
       const forms = enrollment.forms.map(f => ({ form: f, ...formState(f, enrollment.latestResp[`${k.family_id}:${f.id}`]) }));
-      const docs  = typesForChild(enrollment.docTypes, k).map(t => ({ type: t, ...docState(t, enrollment.latestDoc[`${k.id}:${t.id}`], today) }));
+      const docs  = typesForChild(enrollment.docTypes, k).map(ty => ({ type: ty, ...docState(ty, enrollment.latestDoc[`${k.id}:${ty.id}`], today) }));
       const c = contacts[k.family_id] || { emergency: 0, pickup: 0 };
       const issues = {
         forms:    forms.filter(f => f.form.required && f.state !== 'done').length,
@@ -64,12 +67,12 @@ export default function RecordsTab({ facilityId }) {
     setSending(s => ({ ...s, [row.link.family_id]: true })); setMsg(null);
     const r = await sendFacilityInvite({ kind: 'reminder', facilityId, familyId: row.link.family_id });
     setSending(s => ({ ...s, [row.link.family_id]: false }));
-    setMsg(r.ok ? { ok: `Reminder sent to ${row.link.families?.admin_email}.` } : r.error);
+    setMsg(r.ok ? { ok: t('Reminder sent to {email}.', { email: row.link.families?.admin_email }) } : r.error);
   }
 
   if (loading) return <div style={{ textAlign: 'center', padding: '60px 0' }}><Spinner size={24}/></div>;
 
-  const roomName = id => rooms.find(r => r.id === id)?.name || 'No classroom';
+  const roomName = id => rooms.find(r => r.id === id)?.name || t('No classroom');
   const q = search.trim().toLowerCase();
   const shown = rows.filter(r => (room === 'all' || r.classroom_id === room)
     && (!onlyIssues || r.needs > 0 || r.issues.expiring > 0)
@@ -80,30 +83,30 @@ export default function RecordsTab({ facilityId }) {
 
   return (
     <div>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 12 }}>Records</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600, marginBottom: 12 }}>{t('Records')}</div>
       {msg && <div className={`al ${msg.ok ? 'al-s' : 'al-e'}`}>{msg.ok || msg}</div>}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginBottom: 14 }}>
-        <Tile label="Complete" value={`${complete}/${rows.length}`} sub="children" tone={complete === rows.length ? 'ok' : null}/>
-        <Tile label="Missing documents" value={sum('missing')} tone={sum('missing') ? 'warn' : 'ok'}/>
-        <Tile label="Expired" value={sum('expired')} tone={sum('expired') ? 'bad' : 'ok'}/>
-        <Tile label="Expiring in 30 days" value={sum('expiring')} tone={sum('expiring') ? 'warn' : 'ok'}/>
-        <Tile label="Families with unsigned forms" value={familiesUnsigned} tone={familiesUnsigned ? 'warn' : 'ok'}/>
+        <Tile label={t('Complete')} value={`${complete}/${rows.length}`} sub={t('children')} tone={complete === rows.length ? 'ok' : null}/>
+        <Tile label={t('Missing documents')} value={sum('missing')} tone={sum('missing') ? 'warn' : 'ok'}/>
+        <Tile label={t('Expired')} value={sum('expired')} tone={sum('expired') ? 'bad' : 'ok'}/>
+        <Tile label={t('Expiring in 30 days')} value={sum('expiring')} tone={sum('expiring') ? 'warn' : 'ok'}/>
+        <Tile label={t('Families with unsigned forms')} value={familiesUnsigned} tone={familiesUnsigned ? 'warn' : 'ok'}/>
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
-        <select className="fi" value={room} onChange={e => setRoom(e.target.value)} style={{ width: 'auto', marginBottom: 0, padding: '7px 10px', fontSize: 12 }} aria-label="Classroom">
-          <option value="all">All rooms</option>
+        <select className="fi" value={room} onChange={e => setRoom(e.target.value)} style={{ width: 'auto', marginBottom: 0, padding: '7px 10px', fontSize: 12 }} aria-label={t('Classroom')}>
+          <option value="all">{t('All rooms')}</option>
           {rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
-        <input className="fi" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search child or family" style={{ flex: 1, minWidth: 160, marginBottom: 0, padding: '7px 12px', fontSize: 12 }}/>
+        <input className="fi" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search child or family')} style={{ flex: 1, minWidth: 160, marginBottom: 0, padding: '7px 12px', fontSize: 12 }}/>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, cursor: 'pointer' }}>
-          <input type="checkbox" checked={onlyIssues} onChange={e => setOnlyIssues(e.target.checked)}/> Needs attention only
+          <input type="checkbox" checked={onlyIssues} onChange={e => setOnlyIssues(e.target.checked)}/> {t('Needs attention only')}
         </label>
       </div>
 
-      {rows.length === 0 && <div className="es"><div className="ic">📋</div><h3>No children enrolled</h3><p>Enroll families to track their records here.</p></div>}
-      {rows.length > 0 && shown.length === 0 && <div className="al al-s">{onlyIssues ? 'Everything is up to date for these children.' : 'No children match.'}</div>}
+      {rows.length === 0 && <div className="es"><div className="ic">📋</div><h3>{t('No children enrolled')}</h3><p>{t('Enroll families to track their records here.')}</p></div>}
+      {rows.length > 0 && shown.length === 0 && <div className="al al-s">{onlyIssues ? t('Everything is up to date for these children.') : t('No children match.')}</div>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {shown.map(r => {
@@ -120,49 +123,49 @@ export default function RecordsTab({ facilityId }) {
                   <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>{roomName(r.classroom_id)} · {r.link.families?.name}</span>
                 </span>
                 <span style={{ display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                  {r.needs === 0 && r.issues.expiring === 0 && <StateChip state="done" label="Complete"/>}
-                  {r.issues.expired > 0  && <StateChip state="expired" label={`${r.issues.expired} expired`}/>}
-                  {r.issues.missing > 0  && <StateChip state="missing" label={`${r.issues.missing} doc${r.issues.missing === 1 ? '' : 's'} missing`}/>}
-                  {r.issues.expiring > 0 && <StateChip state="expiring" label={`${r.issues.expiring} expiring`}/>}
-                  {r.issues.forms > 0    && <StateChip state="todo" label={`${r.issues.forms} form${r.issues.forms === 1 ? '' : 's'} unsigned`}/>}
-                  {r.issues.health > 0   && <StateChip state="todo" label="Health not confirmed"/>}
-                  {r.issues.contacts > 0 && <StateChip state="todo" label="Contacts needed"/>}
+                  {r.needs === 0 && r.issues.expiring === 0 && <StateChip state="done" label={t('Complete')}/>}
+                  {r.issues.expired > 0  && <StateChip state="expired" label={t('{n} expired', { n: r.issues.expired })}/>}
+                  {r.issues.missing > 0  && <StateChip state="missing" label={r.issues.missing === 1 ? t('1 doc missing') : t('{n} docs missing', { n: r.issues.missing })}/>}
+                  {r.issues.expiring > 0 && <StateChip state="expiring" label={t('{n} expiring', { n: r.issues.expiring })}/>}
+                  {r.issues.forms > 0    && <StateChip state="todo" label={r.issues.forms === 1 ? t('1 form unsigned') : t('{n} forms unsigned', { n: r.issues.forms })}/>}
+                  {r.issues.health > 0   && <StateChip state="todo" label={t('Health not confirmed')}/>}
+                  {r.issues.contacts > 0 && <StateChip state="todo" label={t('Contacts needed')}/>}
                 </span>
                 <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>{isOpen ? '▲' : '▼'}</span>
               </button>
 
               {isOpen && (
                 <div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 10 }}>
-                  {waiting && <div className="al al-i" style={{ marginBottom: 10 }}>The parent hasn't created their littleloop account yet, so they can't sign forms. Resend their invite from Families.</div>}
-                  <Group label="Forms (whole family)">
+                  {waiting && <div className="al al-i" style={{ marginBottom: 10 }}>{t("The parent hasn't created their littleloop account yet, so they can't sign forms. Resend their invite from Families.")}</div>}
+                  <Group label={t('Forms (whole family)')}>
                     {r.forms.map(f => (
                       <Line key={f.form.id} title={f.form.title} sub={f.resp ? `${f.resp.signed_name} · ${fmtStamp(f.resp.signed_at)}` : null}
-                        right={<StateChip state={f.state} label={f.label}/>}/>
+                        right={<StateChip state={f.state} label={t(f.label)}/>}/>
                     ))}
                   </Group>
-                  <Group label="Documents">
+                  <Group label={t('Documents')}>
                     {r.docs.map(d => (
-                      <Line key={d.type.id} title={d.type.name} sub={d.doc ? `${d.doc.uploaded_by_role === 'staff' ? 'Uploaded by staff' : 'Uploaded by family'} · ${fmtStamp(d.doc.created_at)}` : null}
+                      <Line key={d.type.id} title={d.type.name} sub={d.doc ? `${d.doc.uploaded_by_role === 'staff' ? t('Uploaded by staff') : t('Uploaded by family')} · ${fmtStamp(d.doc.created_at)}` : null}
                         right={<span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <StateChip state={d.state} label={d.label}/>
-                          {d.doc && <button className="bg" style={smallBtn} onClick={async () => setMsg(await openDocument(d.doc.file_path))}>View</button>}
-                          <button className="bg" style={smallBtn} onClick={() => setUploading({ child: c, type: d.type })}>Upload</button>
+                          <StateChip state={d.state} label={docLabel(d, t)}/>
+                          {d.doc && <button className="bg" style={smallBtn} onClick={async () => setMsg(await openDocument(d.doc.file_path))}>{t('View')}</button>}
+                          <button className="bg" style={smallBtn} onClick={() => setUploading({ child: c, type: d.type })}>{t('Upload')}</button>
                         </span>}/>
                     ))}
                     {(enr?.otherDocs || []).filter(d => d.child_id === c.id).map(d => (
-                      <Line key={d.id} title={d.label || d.file_name || 'Document'} sub={fmtStamp(d.created_at)}
-                        right={<button className="bg" style={smallBtn} onClick={async () => setMsg(await openDocument(d.file_path))}>View</button>}/>
+                      <Line key={d.id} title={d.label || d.file_name || t('Document')} sub={fmtStamp(d.created_at)}
+                        right={<button className="bg" style={smallBtn} onClick={async () => setMsg(await openDocument(d.file_path))}>{t('View')}</button>}/>
                     ))}
                     <button onClick={() => setUploading({ child: c, type: null })}
-                      style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '4px 0' }}>+ Other document</button>
+                      style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '4px 0' }}>{t('+ Other document')}</button>
                   </Group>
-                  <Group label="Health & contacts">
-                    <Line title="Health & diet details" right={<StateChip state={c.health_confirmed_at ? 'done' : 'todo'} label={c.health_confirmed_at ? `Confirmed ${fmtStamp(c.health_confirmed_at)}` : 'Not confirmed'}/>}/>
-                    <Line title={`${r.contacts.emergency} emergency · ${r.contacts.pickup} pickup`} right={<StateChip state={r.issues.contacts ? 'todo' : 'done'} label={r.issues.contacts ? 'Needed' : 'Done'}/>}/>
+                  <Group label={t('Health & contacts')}>
+                    <Line title={t('Health & diet details')} right={<StateChip state={c.health_confirmed_at ? 'done' : 'todo'} label={c.health_confirmed_at ? t('Confirmed {date}', { date: fmtStamp(c.health_confirmed_at) }) : t('Not confirmed')}/>}/>
+                    <Line title={t('{e} emergency · {p} pickup', { e: r.contacts.emergency, p: r.contacts.pickup })} right={<StateChip state={r.issues.contacts ? 'todo' : 'done'} label={r.issues.contacts ? t('Needed') : t('Done')}/>}/>
                   </Group>
                   {r.needs > 0 && !waiting && (
                     <button className="bg" style={{ fontSize: 12, padding: '6px 12px', marginTop: 4 }} disabled={sending[r.link.family_id]} onClick={() => remind(r)}>
-                      {sending[r.link.family_id] ? <Spinner size={10}/> : '✉️ Email the family a reminder'}
+                      {sending[r.link.family_id] ? <Spinner size={10}/> : '✉️ ' + t('Email the family a reminder')}
                     </button>
                   )}
                 </div>

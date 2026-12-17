@@ -12,7 +12,7 @@ import { loadEnrollment, packetItems, formState, typesForChild, docState, fmtDat
 import { useT } from '../../lib/i18n';
 
 // A document's status chip in the family's language (docState builds English labels with dates).
-function docLabel(s, t) {
+export function docLabel(s, t) {
   const exp = s.doc?.expires_on ? fmtDate(s.doc.expires_on) : '';
   if (s.state === 'expired')  return t('Expired {date}', { date: exp });
   if (s.state === 'expiring') return t('Expires {date}', { date: exp });
