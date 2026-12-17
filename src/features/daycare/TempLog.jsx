@@ -5,15 +5,18 @@ import Spinner from '../../components/ui/Spinner';
 import { errText } from './api';
 import { localDate, addDays } from './enrollment';
 import { esc, printWindow } from './learning';
+import { useT, dateLocale } from '../../lib/i18n';
 
 // Fridge and freezer temperature log (licensing inspectors ask for it). Readings are stamped
 // with the time and who logged them; a reading over the limit needs a note on what was done.
+// The printed monthly log stays in English.
 const LIMIT = { fridge: 41, freezer: 0 };
 const KIND = { fridge: { label: 'Fridge', icon: '🧊' }, freezer: { label: 'Freezer', icon: '❄️' } };
 const time = ts => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const monthStart = (iso = localDate()) => iso.slice(0, 8) + '01';
 
 export default function TempLog({ facility, facilityId, userId, manager }) {
+  const t = useT();
   const [units,   setUnits]   = useState(null);
   const [logs,    setLogs]    = useState([]);
   const [adding,  setAdding]  = useState(false);
@@ -63,9 +66,9 @@ export default function TempLog({ facility, facilityId, userId, manager }) {
       {msg && <div className={`al ${msg.ok ? 'al-s' : 'al-e'}`}>{msg.ok || msg.err}</div>}
       {units.length === 0 && !adding && (
         <div className="card" style={{ padding: '16px', textAlign: 'center' }}>
-          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>Add your fridges and freezers</div>
-          <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>Then log a temperature at least once a day. Fridges should stay at or below {LIMIT.fridge}°F, freezers at or below {LIMIT.freezer}°F.</div>
-          <button className="bp" onClick={() => setAdding(true)}>+ Add a fridge or freezer</button>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>{t('Add your fridges and freezers')}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 10 }}>{t('Then log a temperature at least once a day. Fridges should stay at or below {f}°F, freezers at or below {z}°F.', { f: LIMIT.fridge, z: LIMIT.freezer })}</div>
+          <button className="bp" onClick={() => setAdding(true)}>+ {t('Add a fridge or freezer')}</button>
         </div>
       )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -74,17 +77,18 @@ export default function TempLog({ facility, facilityId, userId, manager }) {
       {adding && <AddUnit facilityId={facilityId} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); load(); }}/>}
       {units.length > 0 && (
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-          {!adding && <button className="bg" style={{ fontSize: 12 }} onClick={() => setAdding(true)}>+ Add a fridge or freezer</button>}
-          <button className="bg" style={{ fontSize: 12 }} onClick={printMonth}>🖨 Print this month's log</button>
+          {!adding && <button className="bg" style={{ fontSize: 12 }} onClick={() => setAdding(true)}>+ {t('Add a fridge or freezer')}</button>}
+          <button className="bg" style={{ fontSize: 12 }} onClick={printMonth}>🖨 {t("Print this month's log")}</button>
         </div>
       )}
-      <Confirm open={!!removing} title={`Remove ${removing?.name}?`} message="It's taken off the list. Its past readings stay in the printed log." danger
+      <Confirm open={!!removing} title={t('Remove {name}?', { name: removing?.name || '' })} message={t("It's taken off the list. Its past readings stay in the printed log.")} danger
         onConfirm={() => remove(removing)} onCancel={() => setRemoving(null)}/>
     </div>
   );
 }
 
 function UnitCard({ unit, logs, userId, manager, onSaved, onRemove }) {
+  const t = useT();
   const [reading, setReading] = useState('');
   const [action,  setAction]  = useState('');
   const [busy,    setBusy]    = useState(false);
@@ -97,8 +101,8 @@ function UnitCard({ unit, logs, userId, manager, onSaved, onRemove }) {
 
   async function save(e) {
     e.preventDefault();
-    if (!/^-?\d{1,3}(\.\d)?$/.test(reading.trim())) { setErr('Enter the temperature in °F, like 38 or 37.5.'); return; }
-    if (high && action.trim().length < 3) { setErr('That\'s over the limit. Write what you did about it.'); return; }
+    if (!/^-?\d{1,3}(\.\d)?$/.test(reading.trim())) { setErr(t('Enter the temperature in °F, like 38 or 37.5.')); return; }
+    if (high && action.trim().length < 3) { setErr(t("That's over the limit. Write what you did about it.")); return; }
     setBusy(true); setErr(null);
     const { error } = await supabase.from('daycare_temp_logs').insert({ unit_id: unit.id, facility_id: unit.facility_id, reading_f: n, action: action.trim() || null });
     setBusy(false);
@@ -112,6 +116,11 @@ function UnitCard({ unit, logs, userId, manager, onSaved, onRemove }) {
     onSaved();
   }
   const canDelete = l => manager || (l.logged_by === userId && Date.now() - new Date(l.logged_at).getTime() < 3600 * 1000);
+  const lastText = last && t('last {temp}°F {when} at {time}', {
+    temp: Number(last.reading_f),
+    when: localDate(new Date(last.logged_at)) === today ? t('today') : new Date(last.logged_at).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }),
+    time: time(last.logged_at),
+  });
 
   return (
     <div className="card" style={{ padding: '12px 14px' }}>
@@ -120,34 +129,34 @@ function UnitCard({ unit, logs, userId, manager, onSaved, onRemove }) {
         <span style={{ flex: 1, minWidth: 140 }}>
           <strong style={{ fontSize: 14 }}>{unit.name}</strong>
           <span style={{ display: 'block', fontSize: 11, color: 'var(--text-faint)' }}>
-            {KIND[unit.kind].label} · keep at or below {Number(unit.max_f)}°F
-            {last ? ` · last ${Number(last.reading_f)}°F ${localDate(new Date(last.logged_at)) === today ? 'today' : new Date(last.logged_at).toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${time(last.logged_at)}` : ' · no readings yet'}
+            {t(KIND[unit.kind].label)} · {t('keep at or below {n}°F', { n: Number(unit.max_f) })}
+            {last ? ` · ${lastText}` : ` · ${t('no readings yet')}`}
           </span>
         </span>
-        {todays.length === 0 ? <span className="sb sb-p">Not checked today</span> : <span className="sb sb-a">✓ Checked today</span>}
-        {manager && <button className="bg" style={{ padding: '3px 8px', fontSize: 11 }} onClick={onRemove}>Remove</button>}
+        {todays.length === 0 ? <span className="sb sb-p">{t('Not checked today')}</span> : <span className="sb sb-a">{t('✓ Checked today')}</span>}
+        {manager && <button className="bg" style={{ padding: '3px 8px', fontSize: 11 }} onClick={onRemove}>{t('Remove')}</button>}
       </div>
       {todays.length > 0 && (
         <div style={{ marginTop: 6 }}>
           {todays.map(l => (
             <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '2px 0', color: l.out_of_range ? 'var(--err-text, #d05050)' : 'var(--text-dim)' }}>
               <span style={{ fontWeight: 800, minWidth: 54 }}>{Number(l.reading_f)}°F</span>
-              <span style={{ flex: 1 }}>{time(l.logged_at)} · {l.logged_by_name}{l.out_of_range ? ' · over the limit' : ''}{l.action ? ` · ${l.action}` : ''}</span>
-              {canDelete(l) && <button className="bg" style={{ padding: '1px 7px', fontSize: 10 }} onClick={() => del(l)} aria-label="Delete this reading">✕</button>}
+              <span style={{ flex: 1 }}>{time(l.logged_at)} · {l.logged_by_name}{l.out_of_range ? ` · ${t('over the limit')}` : ''}{l.action ? ` · ${l.action}` : ''}</span>
+              {canDelete(l) && <button className="bg" style={{ padding: '1px 7px', fontSize: 10 }} onClick={() => del(l)} aria-label={t('Delete this reading')}>✕</button>}
             </div>
           ))}
         </div>
       )}
       <form onSubmit={save} style={{ marginTop: 8 }}>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input className="fi" inputMode="decimal" value={reading} onChange={e => setReading(e.target.value)} placeholder="°F" aria-label={`Temperature for ${unit.name}`}
+          <input className="fi" inputMode="decimal" value={reading} onChange={e => setReading(e.target.value)} placeholder="°F" aria-label={t('Temperature for {name}', { name: unit.name })}
             style={{ marginBottom: 0, width: 90 }}/>
-          <button type="submit" className="bp" style={{ padding: '7px 14px', fontSize: 12 }} disabled={busy || !reading.trim()}>{busy ? <Spinner size={10}/> : 'Log'}</button>
-          {high && <span style={{ fontSize: 12, color: 'var(--err-text, #d05050)', fontWeight: 700 }}>Over {Number(unit.max_f)}°F</span>}
+          <button type="submit" className="bp" style={{ padding: '7px 14px', fontSize: 12 }} disabled={busy || !reading.trim()}>{busy ? <Spinner size={10}/> : t('Log')}</button>
+          {high && <span style={{ fontSize: 12, color: 'var(--err-text, #d05050)', fontWeight: 700 }}>{t('Over {n}°F', { n: Number(unit.max_f) })}</span>}
         </div>
         {high && (
           <input className="fi" value={action} onChange={e => setAction(e.target.value)} maxLength={300} style={{ marginTop: 6, marginBottom: 0 }}
-            placeholder="What did you do? e.g. checked again in 30 min, moved food to the other fridge, called for repair"/>
+            placeholder={t('What did you do? e.g. checked again in 30 min, moved food to the other fridge, called for repair')}/>
         )}
         {err && <div style={{ fontSize: 12, color: 'var(--err-text, #d05050)', marginTop: 4 }}>{err}</div>}
       </form>
@@ -156,6 +165,7 @@ function UnitCard({ unit, logs, userId, manager, onSaved, onRemove }) {
 }
 
 function AddUnit({ facilityId, onClose, onSaved }) {
+  const t = useT();
   const [name,  setName]  = useState('');
   const [kind,  setKind]  = useState('fridge');
   const [max,   setMax]   = useState(String(LIMIT.fridge));
@@ -163,8 +173,8 @@ function AddUnit({ facilityId, onClose, onSaved }) {
   const [err,   setErr]   = useState(null);
   async function save(e) {
     e.preventDefault();
-    if (!name.trim()) { setErr('Give it a name, like "Kitchen fridge".'); return; }
-    if (!/^-?\d{1,2}(\.\d)?$/.test(max.trim())) { setErr('The limit should be a temperature like 41.'); return; }
+    if (!name.trim()) { setErr(t('Give it a name, like "Kitchen fridge".')); return; }
+    if (!/^-?\d{1,2}(\.\d)?$/.test(max.trim())) { setErr(t('The limit should be a temperature like 41.')); return; }
     setBusy(true); setErr(null);
     const { error } = await supabase.from('daycare_temp_units').insert({ facility_id: facilityId, name: name.trim(), kind, max_f: Number(max) });
     setBusy(false);
@@ -176,23 +186,23 @@ function AddUnit({ facilityId, onClose, onSaved }) {
       {err && <div className="al al-e">{err}</div>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div style={{ flex: 2, minWidth: 150 }}>
-          <label className="fl">Name</label>
-          <input className="fi" value={name} onChange={e => setName(e.target.value)} maxLength={60} placeholder="e.g. Kitchen fridge" style={{ marginBottom: 0 }} autoFocus/>
+          <label className="fl">{t('Name')}</label>
+          <input className="fi" value={name} onChange={e => setName(e.target.value)} maxLength={60} placeholder={t('e.g. Kitchen fridge')} style={{ marginBottom: 0 }} autoFocus/>
         </div>
         <div style={{ flex: 1, minWidth: 110 }}>
-          <label className="fl">Type</label>
+          <label className="fl">{t('Type')}</label>
           <select className="fi" value={kind} onChange={e => { setKind(e.target.value); setMax(String(LIMIT[e.target.value])); }} style={{ marginBottom: 0 }}>
-            <option value="fridge">Fridge</option><option value="freezer">Freezer</option>
+            <option value="fridge">{t('Fridge')}</option><option value="freezer">{t('Freezer')}</option>
           </select>
         </div>
         <div style={{ flex: 1, minWidth: 90 }}>
-          <label className="fl">Limit °F</label>
+          <label className="fl">{t('Limit °F')}</label>
           <input className="fi" inputMode="decimal" value={max} onChange={e => setMax(e.target.value)} style={{ marginBottom: 0 }}/>
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-        <button type="submit" className="bp" disabled={busy}>{busy ? <Spinner/> : 'Add'}</button>
-        <button type="button" className="bg" onClick={onClose} disabled={busy}>Cancel</button>
+        <button type="submit" className="bp" disabled={busy}>{busy ? <Spinner/> : t('Add')}</button>
+        <button type="button" className="bg" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
       </div>
     </form>
   );
