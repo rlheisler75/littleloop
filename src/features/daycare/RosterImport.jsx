@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
+import { useT } from '../../lib/i18n';
 import { errText, sendFacilityInvite } from './api';
 
 const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
@@ -59,6 +60,7 @@ function toIso(v) {
 }
 
 export default function RosterImport({ open, onClose, facilityId, rooms, onDone }) {
+  const t = useT();
   const [families, setFamilies] = useState(null);   // [{ key, family, parent, email, children: [{ name, dob, room, classroom_id, problems }], problems }]
   const [fileErr,  setFileErr]  = useState('');
   const [invite,   setInvite]   = useState(true);
@@ -81,13 +83,13 @@ export default function RosterImport({ open, onClose, facilityId, rooms, onDone 
     e.target.value = '';
     if (!file) return;
     setFileErr(''); setResults(null);
-    if (file.size > 2 * 1024 * 1024) { setFileErr('That file is too big. Save it as a CSV with just your roster.'); return; }
+    if (file.size > 2 * 1024 * 1024) { setFileErr(t('That file is too big. Save it as a CSV with just your roster.')); return; }
     const rows = parseCsv(await file.text());
-    if (rows.length < 2) { setFileErr('No rows found. Use the template: one row per child, with a header row.'); return; }
+    if (rows.length < 2) { setFileErr(t('No rows found. Use the template: one row per child, with a header row.')); return; }
     const head = rows[0].map(h => h.trim().toLowerCase());
     const idx = Object.fromEntries(Object.entries(COLS).map(([k, re]) => [k, head.findIndex(h => re.test(h))]));
-    if (idx.email < 0 || idx.child < 0) { setFileErr('The file needs at least a "Parent email" and a "Child name" column. Download the template to see the layout.'); return; }
-    if (rows.length > 501) { setFileErr('Up to 500 children per file. Split it into smaller files.'); return; }
+    if (idx.email < 0 || idx.child < 0) { setFileErr(t('The file needs at least a "Parent email" and a "Child name" column. Download the template to see the layout.')); return; }
+    if (rows.length > 501) { setFileErr(t('Up to 500 children per file. Split it into smaller files.')); return; }
 
     const byEmail = new Map();
     const roomByName = Object.fromEntries(rooms.map(r => [r.name.trim().toLowerCase(), r]));
@@ -107,15 +109,15 @@ export default function RosterImport({ open, onClose, facilityId, rooms, onDone 
       const roomName = get('room');
       const room = roomName ? roomByName[roomName.toLowerCase()] : null;
       const problems = [];
-      if (!dob.ok) problems.push(`birthday "${get('dob')}" isn't a date`);
-      if (roomName && !room) problems.push(`no room called "${roomName}"`);
+      if (!dob.ok) problems.push(t('birthday "{value}" isn\'t a date', { value: get('dob') }));
+      if (roomName && !room) problems.push(t('no room called "{room}"', { room: roomName }));
       fam.children.push({ name: get('child').slice(0, 60), dob: dob.ok ? dob.val : '', room: room?.name || '', classroom_id: room?.id || '', problems });
     }
     const list = [...byEmail.values()];
     for (const f of list) {
-      if (!EMAIL_RE.test(f.email)) f.problems.push(f.email ? `"${f.email}" isn't an email` : 'no parent email');
-      if (!f.family.trim()) f.problems.push('no family name');
-      if (!f.children.length) f.problems.push('no children');
+      if (!EMAIL_RE.test(f.email)) f.problems.push(f.email ? t('"{email}" isn\'t an email', { email: f.email }) : t('no parent email'));
+      if (!f.family.trim()) f.problems.push(t('no family name'));
+      if (!f.children.length) f.problems.push(t('no children'));
     }
     setFamilies(list);
   }
@@ -133,12 +135,12 @@ export default function RosterImport({ open, onClose, facilityId, rooms, onDone 
         p_children: f.children.map(c => ({ name: c.name, dob: c.dob || null, classroom_id: c.classroom_id || null })),
       });
       if (error) { res[f.key] = { ok: false, msg: errText(error) }; setResults({ ...res }); continue; }
-      if (data?.already) { res[f.key] = { ok: true, msg: data.status === 'active' ? 'Already enrolled, skipped' : 'Already asked to connect, skipped' }; setResults({ ...res }); continue; }
-      let msg = data.existing ? 'Uses littleloop already: asked to accept' : 'Added';
+      if (data?.already) { res[f.key] = { ok: true, msg: data.status === 'active' ? t('Already enrolled, skipped') : t('Already asked to connect, skipped') }; setResults({ ...res }); continue; }
+      let msg = data.existing ? t('Uses littleloop already: asked to accept') : t('Added');
       if (invite) {
         const mail = await sendFacilityInvite({ kind: 'family', facilityId, familyId: data.family_id });
-        msg += mail.ok ? ', invite emailed' : `, email didn't send (${mail.error})`;
-      } else if (!data.existing) msg += ', no email yet (use "Resend email" on their card)';
+        msg += mail.ok ? `, ${t('invite emailed')}` : `, ${t("email didn't send ({error})", { error: mail.error })}`;
+      } else if (!data.existing) msg += `, ${t('no email yet (use "Resend email" on their card)')}`;
       res[f.key] = { ok: true, msg };
       setResults({ ...res });
     }
@@ -150,21 +152,21 @@ export default function RosterImport({ open, onClose, facilityId, rooms, onDone 
 
   return (
     <Modal open={open} onClose={close}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>Import your roster</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 22, fontWeight: 600, marginBottom: 4 }}>{t('Import your roster')}</div>
       <p style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 12, lineHeight: 1.6 }}>
-        Bring every family over at once from a spreadsheet. Save it as a CSV with one row per child: family name, parent name,
-        parent email, child name, birthday and room. Children with the same parent email become one family. You'll see a preview before anything is saved.
+        {t("Bring every family over at once from a spreadsheet. Save it as a CSV with one row per child: family name, parent name, parent email, child name, birthday and room. Children with the same parent email become one family. You'll see a preview before anything is saved.")}
+        {' '}{t('Keep the column names in English, as in the template.')}
       </p>
       {!families && (
         <>
           {fileErr && <div className="al al-e">{fileErr}</div>}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <label className="bp" style={{ cursor: 'pointer' }}>
-              Choose CSV file
+              {t('Choose CSV file')}
               <input type="file" accept=".csv,text/csv" onChange={pick} style={{ display: 'none' }}/>
             </label>
-            <button className="bg" onClick={downloadTemplate}>Download template</button>
-            <button className="bg" onClick={close}>Cancel</button>
+            <button className="bg" onClick={downloadTemplate}>{t('Download template')}</button>
+            <button className="bg" onClick={close}>{t('Cancel')}</button>
           </div>
         </>
       )}
@@ -172,8 +174,10 @@ export default function RosterImport({ open, onClose, facilityId, rooms, onDone 
       {families && (
         <>
           <div className="al al-s" style={{ fontSize: 13 }}>
-            {ready.length} {ready.length === 1 ? 'family' : 'families'} with {kidCount} {kidCount === 1 ? 'child' : 'children'} ready
-            {families.length > ready.length ? `; ${families.length - ready.length} will be skipped (see below)` : ''}.
+            {t('{families} with {children} ready', {
+              families: t(ready.length === 1 ? '1 family' : '{n} families', { n: ready.length }),
+              children: t(kidCount === 1 ? '1 child' : '{n} children', { n: kidCount }) })}
+            {families.length > ready.length ? `; ${t('{n} will be skipped (see below)', { n: families.length - ready.length })}` : ''}.
           </div>
           <div style={{ maxHeight: '45vh', overflowY: 'auto', marginBottom: 12, border: '1px solid var(--border)', borderRadius: 12 }}>
             {families.map(f => {
@@ -181,14 +185,14 @@ export default function RosterImport({ open, onClose, facilityId, rooms, onDone 
               return (
                 <div key={f.key} style={{ padding: '10px 12px', borderBottom: '1px solid var(--border)', opacity: f.problems.length ? .75 : 1 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                    <div style={{ fontSize: 13, fontWeight: 700 }}>{f.family || '(no family name)'} <span style={{ fontWeight: 400, color: 'var(--text-faint)' }}>{f.parent}{f.parent && f.email ? ' · ' : ''}{f.email}</span></div>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>{f.family || t('(no family name)')} <span style={{ fontWeight: 400, color: 'var(--text-faint)' }}>{f.parent}{f.parent && f.email ? ' · ' : ''}{f.email}</span></div>
                     {r ? <span style={{ fontSize: 11, fontWeight: 700, color: r.ok ? 'var(--ok-text)' : 'var(--danger,#D8513C)' }}>{r.msg}</span>
-                      : f.problems.length ? <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--danger,#D8513C)' }}>Skipped: {f.problems.join(', ')}</span> : null}
+                      : f.problems.length ? <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--danger,#D8513C)' }}>{t('Skipped: {why}', { why: f.problems.join(', ') })}</span> : null}
                   </div>
                   {f.children.map((c, i) => (
                     <div key={i} style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 2 }}>
                       🧒 {c.name}{c.dob ? ` · ${c.dob}` : ''}{c.room ? ` · ${c.room}` : ''}
-                      {c.problems.length > 0 && <span style={{ color: '#D4A23A' }}> · {c.problems.join(', ')} (left blank)</span>}
+                      {c.problems.length > 0 && <span style={{ color: '#D4A23A' }}> · {t('{why} (left blank)', { why: c.problems.join(', ') })}</span>}
                     </div>
                   ))}
                 </div>
@@ -198,14 +202,14 @@ export default function RosterImport({ open, onClose, facilityId, rooms, onDone 
           {!results && (
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 12, cursor: 'pointer' }}>
               <input type="checkbox" checked={invite} onChange={e => setInvite(e.target.checked)}/>
-              Email each parent an invite now (otherwise use "Resend email" on their card later)
+              {t('Email each parent an invite now (otherwise use "Resend email" on their card later)')}
             </label>
           )}
           <div style={{ display: 'flex', gap: 10 }}>
-            {!results && <button className="bp full" disabled={!ready.length} onClick={run}>Import {ready.length} {ready.length === 1 ? 'family' : 'families'}</button>}
-            {running && <button className="bp full" disabled><Spinner size={12}/> Importing {Object.keys(results || {}).length} of {ready.length}…</button>}
-            {done && <button className="bp full" onClick={close}>Done</button>}
-            {!results && <button className="bg" onClick={reset}>Choose another file</button>}
+            {!results && <button className="bp full" disabled={!ready.length} onClick={run}>{t(ready.length === 1 ? 'Import 1 family' : 'Import {n} families', { n: ready.length })}</button>}
+            {running && <button className="bp full" disabled><Spinner size={12}/> {t('Importing {n} of {total}…', { n: Object.keys(results || {}).length, total: ready.length })}</button>}
+            {done && <button className="bp full" onClick={close}>{t('Done')}</button>}
+            {!results && <button className="bg" onClick={reset}>{t('Choose another file')}</button>}
           </div>
         </>
       )}
