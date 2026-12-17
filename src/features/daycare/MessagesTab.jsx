@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import Spinner from '../../components/ui/Spinner';
 import { Confirm } from '../../components/ui/Modal';
 import { errText } from './api';
-import { t as tr, useLang } from '../../lib/i18n';
+import { useT } from '../../lib/i18n';
 import {
   loadThreads, loadThreadMessages, loadMySeen, sendMessage, markThreadSeen, notifyMessage, shortTime,
   loadAnnouncements, loadAnnouncementStats, postAnnouncement, deleteAnnouncement,
@@ -11,13 +11,14 @@ import {
 
 // Messages: a conversation with each family, and announcements to the center or chosen rooms.
 export default function MessagesTab({ facilityId, userId, manager }) {
+  const t = useT();
   const [view, setView] = useState('threads');
   return (
     <div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
         {[['threads', 'Conversations'], ['announce', 'Announcements']].map(([id, label]) => (
           <button key={id} className="chip" onClick={() => setView(id)}
-            style={view === id ? { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' } : {}}>{label}</button>
+            style={view === id ? { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' } : {}}>{t(label)}</button>
         ))}
       </div>
       {view === 'threads'  && <Conversations facilityId={facilityId} userId={userId}/>}
@@ -28,6 +29,7 @@ export default function MessagesTab({ facilityId, userId, manager }) {
 
 // ── Conversations ────────────────────────────────────────────────────────────
 function Conversations({ facilityId, userId }) {
+  const tl = useT();
   const [families, setFamilies] = useState([]);
   const [threads,  setThreads]  = useState([]);
   const [seen,     setSeen]     = useState({});
@@ -64,21 +66,21 @@ function Conversations({ facilityId, userId }) {
     .filter(f => !q || f.name.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (byFam[b.id]?.last_message_at || '').localeCompare(byFam[a.id]?.last_message_at || '') || a.name.localeCompare(b.name));
 
-  if (!families.length) return <div className="al al-i">Enroll a family first. Then you can message them here.</div>;
+  if (!families.length) return <div className="al al-i">{tl('Enroll a family first. Then you can message them here.')}</div>;
   return (
     <div className="card" style={{ padding: 12 }}>
-      <input className="fi" placeholder="Find a family" value={q} onChange={e => setQ(e.target.value)} style={{ marginBottom: 8 }}/>
+      <input className="fi" placeholder={tl('Find a family')} value={q} onChange={e => setQ(e.target.value)} style={{ marginBottom: 8 }}/>
       {list.map(f => {
         const t = byFam[f.id];
         return (
           <button key={f.id} onClick={() => setOpenFam(f)}
             style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 6px', background: 'none', border: 'none',
               borderTop: '1px solid var(--border)', cursor: 'pointer', textAlign: 'left', color: 'var(--text)' }}>
-            <span style={{ width: 9, height: 9, borderRadius: 9, flexShrink: 0, background: unread(t) ? 'var(--accent)' : 'transparent' }} aria-label={unread(t) ? 'Unread' : undefined}/>
+            <span style={{ width: 9, height: 9, borderRadius: 9, flexShrink: 0, background: unread(t) ? 'var(--accent)' : 'transparent' }} aria-label={unread(t) ? tl('Unread') : undefined}/>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 14, fontWeight: unread(t) ? 800 : 600 }}>{f.name}</span>
               <span style={{ display: 'block', fontSize: 12, color: 'var(--text-faint)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {t ? `${t.last_from === 'staff' ? 'You: ' : ''}${t.last_preview || ''}` : 'No messages yet'}
+                {t ? `${t.last_from === 'staff' ? `${tl('You')}: ` : ''}${t.last_preview || ''}` : tl('No messages yet')}
               </span>
             </span>
             {t?.last_message_at && <span style={{ fontSize: 11, color: 'var(--text-faint)', flexShrink: 0 }}>{shortTime(t.last_message_at)}</span>}
@@ -91,6 +93,7 @@ function Conversations({ facilityId, userId }) {
 
 // One conversation. side = 'staff' (daycare view) or 'family' (parent view). Used by both.
 export function Thread({ facilityId, family, userId, side, title, onBack }) {
+  const tx = useT();     // both sides follow the language
   const [threadId, setThreadId] = useState(null);
   const [data,     setData]     = useState(null);
   const [text,     setText]     = useState('');
@@ -119,15 +122,12 @@ export function Thread({ facilityId, family, userId, side, title, onBack }) {
     setSending(true); setErr(null);
     const { data: id, error } = await sendMessage(facilityId, family.id, text);
     setSending(false);
-    if (error) { setErr(side === 'family' ? tr(errText(error)) : errText(error)); return; }
+    if (error) { setErr(tx(errText(error))); return; }
     setText('');
     notifyMessage({ kind: 'message', messageId: id });
     load();
   }
 
-  // The family's side can be in Spanish (lib/i18n.js); staff screens stay English.
-  useLang();
-  const tx = (s, v) => (side === 'family' ? tr(s, v) : s.replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)));
 
   // Read receipt: the other side's latest "seen" time
   const otherSeen = (data?.seen || []).filter(s => s.side !== side).map(s => s.last_seen_at).sort().pop();
@@ -142,7 +142,7 @@ export function Thread({ facilityId, family, userId, side, title, onBack }) {
       <div style={{ flex: 1, overflowY: 'auto', padding: '10px 12px', minHeight: 200 }}>
         {!data ? <div style={{ textAlign: 'center', padding: 20 }}><Spinner size={18}/></div>
           : data.msgs.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text-faint)', textAlign: 'center', padding: 20 }}>
-              {side === 'staff' ? `No messages yet. Anything you send here goes to ${family.name}'s parents.` : tx('No messages yet. Send the daycare a note any time.')}
+              {side === 'staff' ? tx("No messages yet. Anything you send here goes to {name}'s parents.", { name: family.name }) : tx('No messages yet. Send the daycare a note any time.')}
             </div>
           : data.msgs.map(m => {
             const mine = m.from_side === side;
@@ -157,7 +157,7 @@ export function Thread({ facilityId, family, userId, side, title, onBack }) {
                     border: mine ? 'none' : '1px solid var(--border)' }}>{m.body}</div>
                   {lastMine?.id === m.id && otherSeen && otherSeen >= m.created_at && (
                     <div style={{ fontSize: 10, color: 'var(--text-faint)', textAlign: 'right', margin: '2px 4px 0' }}>
-                      {side === 'staff' ? 'Seen by the family' : tx('Seen by the daycare')} {shortTime(otherSeen)}
+                      {side === 'staff' ? tx('Seen by the family') : tx('Seen by the daycare')} {shortTime(otherSeen)}
                     </div>
                   )}
                 </div>
@@ -179,6 +179,7 @@ export function Thread({ facilityId, family, userId, side, title, onBack }) {
 
 // ── Announcements ────────────────────────────────────────────────────────────
 function Announcements({ facilityId, userId, manager }) {
+  const tl = useT();
   const [rooms,   setRooms]   = useState([]);
   const [items,   setItems]   = useState(null);
   const [stats,   setStats]   = useState({});
@@ -202,15 +203,15 @@ function Announcements({ facilityId, userId, manager }) {
 
   async function post() {
     setAlert(null);
-    if (!title.trim() || !body.trim()) { setAlert({ t: 'e', m: 'Add a title and a message.' }); return; }
-    if (!manager && !picked.length) { setAlert({ t: 'e', m: 'Pick the room(s) this is for.' }); return; }
+    if (!title.trim() || !body.trim()) { setAlert({ t: 'e', m: tl('Add a title and a message.') }); return; }
+    if (!manager && !picked.length) { setAlert({ t: 'e', m: tl('Pick the room(s) this is for.') }); return; }
     setSaving(true);
     const { data: id, error } = await postAnnouncement(facilityId, { title, body, rooms: picked, important });
     setSaving(false);
     if (error) { setAlert({ t: 'e', m: errText(error) }); return; }
     notifyMessage({ kind: 'announcement', announcementId: id });
     setTitle(''); setBody(''); setPicked([]); setImportant(false);
-    setAlert({ t: 's', m: 'Posted. Families get an alert.' });
+    setAlert({ t: 's', m: tl('Posted. Families get an alert.') });
     load();
   }
   async function remove() {
@@ -224,29 +225,29 @@ function Announcements({ facilityId, userId, manager }) {
   return (
     <div>
       <div className="card" style={{ padding: 14, marginBottom: 14 }}>
-        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 8 }}>New announcement</div>
+        <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 8 }}>{tl('New announcement')}</div>
         {alert && <div className={`al al-${alert.t}`}>{alert.m}</div>}
-        <label className="fl">Who it's for</label>
+        <label className="fl">{tl("Who it's for")}</label>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
           {manager && <button className="chip" onClick={() => setPicked([])}
-            style={!picked.length ? { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' } : {}}>Everyone</button>}
+            style={!picked.length ? { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' } : {}}>{tl('Everyone')}</button>}
           {rooms.map(r => (
             <button key={r.id} className="chip" onClick={() => toggle(r.id)}
               style={picked.includes(r.id) ? { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' } : {}}>{r.name}</button>
           ))}
         </div>
-        <label className="fl">Title</label>
-        <input className="fi" maxLength={120} placeholder="e.g. Closed Monday for staff training" value={title} onChange={e => setTitle(e.target.value)}/>
-        <label className="fl">Message</label>
+        <label className="fl">{tl('Title')}</label>
+        <input className="fi" maxLength={120} placeholder={tl('e.g. Closed Monday for staff training')} value={title} onChange={e => setTitle(e.target.value)}/>
+        <label className="fl">{tl('Message')}</label>
         <textarea className="fi" rows={4} maxLength={5000} value={body} onChange={e => setBody(e.target.value)}/>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, margin: '4px 0 12px' }}>
-          <input type="checkbox" checked={important} onChange={e => setImportant(e.target.checked)}/> Important (shows at the top for families until they read it)
+          <input type="checkbox" checked={important} onChange={e => setImportant(e.target.checked)}/> {tl('Important (shows at the top for families until they read it)')}
         </label>
-        <button className="bp" onClick={post} disabled={saving}>{saving ? <Spinner/> : 'Post announcement'}</button>
+        <button className="bp" onClick={post} disabled={saving}>{saving ? <Spinner/> : tl('Post announcement')}</button>
       </div>
 
       {!items ? <div style={{ textAlign: 'center', padding: 20 }}><Spinner size={18}/></div>
-        : items.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text-faint)', textAlign: 'center' }}>No announcements yet.</div>
+        : items.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text-faint)', textAlign: 'center' }}>{tl('No announcements yet.')}</div>
         : items.map(a => {
           const s = stats[a.id];
           return (
@@ -255,21 +256,21 @@ function Announcements({ facilityId, userId, manager }) {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 15, fontWeight: 700 }}>{a.important && '⚠️ '}{a.title}</div>
                   <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>
-                    {a.classroom_ids?.length ? a.classroom_ids.map(id => roomName[id] || 'Room').join(', ') : 'Everyone'} · {a.created_by_name} · {shortTime(a.created_at)}
+                    {a.classroom_ids?.length ? a.classroom_ids.map(id => roomName[id] || tl('Room')).join(', ') : tl('Everyone')} · {a.created_by_name} · {shortTime(a.created_at)}
                   </div>
                 </div>
                 {(manager || a.created_by === userId) && (
-                  <button className="bg" style={{ fontSize: 11, padding: '4px 8px' }} onClick={() => setDel(a)}>Delete</button>
+                  <button className="bg" style={{ fontSize: 11, padding: '4px 8px' }} onClick={() => setDel(a)}>{tl('Delete')}</button>
                 )}
               </div>
               <div style={{ fontSize: 13, whiteSpace: 'pre-wrap', marginTop: 6 }}>{a.body}</div>
               {s && <div style={{ fontSize: 11, fontWeight: 700, marginTop: 8, color: s.families_read >= s.families && s.families ? 'var(--ok-text)' : 'var(--text-faint)' }}>
-                Read by {s.families_read} of {s.families} famil{s.families === 1 ? 'y' : 'ies'}
+                {s.families === 1 ? tl('Read by {n} of 1 family', { n: s.families_read }) : tl('Read by {n} of {total} families', { n: s.families_read, total: s.families })}
               </div>}
             </div>
           );
         })}
-      <Confirm open={!!del} title="Delete this announcement?" message="Families won't see it anymore." danger
+      <Confirm open={!!del} title={tl('Delete this announcement?')} message={tl("Families won't see it anymore.")} danger
         onConfirm={remove} onCancel={() => setDel(null)}/>
     </div>
   );
