@@ -37,8 +37,9 @@ function monthly(rows, tiers) {
   }, 0);
 }
 const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-const daysUntil = d => Math.ceil((new Date(d + 'T23:59:59') - new Date()) / 86400000);
-const short = d => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const daysUntil = d => { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(d + 'T00:00:00') - t) / 86400000); };
+// A bare 'YYYY-MM-DD' parses as UTC midnight (the day before, in Missouri), so read it as local noon.
+const short = d => new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 export default function DaycareGrowth({ isMobile }) {
   const [days, setDays] = useState(null);
