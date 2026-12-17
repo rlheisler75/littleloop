@@ -1,7 +1,8 @@
 // Daycare outreach email (admin console → Outreach). Deploy with verify_jwt = false
 // (the unsubscribe link has no login); every send action checks for a littleloop admin.
-//   GET  ?u=<token>               unsubscribe page with a confirm button
-//   POST ?u=<token>               unsubscribe (the button, and mail apps' one-click unsubscribe)
+//   POST ?u=<token>               mail apps' one-click unsubscribe (List-Unsubscribe-Post)
+//   POST { action: "unsub_status" | "unsubscribe", token }   from littleloop.xyz/?unsub=<token>
+//        (the link in the email; Supabase won't render HTML pages from a function)
 //   POST { action: "test" }       send the email to the signed-in admin, as a sample
 //   POST { action: "send", limit } send to the next `limit` (max 100) not-yet-contacted contacts
 // Sent through Resend from hello@littleloop.xyz, replies go to littleloop@loopwaresolutions.com.
@@ -78,7 +79,8 @@ Unsubscribe: ${unsubUrl}`;
 }
 
 async function sendOne(to: string, first: string, token: string) {
-  const unsubUrl = `${FN_URL}?u=${token}`;
+  const unsubUrl = `https://littleloop.xyz/?unsub=${token}`;
+  const oneClick = `${FN_URL}?u=${token}`;
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
@@ -86,7 +88,7 @@ async function sendOne(to: string, first: string, token: string) {
       from: FROM, to: [to], reply_to: REPLY_TO, subject: SUBJECT,
       html: emailHtml(first, unsubUrl), text: emailText(first, unsubUrl),
       headers: {
-        "List-Unsubscribe": `<${unsubUrl}>, <mailto:${REPLY_TO}?subject=unsubscribe>`,
+        "List-Unsubscribe": `<${oneClick}>, <mailto:${REPLY_TO}?subject=unsubscribe>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
       tags: [{ name: "campaign", value: "outreach_round1" }],
@@ -96,35 +98,28 @@ async function sendOne(to: string, first: string, token: string) {
   return { ok: true };
 }
 
-const page = (title: string, inner: string) => new Response(
-  `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;background:#FFF8F0;font-family:Arial,Helvetica,sans-serif;color:#2B2D6B"><div style="max-width:440px;margin:60px auto;background:#fff;border-radius:16px;padding:32px;box-shadow:0 4px 24px rgba(0,0,0,.07);text-align:center">
-<div style="font-size:22px;font-weight:700;color:#E8604C;margin-bottom:14px">littleloop</div>${inner}</div></body></html>`,
-  { headers: { "Content-Type": "text/html; charset=utf-8" } });
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const url = new URL(req.url);
   const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
   // ── Unsubscribe (no login) ──
-  const token = url.searchParams.get("u");
-  if (token) {
-    if (!UUID.test(token)) return page("Unsubscribe", "<p>That link isn't valid.</p>");
-    const { data: c } = await sb.from("outreach_contacts").select("id, status").eq("unsub_token", token).maybeSingle();
-    if (!c) return page("Unsubscribe", "<p>That link isn't valid.</p>");
-    if (req.method === "POST") {
-      if (c.status !== "unsubscribed") {
-        await sb.from("outreach_contacts").update({ status: "unsubscribed", unsubscribed_at: new Date().toISOString() }).eq("id", c.id);
-      }
-      return page("Unsubscribed", "<p style=\"font-size:17px;font-weight:700\">You're unsubscribed.</p><p>littleloop won't email you again. Sorry for the bother!</p>");
-    }
-    if (c.status === "unsubscribed") return page("Unsubscribed", "<p>You're already unsubscribed. littleloop won't email you again.</p>");
-    return page("Unsubscribe", `<p>Stop getting emails from littleloop?</p>
-<form method="post" action="${FN_URL}?u=${esc(token)}"><button type="submit" style="margin-top:10px;padding:12px 22px;border:0;border-radius:10px;background:#E8604C;color:#fff;font-size:15px;font-weight:700;cursor:pointer">Unsubscribe</button></form>`);
-  }
-
+  // Mail apps' one-click unsubscribe: POST ?u=<token>. The link in the email opens
+  // littleloop.xyz/?unsub=<token>, which calls { action: "unsub_status" | "unsubscribe", token }.
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  const body = await req.json().catch(() => ({}));
+  const qToken = url.searchParams.get("u");
+  const token = qToken || ((body.action === "unsub_status" || body.action === "unsubscribe") ? String(body.token || "") : "");
+  if (qToken || body.action === "unsub_status" || body.action === "unsubscribe") {
+    if (!UUID.test(token)) return reply({ error: "Invalid link" }, 404);
+    const { data: c } = await sb.from("outreach_contacts").select("id, status").eq("unsub_token", token).maybeSingle();
+    if (!c) return reply({ error: "Invalid link" }, 404);
+    if (body.action === "unsub_status") return reply({ status: c.status === "unsubscribed" ? "unsubscribed" : "subscribed" });
+    if (c.status !== "unsubscribed") {
+      await sb.from("outreach_contacts").update({ status: "unsubscribed", unsubscribed_at: new Date().toISOString() }).eq("id", c.id);
+    }
+    return reply({ ok: true });
+  }
 
   // ── Admin only from here ──
   const auth = req.headers.get("Authorization") || "";
@@ -134,8 +129,6 @@ serve(async (req) => {
   if (!user) return reply({ error: "Please sign in again." }, 401);
   const { data: admin } = await sb.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
   if (!admin) return reply({ error: "Admins only." }, 403);
-
-  const body = await req.json().catch(() => ({}));
 
   if (body.action === "test") {
     if (!user.email) return reply({ error: "Your admin account has no email." }, 400);
