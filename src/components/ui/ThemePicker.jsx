@@ -23,6 +23,7 @@
 //   <ThemePicker currentTheme={theme} onSelect={handleThemeSelect} />
 
 import { DARK_PALETTES, LIGHT_PALETTES } from '../../styles/themes';
+import { useT } from '../../lib/i18n';
 
 function Swatch({ p, isActive, onSelect }) {
   // Label color is locked to each palette's own background so it's always
@@ -64,16 +65,17 @@ function Swatch({ p, isActive, onSelect }) {
 }
 
 export default function ThemePicker({ currentTheme, onSelect }) {
+  const t = useT();
   return (
     <div>
-      <div className="theme-section-label">Light themes</div>
+      <div className="theme-section-label">{t('Light themes')}</div>
       <div className="theme-picker-grid">
         {LIGHT_PALETTES.map(p => (
           <Swatch key={p.id} p={p} isActive={currentTheme === p.id} onSelect={onSelect} />
         ))}
       </div>
 
-      <div className="theme-section-label">Dark themes</div>
+      <div className="theme-section-label">{t('Dark themes')}</div>
       <div className="theme-picker-grid" style={{ marginBottom: 0 }}>
         {DARK_PALETTES.map(p => (
           <Swatch key={p.id} p={p} isActive={currentTheme === p.id} onSelect={onSelect} />

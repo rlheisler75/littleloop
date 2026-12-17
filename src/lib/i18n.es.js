@@ -3214,6 +3214,21 @@ const ES = {
   'Soy': 'Soya',
   'Sesame': 'Ajonjolí',
 
+  // Sitter map: parent on the way
+  'On the Way': 'En camino',
+  '{names} is heading over': '{names} va en camino',
+  '{names} are heading over': '{names} van en camino',
+  'Updated {time}': 'Actualizado a las {time}',
+
+  // Theme picker + error screen
+  'Light themes': 'Temas claros',
+  'Dark themes': 'Temas oscuros',
+  'Something went wrong on this screen': 'Algo salió mal en esta pantalla',
+  "We've been told about it automatically. Reloading usually fixes it.": 'Ya se nos avisó automáticamente. Volver a cargar la página suele arreglarlo.',
+  "We've been told about it automatically. Reloading usually fixes it, or pick another tab.": 'Ya se nos avisó automáticamente. Volver a cargar la página suele arreglarlo, o elija otra pestaña.',
+  'Reload': 'Volver a cargar',
+  'Go home': 'Ir al inicio',
+
   // First-time daycare setup
   "Enter your daycare's name.": 'Escriba el nombre de su guardería.',
   'Daycare setup': 'Configurar la guardería',

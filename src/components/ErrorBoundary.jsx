@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { supabase } from '../lib/supabase';
+import { t } from '../lib/i18n';
 
 // Catches a screen that crashes while drawing, so people see a message with Reload instead of
 // a white page, and records what broke in client_errors (20261125_client_errors.sql) so it can
@@ -39,13 +40,14 @@ export default class ErrorBoundary extends Component {
       <div style={{ maxWidth: 440, margin: whole ? '80px auto' : '30px auto', padding: '24px 20px', textAlign: 'center',
         background: 'var(--card-bg, #fff)', border: '1px solid var(--border, #eee)', borderRadius: 16, color: 'var(--text, #22244D)', fontFamily: 'Nunito, sans-serif' }}>
         <div style={{ fontSize: 34, marginBottom: 6 }}>😕</div>
-        <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Something went wrong on this screen</div>
+        <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>{t('Something went wrong on this screen')}</div>
         <div style={{ fontSize: 13, color: 'var(--text-dim, #666)', lineHeight: 1.6, marginBottom: 16 }}>
-          We've been told about it automatically. Reloading usually fixes it{whole ? '' : ', or pick another tab'}.
+          {whole ? t("We've been told about it automatically. Reloading usually fixes it.")
+            : t("We've been told about it automatically. Reloading usually fixes it, or pick another tab.")}
         </div>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <button className="bp" onClick={() => window.location.reload()}>Reload</button>
-          {whole && <button className="bg" onClick={() => { window.location.href = '/'; }}>Go home</button>}
+          <button className="bp" onClick={() => window.location.reload()}>{t('Reload')}</button>
+          {whole && <button className="bg" onClick={() => { window.location.href = '/'; }}>{t('Go home')}</button>}
         </div>
         <div style={{ fontSize: 10, color: 'var(--text-faint, #999)', marginTop: 14, wordBreak: 'break-word' }}>{String(this.state.error?.message || '').slice(0, 160)}</div>
       </div>

@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useMemberLocationWatch } from '../../hooks/useMemberLocation';
+import { useT, t as tr, dateLocale } from '../../lib/i18n';
 
 function ensureLeafletLoaded() {
   return new Promise((resolve) => {
@@ -84,7 +85,7 @@ function MemberMap({ sharingMembers }) {
         const latlng = [member.latitude, member.longitude];
         bounds.push(latlng);
 
-        const firstName = (member.member_name || 'Parent').split(' ')[0];
+        const firstName = (member.member_name || tr('Parent')).split(' ')[0];
         const icon = L.divIcon({
           className: '',
           html: `<div style="position:relative;width:40px;height:52px;">
@@ -124,12 +125,13 @@ function MemberMap({ sharingMembers }) {
 }
 
 export default function SitterParentMap({ familyIds = [] }) {
+  const t = useT();
   const { sharingMembers } = useMemberLocationWatch(familyIds);
 
   if (!familyIds.length || !sharingMembers.length) return null;
 
   const fmt = (ts) => ts
-    ? new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    ? new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
     : '—';
 
   return (
@@ -152,15 +154,15 @@ export default function SitterParentMap({ familyIds = [] }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 20 }}>🚗</span>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>On the Way</div>
+            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{t('On the Way')}</div>
             <div style={{ fontSize: 12, color: 'var(--text-faint)' }}>
-              {sharingMembers.map(m => m.member_name).join(', ')} {sharingMembers.length === 1 ? 'is' : 'are'} heading over
+              {t(sharingMembers.length === 1 ? '{names} is heading over' : '{names} are heading over', { names: sharingMembers.map(m => m.member_name).join(', ') })}
             </div>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(94,207,170,0.15)', color: 'var(--ok-text)', padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700 }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#5ECFAA', display: 'inline-block' }}/>
-          Live
+          {t('Live')}
         </div>
       </div>
 
@@ -170,7 +172,7 @@ export default function SitterParentMap({ familyIds = [] }) {
         {sharingMembers.map(m => (
           <div key={m.member_id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
             <span style={{ color: 'var(--text-faint)' }}>{m.member_name}</span>
-            <span style={{ color: 'var(--text)', fontWeight: 600 }}>Updated {fmt(m.created_at)}</span>
+            <span style={{ color: 'var(--text)', fontWeight: 600 }}>{t('Updated {time}', { time: fmt(m.created_at) })}</span>
           </div>
         ))}
       </div>
