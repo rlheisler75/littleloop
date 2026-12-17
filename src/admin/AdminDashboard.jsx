@@ -6,11 +6,13 @@ import AdminInvoices    from './sections/AdminInvoices';
 import AdminConnections from './sections/AdminConnections';
 import AdminBgChecks    from './sections/AdminBgChecks';
 import AdminDemos       from './sections/AdminDemos';
+import AdminOutreach    from './sections/AdminOutreach';
 import { supabase }     from '../lib/supabase';
 
 const NAV = [
   { id: 'overview',     icon: '📊', label: 'Overview' },
   { id: 'demos',        icon: '🏫', label: 'Demos' },
+  { id: 'outreach',     icon: '✉️', label: 'Outreach' },
   { id: 'sitters',      icon: '👤', label: 'Sitters' },
   { id: 'families',     icon: '👨‍👩‍👧', label: 'Families' },
   { id: 'invoices',     icon: '💰', label: 'Invoices' },
@@ -139,7 +141,8 @@ export default function AdminDashboard({ adminUser, onSignOut }) {
         <div style={{ flex: 1, overflowY: 'auto', padding: isMobile ? '16px' : '24px', minWidth: 0 }}>
           {section === 'overview'    && <AdminOverview/>}
           {section === 'demos'       && <AdminDemos onChanged={checkDemos}/>}
-          {section === 'sitters'     && <AdminSitters adminRole={adminUser.role}/>}
+          {section === 'outreach'    && <AdminOutreach/>}
+          {section === 'sitters'     &&<AdminSitters adminRole={adminUser.role}/>}
           {section === 'families'    && <AdminFamilies adminRole={adminUser.role}/>}
           {section === 'invoices'    && <AdminInvoices adminRole={adminUser.role}/>}
           {section === 'connections' && <AdminConnections adminRole={adminUser.role}/>}
