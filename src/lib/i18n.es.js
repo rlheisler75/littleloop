@@ -4854,5 +4854,13 @@ const ES = {
   'Too many tries right now. Please wait a bit and try again.': 'Demasiados intentos por ahora. Espere un poco e inténtelo de nuevo.',
   "This fee can't be paid online.": 'Esta cuota no se puede pagar en línea.',
   "Couldn't start the payment. Please try again.": 'No se pudo iniciar el pago. Inténtelo de nuevo.',
+
+  // ── Plan credit (DaycarePlanCard) ──
+  'Payment fees credit': 'Crédito por cuotas de pago',
+  '{amount} so far': '{amount} hasta ahora',
+  "When families pay you online through littleloop, our 0.25% fee comes back to you as credit on your plan, up to the full plan price.": 'Cuando las familias le pagan en línea con littleloop, nuestra cuota del 0.25% vuelve a usted como crédito en su plan, hasta el precio completo del plan.',
+  'It comes off your next bill on {date}.': 'Se descuenta de su próxima factura el {date}.',
+  'It starts once you choose a plan.': 'Empieza cuando elija un plan.',
+  'Last credit: {amount} on {date}': 'Último crédito: {amount} el {date}',
 };
 export default ES;

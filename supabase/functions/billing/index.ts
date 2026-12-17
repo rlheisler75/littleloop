@@ -9,7 +9,9 @@
 // first time they're needed, so nothing has to be set up by hand in Stripe.
 //
 // Actions: status, checkout, change (switch tier/interval on an existing subscription),
-// portal, and the webhook (customer.subscription.*, invoice.payment_failed).
+// portal, and the webhook (customer.subscription.*, invoice.created, invoice.payment_failed).
+// invoice.created: a daycare's renewal gets its online-payment fees back as a credit (the plan credit,
+// 20261230_plan_credit.sql). The Stripe webhook endpoint must send invoice.created for that to work.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -113,6 +115,37 @@ async function handleWebhook(req: Request) {
     const { ok, data: sub } = await stripeReq(`/subscriptions/${objId}`);
     if (!ok || !sub?.customer) return json({ error: 'Unknown subscription' }, 400);
     await saveSubscription(sb, sub);
+    return json({ received: true });
+  }
+
+  // Plan credit: a daycare's renewal invoice is a draft for about an hour. Put its online-payment
+  // fees on it as a credit (capped at the bill). Recorded once per invoice, so retries are safe.
+  if (type === 'invoice.created') {
+    const { ok, data: inv } = await stripeReq(`/invoices/${objId}`);
+    if (!ok || !inv?.customer) return json({ received: true });
+    if (inv.status !== 'draft' || inv.billing_reason !== 'subscription_cycle' || !(inv.subtotal > 0)) return json({ received: true });
+    const { data: fb } = await sb.from('facility_billing').select('facility_id, complimentary')
+      .eq('stripe_customer_id', inv.customer).maybeSingle();
+    if (!fb || fb.complimentary) return json({ received: true });
+    const { data: credit, error } = await sb.rpc('daycare_plan_credit_take', {
+      p_facility: fb.facility_id, p_invoice: inv.id, p_period_start: iso(inv.period_start), p_cap: inv.subtotal / 100,
+    });
+    if (error) { console.error('plan credit:', error.message); return json({ error: 'Plan credit failed' }, 500); }
+    const cents = Math.round(Number(credit) * 100);
+    if (cents > 0) {
+      const res = await fetch('https://api.stripe.com/v1/invoiceitems', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
+                   'Idempotency-Key': `plan-credit-${inv.id}` },
+        body: new URLSearchParams({
+          customer: inv.customer, invoice: inv.id, currency: inv.currency || 'usd', amount: String(-cents),
+          description: 'Online payments credit: your littleloop payment fees since your last bill',
+          'metadata[app]': 'littleloop', 'metadata[kind]': 'plan_credit', 'metadata[facility_id]': fb.facility_id,
+        }).toString(),
+      });
+      if (!res.ok) { console.error('plan credit item:', res.status, await res.text()); return json({ error: 'Plan credit failed' }, 500); }
+      await sb.from('daycare_plan_credits').update({ applied: true }).eq('stripe_invoice_id', inv.id);
+    }
     return json({ received: true });
   }
 
