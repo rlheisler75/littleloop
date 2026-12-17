@@ -3214,6 +3214,22 @@ const ES = {
   'Soy': 'Soya',
   'Sesame': 'Ajonjolí',
 
+  // First-time daycare setup
+  "Enter your daycare's name.": 'Escriba el nombre de su guardería.',
+  'Daycare setup': 'Configurar la guardería',
+  'Set up your daycare': 'Configure su guardería',
+  "You'll be its director. You can invite your staff and enroll families next.": 'Usted será el director o la directora. Después puede invitar a su personal e inscribir familias.',
+  'Phone (optional)': 'Teléfono (opcional)',
+  'City (optional)': 'Ciudad (opcional)',
+  'Start with these classrooms': 'Empezar con estos salones',
+  "You can rename them and set your state's ratios later.": 'Puede cambiarles el nombre y poner las proporciones de su estado después.',
+  'Create my daycare': 'Crear mi guardería',
+  'Work at a daycare?': '¿Trabaja en una guardería?',
+  'Ask your director to invite': 'Pídale a su director o directora que invite a',
+  'I was invited, check again': 'Ya me invitaron, revisar otra vez',
+  '6 wks – 12 mos': '6 sem – 12 meses',
+  '3 – 5 yrs': '3 – 5 años',
+
   // Daycare lobby TV
   "This lobby screen address isn't active": 'Esta dirección de la pantalla del vestíbulo no está activa',
   'It was turned off or replaced. Get the current address in Littleloop: Center → Lobby screen.': 'Se desactivó o se reemplazó. Obtenga la dirección actual en Littleloop: Centro → Pantalla del vestíbulo.',
