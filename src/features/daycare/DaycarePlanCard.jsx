@@ -3,8 +3,9 @@ import PlanPicker from '../../components/PlanPicker';
 import Spinner from '../../components/ui/Spinner';
 import SectionLabel from '../../components/ui/SectionLabel';
 import { DAYCARE_TIERS, daycareTier, money, startCheckout, changePlan, openBillingPortal } from '../../lib/plan';
+import { useT, dateLocale } from '../../lib/i18n';
 
-const fmt = iso => iso ? new Date(iso).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+const fmt = iso => iso ? new Date(iso).toLocaleDateString(dateLocale(), { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 export const trialDaysLeft = plan => plan?.in_trial && plan.trial_ends_at
   ? Math.max(0, Math.ceil((new Date(plan.trial_ends_at) - Date.now()) / 86400000)) : null;
 
@@ -13,6 +14,7 @@ export const trialDaysLeft = plan => plan?.in_trial && plan.trial_ends_at
 export default function DaycarePlanCard({ session, facility, plan, onChanged }) {
   const [busy, setBusy] = useState(null);
   const [msg,  setMsg]  = useState(null);
+  const tr = useT();
   if (!plan) return null;
 
   const paying = ['active', 'trialing', 'past_due'].includes(plan.status) && !!plan.tier;
@@ -27,7 +29,7 @@ export default function DaycarePlanCard({ session, facility, plan, onChanged }) 
       const err = await changePlan(session, { tier: t, interval: iv, facilityId: facility.id });
       setBusy(null);
       if (err) { setMsg({ err }); return; }
-      setMsg({ ok: `${facility.name} is now on the ${daycareTier(t).label} plan.` });
+      setMsg({ ok: tr('{name} is now on the {plan} plan.', { name: facility.name, plan: tr(daycareTier(t).label) }) });
       onChanged?.();
     } else {
       const err = await startCheckout(session, { tier: t, interval: iv, facilityId: facility.id });
@@ -43,31 +45,31 @@ export default function DaycarePlanCard({ session, facility, plan, onChanged }) 
 
   return (
     <div className="card" style={{ padding: '18px 18px 16px', marginBottom: 16 }}>
-      <SectionLabel>Plan & billing</SectionLabel>
+      <SectionLabel>{tr('Plan & billing')}</SectionLabel>
       {msg && <div className={`al ${msg.err ? 'al-e' : 'al-s'}`}>{msg.err || msg.ok}</div>}
       {plan.status === 'past_due' && (
-        <div className="al al-e">⚠️ The last payment didn't go through. Update the card to keep your plan.
-          <div><button className="bg" style={{ marginTop: 8, fontSize: 12 }} onClick={portal}>Update payment method</button></div>
+        <div className="al al-e">⚠️ {tr("The last payment didn't go through. Update the card to keep your plan.")}
+          <div><button className="bg" style={{ marginTop: 8, fontSize: 12 }} onClick={portal}>{tr('Update payment method')}</button></div>
         </div>
       )}
 
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
         <div style={{ fontSize: 15, fontWeight: 700 }}>
-          {plan.complimentary ? '🎁 Complimentary plan'
-            : paying ? `${tier?.label} plan · ${money(plan.interval === 'year' ? tier.yearly : tier.monthly)}/${plan.interval === 'year' ? 'yr' : 'mo'}`
-            : days != null ? `Free trial · ${days} day${days === 1 ? '' : 's'} left`
-            : 'Your free trial has ended'}
+          {plan.complimentary ? '🎁 ' + tr('Complimentary plan')
+            : paying ? tr('{plan} plan · {price}/{per}', { plan: tr(tier?.label || ''), price: money(plan.interval === 'year' ? tier.yearly : tier.monthly), per: tr(plan.interval === 'year' ? 'yr' : 'mo') })
+            : days != null ? tr(days === 1 ? 'Free trial · 1 day left' : 'Free trial · {n} days left', { n: days })
+            : tr('Your free trial has ended')}
         </div>
         <div style={{ fontSize: 13, color: limit != null && plan.children > limit ? 'var(--err-text)' : 'var(--text-dim)', fontWeight: 700 }}>
-          {plan.children} enrolled{limit != null ? ` of ${limit}` : ''}
+          {limit != null ? tr('{n} enrolled of {limit}', { n: plan.children, limit }) : tr('{n} enrolled', { n: plan.children })}
         </div>
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 6, lineHeight: 1.6 }}>
-        {plan.complimentary ? 'No billing needed.'
-          : paying ? (plan.status === 'trialing' ? `Your first charge is on ${fmt(plan.current_period_end)}, when the free trial ends.` : `Renews ${fmt(plan.current_period_end)}.`)
-          : days != null ? <>Everything is included during the trial, with no limit on children. It ends {fmt(plan.trial_ends_at)}. Choosing a plan now won't charge you until then.</>
-          : 'Choose a plan to keep using littleloop for your daycare. Your families, records and history are all still here.'}
-        {' '}Your staff can also use littleloop's sitter mode for free while they work here.
+        {plan.complimentary ? tr('No billing needed.')
+          : paying ? (plan.status === 'trialing' ? tr('Your first charge is on {date}, when the free trial ends.', { date: fmt(plan.current_period_end) }) : tr('Renews {date}.', { date: fmt(plan.current_period_end) }))
+          : days != null ? tr("Everything is included during the trial, with no limit on children. It ends {date}. Choosing a plan now won't charge you until then.", { date: fmt(plan.trial_ends_at) })
+          : tr('Choose a plan to keep using littleloop for your daycare. Your families, records and history are all still here.')}
+        {' '}{tr("Your staff can also use littleloop's sitter mode for free while they work here.")}
       </div>
 
       {!plan.complimentary && (
@@ -76,11 +78,11 @@ export default function DaycarePlanCard({ session, facility, plan, onChanged }) 
             hasPlan={paying} busy={busy} onChoose={choose} recommend={!paying ? fits : null}/>
           {plan.has_billing && (
             <button className="bg" style={{ width: '100%', marginTop: 12 }} onClick={portal} disabled={!!busy}>
-              {busy === 'portal' ? <Spinner size={12}/> : '💳 Card, invoices or cancel'}
+              {busy === 'portal' ? <Spinner size={12}/> : '💳 ' + tr('Card, invoices or cancel')}
             </button>
           )}
           <p style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'center', margin: '10px 0 0' }}>
-            Unlimited rooms and staff on every plan. Always free for parents. Secure checkout with Stripe; switching is prorated.
+            {tr('Unlimited rooms and staff on every plan. Always free for parents. Secure checkout with Stripe; switching is prorated.')}
           </p>
         </div>
       )}
