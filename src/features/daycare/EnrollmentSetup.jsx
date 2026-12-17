@@ -4,9 +4,11 @@ import { Modal } from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import SectionLabel from '../../components/ui/SectionLabel';
 import { errText } from './api';
+import { useT } from '../../lib/i18n';
 
 // Center → Enrollment packet: the forms families sign and the documents each child needs.
 export default function EnrollmentSetup({ facilityId }) {
+  const t = useT();
   const [forms,   setForms]   = useState([]);
   const [types,   setTypes]   = useState([]);
   const [loading, setLoading] = useState(true);
@@ -15,11 +17,11 @@ export default function EnrollmentSetup({ facilityId }) {
   const [alert,   setAlert]   = useState(null);
 
   const load = useCallback(async () => {
-    const [{ data: f }, { data: t }] = await Promise.all([
+    const [{ data: f }, { data: ty }] = await Promise.all([
       supabase.from('facility_forms').select('*').eq('facility_id', facilityId).order('active', { ascending: false }).order('sort').order('created_at'),
       supabase.from('facility_doc_types').select('*').eq('facility_id', facilityId).order('active', { ascending: false }).order('sort').order('created_at'),
     ]);
-    setForms(f || []); setTypes(t || []); setLoading(false);
+    setForms(f || []); setTypes(ty || []); setLoading(false);
   }, [facilityId]);
   useEffect(() => { load(); }, [load]);
 
@@ -34,39 +36,39 @@ export default function EnrollmentSetup({ facilityId }) {
 
   return (
     <div className="card" style={{ padding: '18px 18px 10px', marginTop: 16 }}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 4 }}>Enrollment packet</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 4 }}>{t('Enrollment packet')}</div>
       <p style={{ fontSize: 12, color: 'var(--text-faint)', lineHeight: 1.6, marginBottom: 14 }}>
-        What families complete when they enroll. Parents see it on their Home screen; the Records tab shows who's missing what.
-        The starter forms are a beginning: have your licensing consultant or attorney review the wording.
+        {t("What families complete when they enroll. Parents see it on their Home screen; the Records tab shows who's missing what.")}{' '}
+        {t('The starter forms are a beginning: have your licensing consultant or attorney review the wording.')}
       </p>
       {alert && <div className="al al-e">{alert}</div>}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <SectionLabel>Forms to sign</SectionLabel>
-        <button className="bg" style={smallBtn} onClick={() => setEditForm({})}>+ Add form</button>
+        <SectionLabel>{t('Forms to sign')}</SectionLabel>
+        <button className="bg" style={smallBtn} onClick={() => setEditForm({})}>{t('+ Add form')}</button>
       </div>
       {forms.map(f => (
         <ListRow key={f.id} muted={!f.active}
           title={f.title}
-          sub={[f.consent_question ? 'Yes / No' : 'Signature', f.required ? 'Required' : 'Optional', f.purpose === 'photo' ? 'Controls classroom photos' : null, !f.active ? 'Archived' : null].filter(Boolean).join(' · ')}
+          sub={[f.consent_question ? t('Yes / No') : t('Signature'), f.required ? t('Required') : t('Optional'), f.purpose === 'photo' ? t('Controls classroom photos') : null, !f.active ? t('Archived') : null].filter(Boolean).join(' · ')}
           actions={<>
-            {f.active && <button className="bg" style={smallBtn} onClick={() => setEditForm(f)}>Edit</button>}
-            <button className="bg" style={smallBtn} onClick={() => setActive('facility_forms', f, !f.active)}>{f.active ? 'Archive' : 'Restore'}</button>
+            {f.active && <button className="bg" style={smallBtn} onClick={() => setEditForm(f)}>{t('Edit')}</button>}
+            <button className="bg" style={smallBtn} onClick={() => setActive('facility_forms', f, !f.active)}>{f.active ? t('Archive') : t('Restore')}</button>
           </>}/>
       ))}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 }}>
-        <SectionLabel>Documents for each child</SectionLabel>
-        <button className="bg" style={smallBtn} onClick={() => setEditType({})}>+ Add document</button>
+        <SectionLabel>{t('Documents for each child')}</SectionLabel>
+        <button className="bg" style={smallBtn} onClick={() => setEditType({})}>{t('+ Add document')}</button>
       </div>
-      {types.map(t => (
-        <ListRow key={t.id} muted={!t.active}
-          title={t.name}
-          sub={[t.required ? 'Required' : 'Optional', t.renew_months ? `renew every ${t.renew_months === 12 ? 'year' : `${t.renew_months} months`}` : 'no expiry',
-            t.only_with_allergies ? 'only for children with allergies' : null, !t.active ? 'Archived' : null].filter(Boolean).join(' · ')}
+      {types.map(ty => (
+        <ListRow key={ty.id} muted={!ty.active}
+          title={ty.name}
+          sub={[ty.required ? t('Required') : t('Optional'), ty.renew_months ? (ty.renew_months === 12 ? t('renew every year') : t('renew every {n} months', { n: ty.renew_months })) : t('no expiry'),
+            ty.only_with_allergies ? t('only for children with allergies') : null, !ty.active ? t('Archived') : null].filter(Boolean).join(' · ')}
           actions={<>
-            {t.active && <button className="bg" style={smallBtn} onClick={() => setEditType(t)}>Edit</button>}
-            <button className="bg" style={smallBtn} onClick={() => setActive('facility_doc_types', t, !t.active)}>{t.active ? 'Archive' : 'Restore'}</button>
+            {ty.active && <button className="bg" style={smallBtn} onClick={() => setEditType(ty)}>{t('Edit')}</button>}
+            <button className="bg" style={smallBtn} onClick={() => setActive('facility_doc_types', ty, !ty.active)}>{ty.active ? t('Archive') : t('Restore')}</button>
           </>}/>
       ))}
 
@@ -98,6 +100,7 @@ function FormModal({ form, facilityId, nextSort, onClose, onSaved }) {
   const [required, setRequired] = useState(true);
   const [saving,   setSaving]   = useState(false);
   const [error,    setError]    = useState(null);
+  const t = useT();
 
   useEffect(() => {
     if (!form) return;
@@ -107,8 +110,8 @@ function FormModal({ form, facilityId, nextSort, onClose, onSaved }) {
 
   async function save(e) {
     e.preventDefault();
-    if (!title.trim()) { setError('Give the form a title.'); return; }
-    if (ask && !question.trim()) { setError('Write the Yes / No question.'); return; }
+    if (!title.trim()) { setError(t('Give the form a title.')); return; }
+    if (ask && !question.trim()) { setError(t('Write the Yes / No question.')); return; }
     setSaving(true); setError(null);
     const row = { title: title.trim(), body: body.trim(), consent_question: ask ? question.trim() : null, required };
     const { error: err } = form.id
@@ -121,26 +124,26 @@ function FormModal({ form, facilityId, nextSort, onClose, onSaved }) {
 
   return (
     <Modal open={!!form} onClose={() => !saving && onClose()}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 12 }}>{form?.id ? 'Edit form' : 'Add a form'}</div>
-      {form?.id && <div className="al al-w">Changing the wording asks every family to read and sign it again.</div>}
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 12 }}>{form?.id ? t('Edit form') : t('Add a form')}</div>
+      {form?.id && <div className="al al-w">{t('Changing the wording asks every family to read and sign it again.')}</div>}
       {error && <div className="al al-e">{error}</div>}
       <form onSubmit={save}>
-        <label className="fl">Title</label>
+        <label className="fl">{t('Title')}</label>
         <input className="fi" value={title} onChange={e => setTitle(e.target.value)} maxLength={120}/>
-        <label className="fl">Wording</label>
+        <label className="fl">{t('Wording')}</label>
         <textarea className="fi" rows={9} value={body} onChange={e => setBody(e.target.value)} maxLength={20000} style={{ resize: 'vertical' }}
-          placeholder={'Paragraphs separated by a blank line.\n- Lines starting with a dash become bullets.'}/>
+          placeholder={t('Paragraphs separated by a blank line.\n- Lines starting with a dash become bullets.')}/>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 10, cursor: form?.purpose === 'photo' ? 'default' : 'pointer' }}>
-          <input type="checkbox" checked={ask} disabled={form?.purpose === 'photo'} onChange={e => setAsk(e.target.checked)}/> Ask parents a Yes / No question
+          <input type="checkbox" checked={ask} disabled={form?.purpose === 'photo'} onChange={e => setAsk(e.target.checked)}/> {t('Ask parents a Yes / No question')}
         </label>
-        {ask && <input className="fi" value={question} onChange={e => setQuestion(e.target.value)} maxLength={300} placeholder="May we…?"/>}
-        {form?.purpose === 'photo' && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: -8, marginBottom: 12 }}>A "No" here keeps that child out of photo updates.</div>}
+        {ask && <input className="fi" value={question} onChange={e => setQuestion(e.target.value)} maxLength={300} placeholder={t('May we…?')}/>}
+        {form?.purpose === 'photo' && <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: -8, marginBottom: 12 }}>{t('A "No" here keeps that child out of photo updates.')}</div>}
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 16, cursor: 'pointer' }}>
-          <input type="checkbox" checked={required} onChange={e => setRequired(e.target.checked)}/> Required for every family
+          <input type="checkbox" checked={required} onChange={e => setRequired(e.target.checked)}/> {t('Required for every family')}
         </label>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button type="submit" className="bp full" disabled={saving}>{saving ? <Spinner/> : 'Save'}</button>
-          <button type="button" className="bg" onClick={onClose}>Cancel</button>
+          <button type="submit" className="bp full" disabled={saving}>{saving ? <Spinner/> : t('Save')}</button>
+          <button type="button" className="bg" onClick={onClose}>{t('Cancel')}</button>
         </div>
       </form>
     </Modal>
@@ -155,6 +158,7 @@ function TypeModal({ type, facilityId, nextSort, onClose, onSaved }) {
   const [allergy,  setAllergy]  = useState(false);
   const [saving,   setSaving]   = useState(false);
   const [error,    setError]    = useState(null);
+  const t = useT();
 
   useEffect(() => {
     if (!type) return;
@@ -165,8 +169,8 @@ function TypeModal({ type, facilityId, nextSort, onClose, onSaved }) {
   async function save(e) {
     e.preventDefault();
     const months = renews === '' ? null : parseInt(renews, 10);
-    if (!name.trim()) { setError('Name the document.'); return; }
-    if (months !== null && !(months >= 1 && months <= 120)) { setError('Renewal must be 1 to 120 months, or blank for no expiry.'); return; }
+    if (!name.trim()) { setError(t('Name the document.')); return; }
+    if (months !== null && !(months >= 1 && months <= 120)) { setError(t('Renewal must be 1 to 120 months, or blank for no expiry.')); return; }
     setSaving(true); setError(null);
     const row = { name: name.trim(), description: desc.trim() || null, required, renew_months: months, only_with_allergies: allergy };
     const { error: err } = type.id
@@ -179,24 +183,24 @@ function TypeModal({ type, facilityId, nextSort, onClose, onSaved }) {
 
   return (
     <Modal open={!!type} onClose={() => !saving && onClose()}>
-      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 12 }}>{type?.id ? 'Edit document' : 'Add a document'}</div>
+      <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 21, fontWeight: 600, marginBottom: 12 }}>{type?.id ? t('Edit document') : t('Add a document')}</div>
       {error && <div className="al al-e">{error}</div>}
       <form onSubmit={save}>
-        <label className="fl">Name</label>
-        <input className="fi" value={name} onChange={e => setName(e.target.value)} maxLength={80} placeholder="Immunization record"/>
-        <label className="fl">Note for parents (optional)</label>
+        <label className="fl">{t('Name')}</label>
+        <input className="fi" value={name} onChange={e => setName(e.target.value)} maxLength={80} placeholder={t('Immunization record')}/>
+        <label className="fl">{t('Note for parents (optional)')}</label>
         <input className="fi" value={desc} onChange={e => setDesc(e.target.value)} maxLength={300}/>
-        <label className="fl">Renew every (months)</label>
-        <input className="fi" type="number" min={1} max={120} value={renews} onChange={e => setRenews(e.target.value)} placeholder="Blank = doesn't expire"/>
+        <label className="fl">{t('Renew every (months)')}</label>
+        <input className="fi" type="number" min={1} max={120} value={renews} onChange={e => setRenews(e.target.value)} placeholder={t("Blank = doesn't expire")}/>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 10, cursor: 'pointer' }}>
-          <input type="checkbox" checked={required} onChange={e => setRequired(e.target.checked)}/> Required
+          <input type="checkbox" checked={required} onChange={e => setRequired(e.target.checked)}/> {t('Required')}
         </label>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 16, cursor: 'pointer' }}>
-          <input type="checkbox" checked={allergy} onChange={e => setAllergy(e.target.checked)}/> Only for children with allergies
+          <input type="checkbox" checked={allergy} onChange={e => setAllergy(e.target.checked)}/> {t('Only for children with allergies')}
         </label>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button type="submit" className="bp full" disabled={saving}>{saving ? <Spinner/> : 'Save'}</button>
-          <button type="button" className="bg" onClick={onClose}>Cancel</button>
+          <button type="submit" className="bp full" disabled={saving}>{saving ? <Spinner/> : t('Save')}</button>
+          <button type="button" className="bg" onClick={onClose}>{t('Cancel')}</button>
         </div>
       </form>
     </Modal>
