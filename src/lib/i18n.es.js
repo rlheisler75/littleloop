@@ -3214,6 +3214,18 @@ const ES = {
   'Soy': 'Soya',
   'Sesame': 'Ajonjolí',
 
+  // Daycare lobby TV
+  "This lobby screen address isn't active": 'Esta dirección de la pantalla del vestíbulo no está activa',
+  'It was turned off or replaced. Get the current address in Littleloop: Center → Lobby screen.': 'Se desactivó o se reemplazó. Obtenga la dirección actual en Littleloop: Centro → Pantalla del vestíbulo.',
+  'H': 'Máx',
+  'L': 'Mín',
+  'Check back soon': 'Vuelva a revisar pronto',
+  "Tomorrow's lunch:": 'Almuerzo de mañana:',
+  'News · {n} of {total}': 'Noticias · {n} de {total}',
+  'News': 'Noticias',
+  'No announcements right now': 'No hay anuncios por ahora',
+  'Welcome!': '¡Bienvenidos!',
+
   // Roster import
   'That file is too big. Save it as a CSV with just your roster.': 'Ese archivo es muy grande. Guárdelo como CSV solo con su lista.',
   'No rows found. Use the template: one row per child, with a header row.': 'No se encontraron filas. Use la plantilla: una fila por niño, con una fila de encabezados.',

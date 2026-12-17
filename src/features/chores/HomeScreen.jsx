@@ -168,7 +168,7 @@ export default function HomeScreen({ token }) {
             {weather.now.icon && <img src={weather.now.icon} alt="" style={{ width: 'clamp(48px, 4.6vw, 96px)', height: 'clamp(48px, 4.6vw, 96px)', borderRadius: 14 }}/>}
             <div>
               <div style={{ fontSize: 'clamp(28px, 3.2vw, 68px)', fontWeight: 800, lineHeight: 1 }}>{deg(weather.now.temp, unit)}°{unit === 'C' ? 'C' : ''}</div>
-              <div style={{ fontSize: 'clamp(12px, 1vw, 22px)', color: '#6b625b', maxWidth: '14vw' }}>{weather.now.text}{outlook[0]?.high != null ? ` · H ${outlook[0].high}°` : ''}{outlook[0]?.low != null ? ` L ${outlook[0].low}°` : ''}</div>
+              <div style={{ fontSize: 'clamp(12px, 1vw, 22px)', color: '#6b625b', maxWidth: '14vw' }}>{weather.now.text}{outlook[0]?.high != null ? ` · ${tr('H')} ${outlook[0].high}°` : ''}{outlook[0]?.low != null ? ` ${tr('L')} ${outlook[0].low}°` : ''}</div>
             </div>
           </div>
         )}
