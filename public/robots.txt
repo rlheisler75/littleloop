@@ -1,0 +1,25 @@
+# littleloop: search engines and AI answer engines are welcome on the public pages.
+# The AI crawlers are named so it's clear they're allowed; everyone shares the same rules.
+User-agent: *
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Bingbot
+Allow: /
+# Private links (sign-in console, family/lobby screens, invites, payment and unsubscribe links)
+Disallow: /*?admin
+Disallow: /*?screen=
+Disallow: /*?lobby=
+Disallow: /*?chores=
+Disallow: /*?invite=
+Disallow: /*?appfee=
+Disallow: /*?unsub=
+Disallow: /reset-password
+
+Sitemap: https://www.littleloop.xyz/sitemap.xml

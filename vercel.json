@@ -1,6 +1,8 @@
 {
   "rewrites": [
-    { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
+    { "source": "/(daycares|daycare|for-daycares)", "destination": "/daycares/index.html" },
+    { "source": "/(compare|features|vs)", "destination": "/compare/index.html" },
+    { "source": "/((?!.*\\.).*)", "destination": "/app.html" }
   ],
   "headers": [
     {

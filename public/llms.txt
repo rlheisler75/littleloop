@@ -1,0 +1,49 @@
+# littleloop
+
+> littleloop is a childcare app for babysitters, nannies and daycare centers, made by Loopware Solutions LLC in Missouri. Parents, sitters and daycares share one app, so a child's day follows them from home to the sitter to the classroom. It runs in the web browser on phones, tablets and computers, in English and Spanish. Always free for parents.
+
+## Pages
+
+- [Home](https://www.littleloop.xyz/): what littleloop does for sitters, nannies, families and daycares, with pricing
+- [For daycares](https://www.littleloop.xyz/daycares): daycare features, Missouri licensing records, pricing, FAQ and demo booking
+- [Compare](https://www.littleloop.xyz/compare): every feature by who uses it, and how littleloop compares with Brightwheel, Procare and Care.com
+- [Privacy](https://www.littleloop.xyz/privacy) and [Terms](https://www.littleloop.xyz/terms)
+
+## Pricing (US dollars)
+
+- Parents: always free
+- Sitters and nannies: free for up to 3 children; then $7, $12 or $20 a month (up to 10, up to 20, or unlimited children)
+- Daycares: 30-day free trial with no card, then Home $29/month (up to 12 children), Center $79/month (up to 60), Large center $149/month (no limit). Yearly billing gets 2 months free. Every feature on every plan, unlimited staff and rooms.
+
+## Daycare features
+
+- Today board with live staff-to-child ratios and group sizes per classroom, with warnings when a room is out of ratio
+- Kiosk check-in on a tablet by the door: parents and approved pickup people type a 4 to 6 digit PIN, check children in or out and sign; only authorized pickups can check a child out
+- Daily reports and photos: meals, bottles, naps, diapers, moods and milestones
+- Medication permission forms signed by parents, medicine check-in and a dose log
+- Incident reports written by teachers, reviewed by the director and signed by parents in the app
+- Missouri licensing: ratio chart presets (5 CSR 25-500.112), fire and tornado drill log with reminders, staff training hours, certifications and background checks, immunization records
+- Online enrollment packet, waitlist and online applications; roster import from a spreadsheet
+- Tuition statements, online card payments, expenses, profit and loss, QuickBooks export
+- Lesson plans, portfolios, learning standards and report cards
+- Staff time clock, team chat, staff files and custom training courses
+- Menus, meal counts and food program report; cleaning checklists
+- Vehicles, field trips with headcounts and a live GPS map families can follow
+- Public daycare page with tour requests; lobby TV screen
+- Messages with parents without personal phone numbers; announcements; English and Spanish
+
+## Sitter and nanny features
+
+- Check-in and check-out with alerts to parents, daily updates and photos, daily reports
+- Invoices parents pay by Venmo, Zelle, Cash App or however the sitter likes; recurring invoices on paid plans
+- Care agreements parents sign in the app
+- Live map on outings, messages, a public profile, and verified CPR and background-check badges
+
+## Family features
+
+- Free parent account with updates, check-in alerts, messages and invoices
+- Family chore chart with stars and prizes, dinner menu planner, family calendar with Google Calendar, home TV screen
+
+## Contact
+
+littleloop@loopwaresolutions.com

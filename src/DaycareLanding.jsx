@@ -52,6 +52,22 @@ const CSS = `
 
 const SIZES = ['Under 12 children', '12 to 60 children', 'More than 60 children'];
 
+// The questions answer engines (ChatGPT, Perplexity, Google AI) get asked. Also written into the page
+// as FAQPage data at build time (scripts/prerender.mjs), so keep every answer true to the app.
+export const FAQ_VARS = { n: DAYCARE_TRIAL_DAYS, a: DAYCARE_TIERS[0].monthly, b: DAYCARE_TIERS[1].monthly, c: DAYCARE_TIERS[2].monthly };
+export const DAYCARE_FAQ = [
+  ['Is there a check-in kiosk with parent PINs?', 'Yes. Put a tablet by the door in Kiosk Mode. Parents and approved pickup people type their own 4 to 6 digit PIN, pick their children and check them in or out, and sign if your daycare asks them to. Only authorized pickups can check a child out.'],
+  ['Does littleloop track staff-to-child ratios?', "Yes. The Today board counts the children checked in and the staff in each room, and warns when a room is out of ratio or over its group size. Use your state's numbers, or let a room follow Missouri's chart by the ages of the children checked in."],
+  ['Is littleloop built for Missouri licensing?', "Yes. It has one-tap presets from Missouri's ratio chart, a fire and tornado drill log with reminders, a medication log, staff training hours, certifications and background checks, and immunization records, all ready to print for an inspection. Daycares in other states set their own ratios."],
+  ['How much does littleloop cost for a daycare?', 'Home is ${a} a month for up to 12 children, Center is ${b} a month for up to 60, and Large center is ${c} a month with no limit. Every plan has every feature, unlimited staff and rooms, and a {n}-day free trial with no card.'],
+  ['Do parents have to pay?', 'No. littleloop is always free for parents. They get an invite from you and join in a couple of minutes.'],
+  ['Do I need a card for the trial?', 'No. The {n}-day trial is free and needs no card. Pick a plan when it ends, or walk away.'],
+  ['How do we get our families and kids in?', 'Import your roster from a spreadsheet, or add children one at a time. Families fill in the rest through the online enrollment packet.'],
+  ['Does it work for a home daycare?', 'Yes. The Home plan is made for family child care homes with up to 12 children.'],
+  ['Can parents pay tuition in the app?', 'Yes. Send tuition statements and reminders, and parents can pay by card online.'],
+  ['Is our information private?', "Yes. Each family only sees their own children. We don't sell data or show ads."],
+];
+
 export default function DaycareLanding({ onTrial, onLogin }) {
   const t = useT();
   const [scrolled, setScrolled] = useState(false);
@@ -245,15 +261,8 @@ export default function DaycareLanding({ onTrial, onLogin }) {
             <h2 className="ll-section-title" style={{ textAlign: 'center' }}>{t('Good to know')}</h2>
           </div>
           <div className="dc-faq-list">
-            {[
-              ['Do parents have to pay?', 'No. littleloop is always free for parents. They get an invite from you and join in a couple of minutes.'],
-              ['Do I need a card for the trial?', 'No. The {n}-day trial is free and needs no card. Pick a plan when it ends, or walk away.'],
-              ['How do we get our families and kids in?', 'Import your roster from a spreadsheet, or add children one at a time. Families fill in the rest through the online enrollment packet.'],
-              ['Does it work for a home daycare?', 'Yes. The Home plan is made for family child care homes with up to 12 children.'],
-              ['Can parents pay tuition in the app?', 'Yes. Send tuition statements and reminders, and parents can pay by card online.'],
-              ['Is our information private?', "Yes. Each family only sees their own children. We don't sell data or show ads."],
-            ].map(([q, a]) => (
-              <details key={q}><summary>{t(q)}</summary><p>{t(a, { n: DAYCARE_TRIAL_DAYS })}</p></details>
+            {DAYCARE_FAQ.map(([q, a]) => (
+              <details key={q}><summary>{t(q)}</summary><p>{t(a, FAQ_VARS)}</p></details>
             ))}
           </div>
         </section>

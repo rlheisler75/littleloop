@@ -45,8 +45,26 @@ const CSS = `
   .cp-why div { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 6px 20px rgba(43,45,107,.07); }
   .cp-why b { display: block; font-family: 'Fredoka', sans-serif; font-size: 18px; color: var(--bark); margin-bottom: 6px; }
   .cp-why span { font-size: 14.5px; color: var(--muted); line-height: 1.55; }
+  .cp-faq { background: var(--cream); }
+  .cp-faq-list { max-width: 820px; margin: 34px auto 0; display: flex; flex-direction: column; gap: 10px; }
+  .cp-faq details { background: #fff; border-radius: 18px; padding: 16px 20px; box-shadow: 0 6px 20px rgba(43,45,107,.06); }
+  .cp-faq summary { cursor: pointer; font-family: 'Fredoka', sans-serif; font-size: 18px; font-weight: 600; color: var(--bark); }
+  .cp-faq details p { margin-top: 10px; color: var(--muted); line-height: 1.65; font-size: 15px; }
   @media (max-width: 900px) { .cp-who, .cp-why { grid-template-columns: 1fr; } }
 `;
+
+// Questions people ask answer engines when comparing. Also written into the page as FAQPage data at
+// build time (scripts/prerender.mjs). Competitor facts follow the rule at the top of this file.
+export const FAQ_VARS = { a: DAYCARE_TIERS[0].monthly, b: DAYCARE_TIERS[1].monthly, c: DAYCARE_TIERS[2].monthly,
+  n: DAYCARE_TRIAL_DAYS, f: FREE_CHILD_LIMIT, s: SITTER_TIERS[0].monthly, date: CHECKED };
+export const COMPARE_FAQ = [
+  ['How is littleloop different from Brightwheel?', "littleloop lists its daycare prices on its website, from ${a} a month, with every feature on every plan. Brightwheel's pricing page asks you to request custom pricing (checked {date}). littleloop is also one app for sitters, nannies and families, not only centers."],
+  ['How is littleloop different from Procare?', "littleloop shows its prices up front and starts with a {n}-day free trial, no card needed. Procare's pricing page is a request form (checked {date}). littleloop runs on the phones, tablets and computers you already have, with nothing to install."],
+  ['What does littleloop cost?', 'Daycares pay ${a}, ${b} or ${c} a month by size, with unlimited staff and rooms. Sitters and nannies are free for up to {f} children, then from ${s} a month. Parents are always free.'],
+  ['Can sitters and nannies use littleloop?', 'Yes. Sitters and nannies get check-ins, daily updates and photos, invoices, messages and care agreements from their phone. It is free for up to {f} children.'],
+  ['Does littleloop have a check-in kiosk and ratio alerts?', 'Yes. Daycares get a kiosk with parent PINs and signatures, authorized pickup checks, and a Today board that warns when a room is out of ratio or over its group size.'],
+  ['Does littleloop work in Spanish?', 'Yes. Each person picks English or Spanish for themselves, and the public pages switch too.'],
+];
 
 // [feature, detail, parents, sitters, daycares]. true = included; a string = included, with a note.
 const GROUPS = [
@@ -225,6 +243,20 @@ export default function ComparePage({ onSitterSignup, onFamilySignup, onDaycareT
           <div className="cp-why">
             <div><b>💵 {t('Prices you can see')}</b><span>{t('One flat monthly price for your whole daycare, listed right here. Unlimited staff and rooms. Cancel anytime.')}</span></div>
             <div><b>🔁 {t('Found a sitter elsewhere?')}</b><span>{t('Bring them to littleloop. Care.com helps you find care; littleloop is where you run it day to day.')}</span></div>
+          </div>
+        </section>
+
+        <Wave from="var(--lilac)" to="var(--cream)"/>
+
+        <section className="ll-section cp-faq" id="faq">
+          <div style={{ textAlign: 'center' }}>
+            <div className="ll-section-label">{t('Questions')}</div>
+            <h2 className="ll-section-title" style={{ textAlign: 'center' }}>{t('Good to know')}</h2>
+          </div>
+          <div className="cp-faq-list">
+            {COMPARE_FAQ.map(([q, a]) => (
+              <details key={q}><summary>{t(q)}</summary><p>{t(a, FAQ_VARS)}</p></details>
+            ))}
           </div>
         </section>
 
