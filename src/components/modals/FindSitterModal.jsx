@@ -23,9 +23,11 @@ export default function FindSitterModal({ open, onClose, familyId, familyName, o
     if (!query.trim()) return;
     setSearching(true);
     setAlert(null);
+    const { data: { session } } = await supabase.auth.getSession();
     const { data } = await supabase.from('public_sitter_profiles')
       .select('id,name,username,bio,avatar_url,hourly_rate_min,hourly_rate_max')
       .eq('public_profile', true)
+      .neq('id', session.user.id)   // a parent who is also a sitter can't connect with themselves
       .or(`username.ilike.%${query.trim()}%,name.ilike.%${query.trim()}%`)
       .limit(8);
     setResults(data || []);

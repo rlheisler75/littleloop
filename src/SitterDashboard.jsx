@@ -17,9 +17,17 @@ import ErrorBoundary from './components/ErrorBoundary';
 import SitterFieldTripPanel from './components/FieldTrip/SitterFieldTripPanel';
 import SitterParentMap from './components/FieldTrip/SitterParentMap';
 import GettingStarted from './features/onboarding/GettingStarted';
+import SwitchButtons from './components/ui/SwitchButtons';
 import { useT, t } from './lib/i18n';
 
-export default function SitterDashboard({ session, onSignOut, switchTo = null }) {
+// Families this sitter is connected to. A sitter with their own family can also read that
+// family's messages and comments, so sitter counts are limited to these.
+async function loadClientFamilyIds(sitterId) {
+  const { data } = await supabase.from('family_sitters').select('family_id').eq('sitter_id', sitterId).eq('status', 'active');
+  return (data || []).map(r => r.family_id);
+}
+
+export default function SitterDashboard({ session, onSignOut, switchTo = null, hasFamily = false, onOpenFamily }) {
   useT();
   const sitterId = session.user.id;
 
@@ -63,28 +71,44 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null })
 
   // Unread badge counts
   useEffect(() => {
+    async function countMessages(ids) {
+      if (!ids.length) return 0;
+      const since = localStorage.getItem(`ll_seen_msg_${sitterId}`) || '1970-01-01';
+      const { count } = await supabase.from('messages').select('id,conversations!inner(family_id)', { count: 'exact', head: true })
+        .in('conversations.family_id', ids).neq('sender_id', sitterId).gt('created_at', since);
+      return count || 0;
+    }
+    async function countComments(ids) {
+      if (!ids.length) return 0;
+      const since = localStorage.getItem(`ll_seen_feed_comments_${sitterId}`) || '1970-01-01';
+      const { count } = await supabase.from('post_comments').select('id,posts!inner(family_id)', { count: 'exact', head: true })
+        .in('posts.family_id', ids).neq('author_id', sitterId).gt('created_at', since);
+      return count || 0;
+    }
     async function checkUnread() {
-      const lastSeenMsg  = localStorage.getItem(`ll_seen_msg_${sitterId}`)           || '1970-01-01';
-      const lastSeenFeed = localStorage.getItem(`ll_seen_feed_comments_${sitterId}`) || '1970-01-01';
-
-      const [{ count: msgCount }, { count: feedCount }, { count: reqCount }] = await Promise.all([
-        supabase.from('messages').select('id', { count: 'exact', head: true }).neq('sender_id', sitterId).gt('created_at', lastSeenMsg),
-        supabase.from('post_comments').select('id', { count: 'exact', head: true }).neq('author_id', sitterId).gt('created_at', lastSeenFeed),
+      const ids = await loadClientFamilyIds(sitterId);
+      const [messages, feed, { count: reqCount }] = await Promise.all([
+        countMessages(ids),
+        countComments(ids),
         supabase.from('family_sitters').select('id', { count: 'exact', head: true }).eq('sitter_id', sitterId).eq('status', 'requested'),
       ]);
-      setUnread({ messages: msgCount || 0, feed: feedCount || 0, requests: reqCount || 0, eta: 0 });
+      setUnread({ messages, feed, requests: reqCount || 0, eta: 0 });
     }
     checkUnread();
 
     const ch = supabase.channel('sitter-unread')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => {
-        if (p.new.sender_id !== sitterId) setUnread(u => ({ ...u, messages: u.messages + 1 }));
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async p => {
+        if (p.new.sender_id === sitterId) return;
+        const messages = await countMessages(await loadClientFamilyIds(sitterId));
+        setUnread(u => ({ ...u, messages }));
       })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_comments' }, p => {
-        if (p.new.author_id !== sitterId) setUnread(u => ({ ...u, feed: u.feed + 1 }));
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_comments' }, async p => {
+        if (p.new.author_id === sitterId) return;
+        const feed = await countComments(await loadClientFamilyIds(sitterId));
+        setUnread(u => ({ ...u, feed }));
       })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'eta_notifications' }, () => {
-        setUnread(u => ({ ...u, eta: u.eta + 1 }));
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'eta_notifications' }, async p => {
+        if ((await loadClientFamilyIds(sitterId)).includes(p.new.family_id)) setUnread(u => ({ ...u, eta: u.eta + 1 }));
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'family_sitters' }, p => {
         if (p.new.sitter_id === sitterId && p.new.status === 'requested')
@@ -171,6 +195,11 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null })
   if (!onboarded) return (
     <>
       <Bg/>
+      {switchTo?.length > 0 && (
+        <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 14px 0' }}>
+          <SwitchButtons items={switchTo}/>
+        </div>
+      )}
       <SitterOnboarding session={session} onComplete={n => { setName(n); setOnboarded(true); }}/>
     </>
   );
@@ -178,12 +207,12 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null })
   return (
     <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* Header */}
-      <div style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', background: 'var(--nav-bg,rgba(0,0,0,.2))', backdropFilter: 'blur(20px)', position: 'sticky', top: 0, zIndex: 10 }}>
+      <div style={{ padding: '14px 20px', display: 'flex', flexWrap: switchTo?.length ? 'wrap' : 'nowrap', gap: 8, alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', background: 'var(--nav-bg,rgba(0,0,0,.2))', backdropFilter: 'blur(20px)', position: 'sticky', top: 0, zIndex: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <LoopMark size={20}/>
           <div className="logo-text" style={{ fontSize: 20 }}>littleloop</div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: switchTo?.length ? 'wrap' : 'nowrap', justifyContent: 'flex-end', marginLeft: 'auto', alignItems: 'center', gap: 8 }}>
           {isTrialing && trialDaysLeft !== null && (
             <div style={{ fontSize: 11, color: '#F5A623', background: 'rgba(245,166,35,.12)', padding: '3px 10px', borderRadius: 20, fontWeight: 600 }}>
               {t('{n}d trial left', { n: trialDaysLeft })}
@@ -194,7 +223,7 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null })
               {t('Free plan · Upgrade')}
             </button>
           )}
-          {switchTo && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={switchTo.onClick}>{t(switchTo.label)}</button>}
+          <SwitchButtons items={switchTo}/>
           <NotificationCenter userId={sitterId}/>
           <button className="bg" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onSignOut}>{t('Sign out')}</button>
         </div>
@@ -238,7 +267,7 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null })
         {tab === 'feed'     && <SitterFeedWrapper sitterId={sitterId} sitterName={name}/>}
         {tab === 'invoices' && <SitterInvoicesTab sitterId={sitterId} sitterName={name} isPro={isPro} onUpgrade={() => setTab('billing')}/>}
         {tab === 'messages' && <SitterMessagesWrapper sitterId={sitterId} sitterName={name}/>}
-        {tab === 'profile'  && <SitterProfileTab sitterId={sitterId} sitterName={name} onNameChange={setName}/>}
+        {tab === 'profile'  && <SitterProfileTab sitterId={sitterId} sitterName={name} onNameChange={setName} hasFamily={hasFamily} onOpenFamily={onOpenFamily}/>}
         {tab === 'billing'  && <BillingTab session={session} onChanged={refreshSub}/>}
         </ErrorBoundary>
       </div>

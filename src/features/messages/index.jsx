@@ -160,7 +160,8 @@ export function MessagesTab({ currentUserId, isSitter, families = [], memberInfo
     let query = supabase.from('conversations').select('*').order('updated_at', { ascending: false });
     if (!isSitter && familyId) query = query.eq('family_id', familyId);
     const { data: convData } = await query;
-    const filtered = (convData || []).filter(c => isSitter || familyList.find(f => f.id === c.family_id));
+    // Sitters too: one with their own family can read that family's conversations, which belong on the family side.
+    const filtered = (convData || []).filter(c => familyList.find(f => f.id === c.family_id));
     setConvs(filtered);
 
     // Load which conversations this user has hidden
@@ -215,7 +216,8 @@ export function MessagesTab({ currentUserId, isSitter, families = [], memberInfo
         if (!msg) return;
         setLastMessages(prev => ({ ...prev, [msg.conversation_id]: msg }));
         if (msg.sender_id !== currentUserId) {
-          setUnseenCounts(prev => ({ ...prev, [msg.conversation_id]: (prev[msg.conversation_id] || 0) + 1 }));
+          // Only conversations in this list (not the other side's, for a sitter who is also a parent).
+          setUnseenCounts(prev => msg.conversation_id in prev ? { ...prev, [msg.conversation_id]: prev[msg.conversation_id] + 1 } : prev);
         }
       }).subscribe();
     return () => supabase.removeChannel(sub);

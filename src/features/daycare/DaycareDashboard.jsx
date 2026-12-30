@@ -36,6 +36,7 @@ import { isManagerRole, isChildcareRole, isKitchenRole, roleLabel } from './api'
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { useT, t, tc } from '../../lib/i18n';
 import LangToggle from '../../components/ui/LangToggle';
+import SwitchButtons from '../../components/ui/SwitchButtons';
 
 // Staff side of a daycare: one dashboard per daycare the user works at.
 export default function DaycareDashboard({ session, onSignOut, switchTo = null }) {
@@ -140,7 +141,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
     <>
       <Bg/>
       <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderBottom: '1px solid var(--border)', background: 'var(--nav-bg,rgba(0,0,0,.2))', backdropFilter: 'blur(20px)', position: 'sticky', top: 0, zIndex: 10 }}>
+        <div style={{ padding: '12px 16px', display: 'flex', flexWrap: switchTo?.length ? 'wrap' : 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderBottom: '1px solid var(--border)', background: 'var(--nav-bg,rgba(0,0,0,.2))', backdropFilter: 'blur(20px)', position: 'sticky', top: 0, zIndex: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <LoopMark size={20}/>
             <div style={{ minWidth: 0 }}>
@@ -157,9 +158,9 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
               )}
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <div style={{ display: 'flex', flexWrap: switchTo?.length ? 'wrap' : 'nowrap', justifyContent: 'flex-end', marginLeft: 'auto', alignItems: 'center', gap: 8, flexShrink: switchTo?.length ? 1 : 0 }}>
             <LangToggle/>
-            {switchTo && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={switchTo.onClick}>{switchTo.label}</button>}
+            <SwitchButtons items={switchTo}/>
             <NotificationCenter userId={userId}/>
             <button className="bg" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onSignOut}>{t('Sign out')}</button>
           </div>

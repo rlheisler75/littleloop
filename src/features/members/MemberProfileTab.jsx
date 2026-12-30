@@ -260,7 +260,7 @@ export function FamilyNameEditor({ familyId, name, onSaved }) {
 
 // ─── Member profile / settings tab ───────────────────────────────────────────
 
-export function MemberProfileTab({ memberId, memberName, onNameChange }) {
+export function MemberProfileTab({ memberId, memberName, onNameChange, alsoSitter = false }) {
   const t = useT();
   const [theme,         setTheme]         = useState(localStorage.getItem('ll_theme') || DEFAULT_THEME);
   const [name,          setName]          = useState('');
@@ -381,7 +381,7 @@ export function MemberProfileTab({ memberId, memberName, onNameChange }) {
 
       <ThemeSection currentTheme={theme} onSelect={selectTheme}/>
 
-      <DeleteFamilyAccountCard/>
+      <DeleteFamilyAccountCard alsoSitter={alsoSitter}/>
 
       <div style={{ fontSize: 12, textAlign: 'center', margin: '4px 0 10px', display: 'flex', justifyContent: 'center', gap: 14 }}>
         <a href="/privacy" target="_blank" rel="noopener" style={{ color: 'var(--text-dim)' }}>{t('Privacy')}</a>
@@ -406,7 +406,7 @@ async function invokeDelete(body) {
   throw new Error(detail?.message || detail?.error || error.message);
 }
 
-export function DeleteFamilyAccountCard() {
+export function DeleteFamilyAccountCard({ alsoSitter = false }) {
   const t = useT();
   const [open,     setOpen]     = useState(false);
   const [plan,     setPlan]     = useState(null);   // { blocked, closesFamily }
@@ -448,6 +448,7 @@ export function DeleteFamilyAccountCard() {
                   {plan?.closesFamily
                     ? t("You're the last member of your family, so this also deletes your family's data: children, photos, posts, messages, check-ins, emergency info and agreements. Your sitters are disconnected. Invoices are kept so your sitter has their payment records.")
                     : t("Your login and membership are deleted. Your family's information stays for the other members.")}
+                  {alsoSitter && <><br/><strong>{t('This also deletes your sitter account: your profile, client connections and plan.')}</strong></>}
                   <br/>{t('Type DELETE to confirm.')}
                 </div>
                 {err && <div className="al al-e">{err}</div>}

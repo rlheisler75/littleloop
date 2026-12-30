@@ -44,9 +44,12 @@ export default function App() {
     return p === 'parent' || p === 'sitter' || p === 'daycare' ? p : null;
   }); // 'sitter' | 'parent' | 'daycare' | null
   const [authMode,     setAuthMode]     = useState('login'); // 'login' | 'signup'
-  // Parents and sitters who also work at a daycare switch between the two dashboards.
+  // One login can have several sides: sitter, family and daycare staff. The role picked at
+  // signup is the default side; the header buttons switch to the others.
   const [staffCount,   setStaffCount]   = useState(0);
-  const [view,         setView]         = useState('home');   // 'home' | 'daycare'
+  const [hasFamily,    setHasFamily]    = useState(false);
+  const [hasSitter,    setHasSitter]    = useState(false);
+  const [view,         setView]         = useState('home');   // 'home' (the signup role) | 'parent' | 'sitter' | 'daycare'
 
   const portal      = getPortal();
   const inviteToken = getInviteToken();
@@ -102,19 +105,51 @@ export default function App() {
   // Accept any daycare staff invites for this email and learn whether to offer the switch.
   const uid = session?.user?.id;
   useEffect(() => {
+    setHasFamily(false); setHasSitter(false);
     if (!uid || !userRole || userRole === 'daycare' || userRole === '__reset__' || userRole === '__pick__') { setStaffCount(0); return; }
-    supabase.rpc('claim_staff_invites').then(({ data }) => setStaffCount(data || 0));
-    try { setView(localStorage.getItem(`ll_view_${uid}`) === 'daycare' ? 'daycare' : 'home'); } catch {}
+    let live = true;
+    supabase.rpc('claim_staff_invites').then(({ data }) => { if (live) setStaffCount(data || 0); });
+    let saved = null;
+    try { saved = localStorage.getItem(`ll_view_${uid}`); } catch {}
+    setView(['daycare', 'parent', 'sitter'].includes(saved) ? saved : 'home');
+    Promise.all([
+      supabase.from('members').select('id').eq('user_id', uid).limit(1),
+      supabase.from('sitters').select('id').eq('id', uid).limit(1),
+    ]).then(([mem, sit]) => {
+      if (!live) return;
+      const fam = !!mem.data?.length, sitter = !!sit.data?.length;
+      setHasFamily(fam); setHasSitter(sitter);
+      // Alerts link to /?portal=parent or sitter: open that side, once, if this person has it.
+      const url = new URL(window.location.href);
+      const want = url.searchParams.get('portal');
+      if ((want === 'parent' && fam) || (want === 'sitter' && sitter)) {
+        setView(want);
+        url.searchParams.delete('portal');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    });
+    return () => { live = false; };
   }, [uid, userRole]);
 
   const switchView = v => {
     setView(v);
+    window.scrollTo(0, 0);
+    // A sitter only looking at family setup comes back to the sitter side next time.
+    if (v === 'parent' && userRole !== 'parent' && !hasFamily) return;
     try { localStorage.setItem(`ll_view_${uid}`, v); } catch {}
+  };
+
+  const familyReady = () => {
+    setHasFamily(true);
+    if (view === 'parent') try { localStorage.setItem(`ll_view_${uid}`, 'parent'); } catch {}
   };
 
   const signOut = () => {
     setAuthPortal(null);
     setStaffCount(0);
+    setHasFamily(false);
+    setHasSitter(false);
+    setView('home');
     supabase.auth.signOut();
   };
 
@@ -201,13 +236,20 @@ export default function App() {
   if (userRole === '__pick__') return <><FinishSignup session={session} onDone={r => setUserRole(r)} onSignOut={signOut}/><Analytics /></>;
   if (userRole === 'daycare') return <><DaycareDashboard session={session} onSignOut={signOut}/><Analytics /></>;
 
-  if (staffCount > 0 && view === 'daycare') return (
-    <><DaycareDashboard session={session} onSignOut={signOut}
-      switchTo={{ label: userRole === 'parent' ? '🏠 My family' : '🧸 Sitter', onClick: () => switchView('home') }}/><Analytics /></>
-  );
-  const toDaycare = staffCount > 0 ? { label: '🏫 Daycare', onClick: () => switchView('daycare') } : null;
+  const homeSide = userRole === 'parent' ? 'parent' : 'sitter';
+  const side = view === 'daycare' && staffCount > 0 ? 'daycare'
+    : view === 'parent' ? 'parent'
+    : view === 'sitter' && (homeSide === 'sitter' || hasSitter) ? 'sitter'
+    : homeSide;
+  const switchTo = [
+    (homeSide === 'parent' || hasFamily) && { id: 'parent',  label: '🏠 My family' },
+    (homeSide === 'sitter' || hasSitter) && { id: 'sitter',  label: '🧸 Sitter' },
+    staffCount > 0                       && { id: 'daycare', label: '🏫 Daycare' },
+  ].filter(s => s && s.id !== side).map(s => ({ ...s, onClick: () => switchView(s.id) }));
 
-  if (userRole === 'parent') return <><Bg/><ParentDashboard session={session} onSignOut={signOut} switchTo={toDaycare}/><Analytics /></>;
+  if (side === 'daycare') return <><DaycareDashboard session={session} onSignOut={signOut} switchTo={switchTo}/><Analytics /></>;
 
-  return <><Bg/><SitterDashboard session={session} onSignOut={signOut} switchTo={toDaycare}/><Analytics /></>;
+  if (side === 'parent') return <><Bg/><ParentDashboard session={session} onSignOut={signOut} switchTo={switchTo} alsoSitter={homeSide === 'sitter' || hasSitter} onFamilyReady={familyReady}/><Analytics /></>;
+
+  return <><Bg/><SitterDashboard session={session} onSignOut={signOut} switchTo={switchTo} hasFamily={hasFamily} onOpenFamily={() => switchView('parent')}/><Analytics /></>;
 }

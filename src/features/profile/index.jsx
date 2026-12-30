@@ -269,7 +269,7 @@ function ThemeSection({ currentTheme, onSelect }) {
 
 // ─── Sitter Profile Tab (account settings) ────────────────────────────────────
 
-export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
+export function SitterProfileTab({ sitterId, sitterName, onNameChange, hasFamily = false, onOpenFamily }) {
   useT();
   const [theme,        setTheme]         = useState(localStorage.getItem('ll_theme') || DEFAULT_THEME);
   const [name,          setName]          = useState('');
@@ -342,7 +342,12 @@ export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
     setDeleting(true);
     try {
       const { error } = await supabase.functions.invoke('delete-account');
-      if (error) throw error;
+      if (error) {
+        // e.g. "You're the only admin of your family…" for a sitter who also has a family
+        let detail = null;
+        try { detail = await error.context?.json(); } catch { /* ignore */ }
+        throw new Error(detail?.message || detail?.error || error.message);
+      }
       Object.keys(localStorage).filter(k => k.startsWith('ll_')).forEach(k => localStorage.removeItem(k));
       await supabase.auth.signOut();
       window.location.href = '/';
@@ -357,6 +362,18 @@ export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
         <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 10 }}>🌐 {t('Language')}</div>
         <LangToggle/>
       </div>
+
+      {onOpenFamily && (
+        <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
+          <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 6 }}>{t('🏠 My family')}</div>
+          <p style={{ fontSize: 12, color: 'var(--text-faint)', lineHeight: 1.6, marginBottom: 14 }}>
+            {hasFamily
+              ? t('Your own family is on this same login. Switch any time with the button at the top.')
+              : t('Have kids of your own? Add your family to this same login, free. You can switch back and forth any time, and your sitter account stays the same.')}
+          </p>
+          <button type="button" className="bp" onClick={onOpenFamily}>{hasFamily ? t('Go to my family') : t('Set up my family')}</button>
+        </div>
+      )}
 
       <div className="card" style={{ padding: '20px 18px', marginBottom: 14 }}>
         <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 16 }}>👤 {t('Your Account')}</div>
@@ -403,7 +420,10 @@ export function SitterProfileTab({ sitterId, sitterName, onNameChange }) {
         {!showDel
           ? <button className="bd" onClick={() => setShowDel(true)}>{t('Delete my account')}</button>
           : <div>
-              <div className="al al-e" style={{ marginBottom: 12 }}>{t('Type DELETE to confirm.')}</div>
+              <div className="al al-e" style={{ marginBottom: 12, lineHeight: 1.6 }}>
+                {hasFamily && <>{t("You also have a family on this login. This deletes both: your sitter account and your family membership. If you're the only member, your family's data is deleted too.")}<br/></>}
+                {t('Type DELETE to confirm.')}
+              </div>
               <input className="fi" value={delText} onChange={e => setDelText(e.target.value)} placeholder={t('Type DELETE to confirm')} style={{ marginBottom: 10 }}/>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="bd" disabled={delText !== 'DELETE' || deleting} onClick={deleteAccount}>{deleting ? <><Spinner size={12}/> {t('Deleting…')}</> : t('Permanently delete')}</button>
@@ -1229,7 +1249,7 @@ export function PublicSitterProfile({ username, session = null }) {
   const hasBioMore = sitter.bio?.length > 240;
   const bannerGrad = nameToBannerGradient(sitter.name);
   const isLoggedInFamily = session && familyId;
-  const isLoggedInSitter = session && !familyId;
+  const isLoggedInSitter = session && (!familyId || sitter.id === session.user.id);   // no connecting with yourself
   const firstName  = sitter.name?.split(' ')[0] || t('this sitter');
 
   function CtaBlock({ compact = false }) {
@@ -1544,7 +1564,7 @@ export function BrowseSitters({ session = null, familyId = null, familyName = ''
       const { data } = await supabase.from('public_sitter_profiles')
         .select('id,name,tagline,city,state,bio,age_ranges,hourly_rate_min,hourly_rate_max,years_experience,certifications,services,avatar_url,username,background_check')
         .eq('public_profile', true).order('name');
-      setSitters(data || []);
+      setSitters((data || []).filter(s => !(isLoggedInFamily && s.id === session.user.id)));   // not your own sitter profile
 
       // If logged-in family, load existing connection statuses
       if (isLoggedInFamily && data?.length) {

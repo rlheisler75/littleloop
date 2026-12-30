@@ -34,9 +34,10 @@ import ChoresTab from './features/chores/ChoresTab';
 import MealsTab from './features/chores/MealsTab';
 import CalendarTab from './features/chores/CalendarTab';
 import LangToggle from './components/ui/LangToggle';
+import SwitchButtons from './components/ui/SwitchButtons';
 import { useT, tc } from './lib/i18n';
 
-function NewFamilySetup({ session, onComplete, onSignOut }) {
+function NewFamilySetup({ session, onComplete, onSignOut, switchTo }) {
   const t = useT();
   const [step,       setStep]       = useState(0);
   const [familyName, setFamilyName] = useState('');
@@ -81,6 +82,7 @@ function NewFamilySetup({ session, onComplete, onSignOut }) {
           <div className="logo-text" style={{ fontSize: 28, marginBottom: 4 }}>littleloop</div>
           <div style={{ fontSize: 13, color: 'var(--text-faint)' }}>{t('Family Setup')}</div>
           <LangToggle style={{ marginTop: 10 }}/>
+          {switchTo?.length > 0 && <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center', gap: 8 }}><SwitchButtons items={switchTo}/></div>}
         </div>
         <div style={{ height: 3, background: 'var(--border)', borderRadius: 3, marginBottom: 28, overflow: 'hidden' }}>
           <div style={{ height: '100%', width: `${progress}%`, background: 'var(--accent-grad,linear-gradient(90deg,#3A9E7A,#3A6FD4))', borderRadius: 3, transition: 'width .4s ease' }}/>
@@ -127,7 +129,7 @@ function NewFamilySetup({ session, onComplete, onSignOut }) {
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              <button className="bg" onClick={() => setStep(0)}>\u2190 {t('Back')}</button>
+              <button className="bg" onClick={() => setStep(0)}>← {t('Back')}</button>
               <button className="bp" onClick={createFamily} disabled={saving || !familyName.trim()}>
                 {saving ? <Spinner/> : t('Create My Family \u2192')}
               </button>
@@ -144,7 +146,7 @@ function NewFamilySetup({ session, onComplete, onSignOut }) {
   );
 }
 
-export default function ParentDashboard({ session, onSignOut, switchTo = null }) {
+export default function ParentDashboard({ session, onSignOut, switchTo = null, alsoSitter = false, onFamilyReady }) {
   const t = useT();
   const [member,   setMember]   = useState(null);
   const [daycares, setDaycares] = useState([]);   // facility_families links with facilities
@@ -171,6 +173,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
     const { data: mem } = await supabase.from('members').select('*').eq('user_id', session.user.id).maybeSingle();
     if (!mem) { setLoading(false); return; }
     setMember(mem);
+    onFamilyReady?.();
     const [{ data: fam }, { data: kids }, { data: mems }, { data: fsRows }, { data: dcRows }] = await Promise.all([
       supabase.from('families').select('*').eq('id', mem.family_id).single(),
       supabase.from('children').select('*').eq('family_id', mem.family_id),
@@ -213,12 +216,19 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
   useEffect(() => {
     if (!member || !family) return;
     const userId = session.user.id;
+    // This family's messages only: a parent who is also a sitter has client conversations too.
+    // The per-family "seen" time is newer than the plain one, which the sitter side uses.
+    async function countMessages() {
+      const since = localStorage.getItem(`ll_seen_msg_${family.id}_${userId}`) || localStorage.getItem(`ll_seen_msg_${userId}`) || '1970-01-01';
+      const { count } = await supabase.from('messages').select('id,conversations!inner(family_id)', { count: 'exact', head: true })
+        .eq('conversations.family_id', family.id).neq('sender_id', userId).gt('created_at', since);
+      return count || 0;
+    }
     async function checkUnread() {
-      const lastSeenMsg  = localStorage.getItem(`ll_seen_msg_${userId}`)              || '1970-01-01';
       const lastSeenInv  = localStorage.getItem(`ll_seen_inv_${family.id}_${userId}`) || '1970-01-01';
       const lastSeenFeed = localStorage.getItem(`ll_seen_feed_${family.id}_${userId}`)|| '1970-01-01';
-      const [{ count: msgCount }, { count: invCount }, { count: feedCount }] = await Promise.all([
-        supabase.from('messages').select('id', { count: 'exact', head: true }).neq('sender_id', userId).gt('created_at', lastSeenMsg),
+      const [msgCount, { count: invCount }, { count: feedCount }] = await Promise.all([
+        countMessages(),
         supabase.from('invoices').select('id', { count: 'exact', head: true }).eq('family_id', family.id).in('status', ['sent']).gt('created_at', lastSeenInv),
         supabase.from('posts').select('id', { count: 'exact', head: true }).eq('family_id', family.id).gt('created_at', lastSeenFeed),
       ]);
@@ -226,8 +236,10 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
     }
     checkUnread();
     const ch = supabase.channel('parent-unread')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => {
-        if (p.new.sender_id !== session.user.id) setUnread(u => ({ ...u, messages: u.messages + 1 }));
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async p => {
+        if (p.new.sender_id === userId) return;
+        const messages = await countMessages();
+        setUnread(u => ({ ...u, messages }));
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts', filter: `family_id=eq.${family?.id}` }, () => {
         setUnread(u => ({ ...u, feed: u.feed + 1 }));
@@ -241,7 +253,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
 
   useEffect(() => {
     const userId = session.user.id;
-    if (tab === 'messages') { localStorage.setItem(`ll_seen_msg_${userId}`, new Date().toISOString()); setUnread(u => ({ ...u, messages: 0 })); }
+    if (tab === 'messages' && family) { localStorage.setItem(`ll_seen_msg_${family.id}_${userId}`, new Date().toISOString()); setUnread(u => ({ ...u, messages: 0 })); }
     if (tab === 'invoices' && family) { localStorage.setItem(`ll_seen_inv_${family.id}_${userId}`, new Date().toISOString()); setUnread(u => ({ ...u, invoices: 0 })); }
     if (tab === 'feed' && family) { localStorage.setItem(`ll_seen_feed_${family.id}_${userId}`, new Date().toISOString()); setUnread(u => ({ ...u, feed: 0 })); }
   }, [tab, family]);
@@ -253,7 +265,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
 
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}><Spinner size={32}/></div>;
 
-  if (!member) return <><Bg/><NewFamilySetup session={session} onComplete={load} onSignOut={onSignOut}/></>;
+  if (!member) return <><Bg/><NewFamilySetup session={session} onComplete={load} onSignOut={onSignOut} switchTo={switchTo}/></>;
 
   const isAdmin = member?.role === 'admin';
   const NAV = [
@@ -272,13 +284,13 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
 
   return (
     <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', background: 'var(--nav-bg,rgba(0,0,0,.2))', backdropFilter: 'blur(20px)', position: 'sticky', top: 0, zIndex: 10 }}>
+      <div style={{ padding: '14px 20px', display: 'flex', flexWrap: switchTo?.length ? 'wrap' : 'nowrap', gap: 8, alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', background: 'var(--nav-bg,rgba(0,0,0,.2))', backdropFilter: 'blur(20px)', position: 'sticky', top: 0, zIndex: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <LoopMark size={20}/>
           <div className="logo-text" style={{ fontSize: 20 }}>littleloop</div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {switchTo && <button className="bg" style={{ padding: '6px 10px', fontSize: 12 }} onClick={switchTo.onClick}>{t(switchTo.label)}</button>}
+        <div style={{ display: 'flex', flexWrap: switchTo?.length ? 'wrap' : 'nowrap', justifyContent: 'flex-end', marginLeft: 'auto', alignItems: 'center', gap: 8 }}>
+          <SwitchButtons items={switchTo}/>
           <NotificationCenter userId={session.user.id}/>
           <button className="bg" style={{ padding: '6px 12px', fontSize: 12 }} onClick={onSignOut}>{t('Sign out')}</button>
         </div>
@@ -394,7 +406,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null })
         {tab === 'calendar' && family && (isAdmin || member?.role === 'member') && <CalendarTab familyId={family.id} sitters={family.sitters_list}/>}
         {tab === 'invoices' && family && <FamilyInvoicesTab familyId={family.id} currentUserId={session.user.id}/>}
         {tab === 'browse' && <BrowseSitters session={session} familyId={family?.id} familyName={family?.name} onConnected={load}/>}
-        {tab === 'profile' && <MemberProfileTab memberId={member?.id} memberName={name} onNameChange={setName}/>}
+        {tab === 'profile' && <MemberProfileTab memberId={member?.id} memberName={name} onNameChange={setName} alsoSitter={alsoSitter}/>}
         </ErrorBoundary>
       </div>
       <ChildProfileModal open={!!selectedChild} onClose={() => setSelectedChild(null)} child={selectedChild} sitterId={null} isParent={true}/>
