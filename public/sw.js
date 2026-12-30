@@ -1,7 +1,7 @@
 importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging-compat.js');
 
-const CACHE_VERSION = 'littleloop-v6';
+const CACHE_VERSION = 'littleloop-v7';
 
 firebase.initializeApp({
   apiKey: "AIzaSyBfGko5kB7BeSy4kFzaAdfWQiG_Nk62SqU",
@@ -12,28 +12,13 @@ firebase.initializeApp({
   appId: "1:1025731561016:web:4d44b61dced529072f08cd",
 });
 
-const messaging = firebase.messaging();
-
-// ── Background push handler (Firebase) ────────────────────────────────────────
-messaging.onBackgroundMessage((payload) => {
-  console.log('[SW v6] Firebase background message:', JSON.stringify(payload));
-  const { title, body } = payload.notification || {};
-  const data = payload.data || {};
-
-  return self.registration.showNotification(title || 'littleloop', {
-    body:     body || 'Tap to open littleloop.',
-    icon:     '/icons/icon-192x192.png?v=2',
-    badge:    '/icons/icon-96x96.png?v=2',
-    tag:      data.tag || 'littleloop',
-    data:     { url: data.url || '/' },
-    vibrate:  [200, 100, 200],
-    renotify: true,
-  });
-});
+// Firebase shows each push itself when littleloop isn't on screen. Don't add an
+// onBackgroundMessage handler that also calls showNotification: that shows it twice.
+firebase.messaging();
 
 // ── Install ────────────────────────────────────────────────────────────────────
 self.addEventListener('install', (e) => {
-  console.log('[SW v6] Installing...');
+  console.log('[SW v7] Installing...');
   e.waitUntil(
     caches.open(CACHE_VERSION)
       .then(cache => cache.addAll(['/icons/icon-192x192.png?v=2', '/icons/icon-96x96.png?v=2']).catch(()=>{}))
@@ -43,7 +28,7 @@ self.addEventListener('install', (e) => {
 
 // ── Activate ───────────────────────────────────────────────────────────────────
 self.addEventListener('activate', (e) => {
-  console.log('[SW v6] Activating...');
+  console.log('[SW v7] Activating...');
   e.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k !== CACHE_VERSION).map(k => caches.delete(k))))
@@ -51,29 +36,30 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// ── Fallback push handler (Web Push) ──────────────────────────────────────────
+// ── Push while littleloop is on screen ─────────────────────────────────────────
+// Firebase shows nothing in that case, so show it here. Exactly one of the two shows each push.
 self.addEventListener('push', (e) => {
-  console.log('[SW v6] Raw push received');
-  // Firebase handles its own pushes via onBackgroundMessage
-  // This catches any non-Firebase pushes
-  let data = { title: 'littleloop', body: 'You have a new update.' };
-  if (e.data) {
-    try { const p = e.data.json(); if (p.title) data = p; } catch {}
-  }
-  e.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
+  let p = {};
+  try { p = e.data?.json() || {}; } catch { /* not JSON: show the default text */ }
+  e.waitUntil((async () => {
+    const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (p.notification && !list.some(c => c.visibilityState === 'visible')) return;
+    const n = p.notification || p;
+    await self.registration.showNotification(n.title || 'littleloop', {
+      body: n.body || 'You have a new update.',
       icon: '/icons/icon-192x192.png?v=2',
       badge: '/icons/icon-96x96.png?v=2',
-      tag: 'littleloop',
+      tag: n.tag || 'littleloop',
+      data: { url: p.fcmOptions?.link || '/' },
       vibrate: [200, 100, 200],
-    })
-  );
+      renotify: true,
+    });
+  })());
 });
 
 // ── Notification click ─────────────────────────────────────────────────────────
 self.addEventListener('notificationclick', (e) => {
-  console.log('[SW v6] Notification clicked');
+  console.log('[SW v7] Notification clicked');
   e.notification.close();
   const url = e.notification.data?.url || '/';
   e.waitUntil(

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
-import { invokeNotification, sendPushNotification } from '../../services/push';
+import { invokeNotification } from '../../services/push';
 import { timeAgo } from '../../services/format';
 import { NewConversationModal, AddParticipantModal } from '../../components/modals/ConversationModals';
 import Spinner from '../../components/ui/Spinner';
@@ -77,7 +77,6 @@ export function ConversationThread({ conv, currentUserId, isSitter, familyId, on
     const others = participants.filter(p => p.user_id !== currentUserId);
     for (const p of others) {
       invokeNotification({ body: { type: 'new_message', payload: { recipientId: p.user_id, senderName, messagePreview: msgText, isSitter } } });
-      sendPushNotification([p.user_id], `New message from ${senderName}`, msgText.slice(0, 80), '/?portal=' + (isSitter ? 'parent' : 'sitter'), 'new_message');
     }
   }
 

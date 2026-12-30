@@ -151,7 +151,7 @@ serve(async (req) => {
         if (m.email) { await sendEmail(m.email, `${sName} posted a new update`, html).catch(console.error); sent++; }
       }
       const pushTag = postId ? `post-${postId}` : `post-${familyId}-${Date.now()}`;
-      await sendPush(supabase, userIds.filter((id: string) => id !== caller.id), `New ${label} from ${sName}`, preview || "Tap to view.", pushTag);
+      await sendPush(supabase, userIds.filter((id: string) => id !== caller.id), `New ${label} from ${sName}`, preview || "Tap to view.", pushTag, "/?portal=parent");
       return reply({ sent });
     }
 
@@ -163,7 +163,7 @@ serve(async (req) => {
       const msg = clip(payload.messagePreview, 500);
       await createNotification(supabase, recipientId, "new_message", `New message from ${senderName}`, msg.slice(0, 80) || "Tap to read.", { isSitter: !!isSitter });
       const pushTag = messageId ? `msg-${messageId}` : `msg-${recipientId}-${Date.now()}`;
-      await sendPush(supabase, [recipientId], `New message from ${senderName}`, msg.slice(0, 80) || "Tap to read.", pushTag);
+      await sendPush(supabase, [recipientId], `New message from ${senderName}`, msg.slice(0, 80) || "Tap to read.", pushTag, isSitter ? "/?portal=parent" : "/?portal=sitter");
       const { data: epRow } = await supabase.from("email_preferences").select("preferences").eq("user_id", recipientId).maybeSingle();
       if (epRow?.preferences?.new_message === false) return reply({ sent: 0, note: "opted out" });
       const { data: user } = await supabase.auth.admin.getUserById(recipientId);
@@ -240,7 +240,7 @@ serve(async (req) => {
       for (const uid of userIds) {
         await createNotification(supabase, uid, "invoice_reminder", `Payment reminder from ${sName}`, `${amount} due${dueDate ? ` on ${dueDate}` : ""}`, { invoiceId, invoiceNumber, amount });
       }
-      await sendPush(supabase, userIds, `Payment reminder from ${sName}`, `${amount} due${dueDate ? ` on ${dueDate}` : ""}`, `reminder-${invoiceNumber.replace(/[^a-zA-Z0-9-]/g, "-")}`);
+      await sendPush(supabase, userIds, `Payment reminder from ${sName}`, `${amount} due${dueDate ? ` on ${dueDate}` : ""}`, `reminder-${invoiceNumber.replace(/[^a-zA-Z0-9-]/g, "-")}`, "/?portal=parent");
       const html = emailWrapper(`
         <h2 style="font-size:20px;font-weight:700;color:#14243A;margin:0 0 6px">Friendly payment reminder</h2>
         <p style="font-size:13px;color:#7A90AA;margin:0 0 18px">from ${esc(sName)}</p>
@@ -286,7 +286,7 @@ serve(async (req) => {
         const { data: u } = await supabase.auth.admin.getUserById(id);
         if (u?.user?.email) { await sendEmail(u.user.email, `${memberName} is on the way - ~${minutes} min`, html).catch(console.error); sent++; }
       }
-      await sendPush(supabase, sitterIds, `${memberName} is on the way!`, `~${minutes} minutes away`, `eta-${familyId}-${Date.now()}`);
+      await sendPush(supabase, sitterIds, `${memberName} is on the way!`, `~${minutes} minutes away`, `eta-${familyId}-${Date.now()}`, "/?portal=sitter");
       return reply({ sent });
     }
 
@@ -395,7 +395,7 @@ serve(async (req) => {
       const sName = myName || "Your sitter";
       if (adminMember?.user_id) {
         await createNotification(supabase, adminMember.user_id, "connection_accepted", `✅ Connected with ${sName}`, "You're now connected on littleloop.", { sitterName: sName });
-        await sendPush(supabase, [adminMember.user_id], `✅ Connected with ${sName}`, "You're now connected on littleloop.", `connected-${familyId}`);
+        await sendPush(supabase, [adminMember.user_id], `✅ Connected with ${sName}`, "You're now connected on littleloop.", `connected-${familyId}`, "/?portal=parent");
       }
       return reply({ sent: 1 });
     }

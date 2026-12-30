@@ -137,8 +137,6 @@ export function SitterInvoicesTab({ sitterId, sitterName, isPro = false, onUpgra
     const fam = families.find(f => f.id === inv.family_id);
     if (!fam) return;
     invokeNotification({ body: { type: 'invoice_reminder', payload: { familyEmail: fam.admin_email, familyName: fam.name, sitterName, invoiceNumber: inv.invoice_number, invoiceId: inv.id, dueDate: inv.due_date ? fmtDate(inv.due_date) : null } } });
-    const { data: members } = await supabase.from('members').select('user_id').eq('family_id', fam.id).in('role', ['admin', 'member']);
-    if (members?.length) sendPushNotification(members.map(m => m.user_id), `Invoice reminder from ${sitterName}`, `Invoice ${inv.invoice_number} is due`, '/?portal=parent', 'invoice_reminder');
     setReminderSent(inv.id);
     setTimeout(() => setReminderSent(null), 3000);
   }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import { POST_TYPES, POST_MOODS } from '../../lib/constants';
-import { invokeNotification, sendPushNotification } from '../../services/push';
+import { invokeNotification } from '../../services/push';
 import { Modal } from '../ui/Modal';
 import Spinner from '../ui/Spinner';
 import SectionLabel from '../ui/SectionLabel';
@@ -75,17 +75,11 @@ export default function NewPostModal({
         await supabase.from('post_children').insert(tagged.map(child_id => ({ post_id: post.id, child_id })));
       }
 
+      // send-notification also sends the push, so don't send one from here too.
       invokeNotification({ body: {
         type: 'new_post',
         payload: { familyId, sitterName, familyName, postType: type, postContent: text.trim() },
       }}).catch(console.error);
-
-      supabase.from('members').select('user_id')
-        .eq('family_id', familyId).in('role', ['admin', 'member']).eq('status', 'active')
-        .then(({ data: mems }) => {
-          const ids = (mems || []).map(m => m.user_id).filter(Boolean);
-          sendPushNotification(ids, `New update from ${sitterName}`, text.trim().slice(0, 80) || 'Tap to see the latest update', '/?portal=parent', 'new_post');
-        });
 
       reset();
       onPosted();

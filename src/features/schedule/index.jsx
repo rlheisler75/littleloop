@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
-import { invokeNotification, sendPushNotification } from '../../services/push';
+import { invokeNotification } from '../../services/push';
 import { fmt12 } from '../../services/format';
 import { ETA_OPTIONS } from '../../lib/constants';
 import { ScheduleSlotModal } from '../../components/modals/LeaveReviewModal';
@@ -211,7 +211,6 @@ export function OnMyWayButton({ familyId, memberId, memberName }) {
       const { data: fsRows } = await supabase.from('family_sitters').select('sitter_id').eq('family_id', familyId).eq('status', 'active');
       if (fsRows?.length) {
         const sitterIds = fsRows.map(r => r.sitter_id);
-        sendPushNotification(sitterIds, `${memberName} is on the way!`, `ETA: ~${minutes} min`, '/?portal=sitter', 'eta');
         invokeNotification({ body: { type: 'eta', payload: { sitterIds, memberName, minutes, familyId } } });
       }
     }

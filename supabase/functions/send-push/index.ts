@@ -17,6 +17,9 @@ const json = (data: unknown, status = 200) =>
 // ── Caller identity ───────────────────────────────────────────────────────────
 // Other edge functions call with the service-role key; the app calls with the user's JWT.
 async function getCaller(req: Request, sb: any): Promise<{ service: boolean; id?: string } | null> {
+  // Supabase swaps a secret key (sb_secret_...) in Authorization for a token of its own, so
+  // our other functions are recognized by the apikey header, which arrives unchanged.
+  if (SUPABASE_SERVICE_KEY && req.headers.get('apikey') === SUPABASE_SERVICE_KEY) return { service: true };
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return null;
   if (token === SUPABASE_SERVICE_KEY) return { service: true };

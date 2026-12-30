@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
-import { invokeNotification, sendPushNotification } from '../../services/push';
+import { invokeNotification } from '../../services/push';
 import { FamilyNameEditor } from '../members/MemberProfileTab';
 import { CheckInButton, MultiCheckInButton } from '../children/CheckInButton';
 import SessionsList from '../children/SessionsList';
@@ -45,11 +45,6 @@ export function ConnectionRequests({ sitterId, onUpdate, atLimit = false, onUpgr
       const req = requests.find(r => r.id === id);
       if (req?.families?.id) {
         invokeNotification({ body: { type: 'connection_accepted', payload: { familyId: req.families.id } } });
-        supabase.from('members').select('user_id').eq('family_id', req.families.id).eq('role', 'admin').eq('status', 'active').limit(1)
-          .then(({ data: admins }) => {
-            const ids = (admins || []).map(m => m.user_id).filter(Boolean);
-            if (ids.length) sendPushNotification(ids, 'Connection accepted! 🎉', 'Your sitter accepted your connection request.', '/?portal=parent', 'connection_accepted');
-          });
       }
     } else {
       await supabase.from('family_sitters').update({ status: 'inactive' }).eq('id', id);
