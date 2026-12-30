@@ -115,6 +115,7 @@ export function EmailPreferencesCard({ userId, isSitter }) {
   const PREFS = isSitter ? EMAIL_PREFS_SITTER : EMAIL_PREFS_PARENT;
   const [prefs, setPrefs] = useState({});
   const [saved, setSaved] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     supabase.from('email_preferences').select('preferences').eq('user_id', userId).maybeSingle()
@@ -122,9 +123,11 @@ export function EmailPreferencesCard({ userId, isSitter }) {
   }, [userId]);
 
   async function save(newPrefs) {
-    await supabase.from('email_preferences').upsert({
+    const { error } = await supabase.from('email_preferences').upsert({
       user_id: userId, preferences: newPrefs, updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id' });
+    setFailed(!!error);
+    if (error) { setPrefs(prefs); return; }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -140,6 +143,7 @@ export function EmailPreferencesCard({ userId, isSitter }) {
       <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 16, fontWeight: 600, marginBottom: 4 }}>📧 {t('Email Notifications')}</div>
       <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 16 }}>{t("Choose which emails you'd like to receive.")}</div>
       {saved && <div style={{ fontSize: 11, color: 'var(--ok-text)', marginBottom: 10 }}>{t('✓ Saved')}</div>}
+      {failed && <div className="al al-e">{t("Couldn't save. Check the internet connection.")}</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {PREFS.map(p => {
           const isOn = prefs[p.key] !== false;
@@ -171,6 +175,7 @@ export function PushPreferencesCard({ userId, isSitter }) {
   const [prefs,      setPrefs]      = useState({});
   const [permission, setPermission] = useState(() => pushSupported() ? Notification.permission : 'unsupported');
   const [saved,      setSaved]      = useState(false);
+  const [failed,     setFailed]     = useState(false);
   const [subbed,     setSubbed]     = useState(false);
 
   useEffect(() => {
@@ -193,9 +198,11 @@ export function PushPreferencesCard({ userId, isSitter }) {
   }
 
   async function save(newPrefs) {
-    await supabase.from('push_preferences').upsert({
+    const { error } = await supabase.from('push_preferences').upsert({
       user_id: userId, preferences: newPrefs, updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id' });
+    setFailed(!!error);
+    if (error) { setPrefs(prefs); return; }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -236,6 +243,7 @@ export function PushPreferencesCard({ userId, isSitter }) {
               💡 {t('Tip: To get pop-up notifications, open Chrome → tap the lock icon → Notifications → enable Pop on screen and Vibrate.')}
             </div>
           )}
+          {failed && <div className="al al-e">{t("Couldn't save. Check the internet connection.")}</div>}
           <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 16 }}>{t("Choose which notifications you'd like to receive:")}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {PREFS.map(p => {

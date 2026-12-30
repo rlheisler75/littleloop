@@ -406,7 +406,7 @@ export default function ParentDashboard({ session, onSignOut, switchTo = null, a
         {tab === 'calendar' && family && (isAdmin || member?.role === 'member') && <CalendarTab familyId={family.id} sitters={family.sitters_list}/>}
         {tab === 'invoices' && family && <FamilyInvoicesTab familyId={family.id} currentUserId={session.user.id}/>}
         {tab === 'browse' && <BrowseSitters session={session} familyId={family?.id} familyName={family?.name} onConnected={load}/>}
-        {tab === 'profile' && <MemberProfileTab memberId={member?.id} memberName={name} onNameChange={setName} alsoSitter={alsoSitter}/>}
+        {tab === 'profile' && <MemberProfileTab memberId={member?.id} userId={session.user.id} memberName={name} onNameChange={setName} alsoSitter={alsoSitter}/>}
         </ErrorBoundary>
       </div>
       <ChildProfileModal open={!!selectedChild} onClose={() => setSelectedChild(null)} child={selectedChild} sitterId={null} isParent={true}/>

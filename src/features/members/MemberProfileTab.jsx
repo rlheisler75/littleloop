@@ -260,7 +260,7 @@ export function FamilyNameEditor({ familyId, name, onSaved }) {
 
 // ─── Member profile / settings tab ───────────────────────────────────────────
 
-export function MemberProfileTab({ memberId, memberName, onNameChange, alsoSitter = false }) {
+export function MemberProfileTab({ memberId, userId, memberName, onNameChange, alsoSitter = false }) {
   const t = useT();
   const [theme,         setTheme]         = useState(localStorage.getItem('ll_theme') || DEFAULT_THEME);
   const [name,          setName]          = useState('');
@@ -376,8 +376,9 @@ export function MemberProfileTab({ memberId, memberName, onNameChange, alsoSitte
         </form>
       </div>
 
-      {memberId && <EmailPreferencesCard userId={memberId} isSitter={false}/>}
-      {memberId && <PushPreferencesCard userId={memberId} isSitter={false}/>}
+      {/* Settings belong to the login (auth user id), not the family member row */}
+      {userId && <EmailPreferencesCard userId={userId} isSitter={false}/>}
+      {userId && <PushPreferencesCard userId={userId} isSitter={false}/>}
 
       <ThemeSection currentTheme={theme} onSelect={selectTheme}/>
 
