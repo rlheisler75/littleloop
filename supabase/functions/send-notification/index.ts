@@ -236,7 +236,7 @@ serve(async (req) => {
       const amount = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(total);
       const invoiceNumber = String(inv.invoice_number || "");
       const dueDate = clip(payload.dueDate, 40);
-      const { userIds } = await familyRecipients(supabase, inv.family_id);
+      const { list, userIds, prefMap } = await familyRecipients(supabase, inv.family_id);
       for (const uid of userIds) {
         await createNotification(supabase, uid, "invoice_reminder", `Payment reminder from ${sName}`, `${amount} due${dueDate ? ` on ${dueDate}` : ""}`, { invoiceId, invoiceNumber, amount });
       }
@@ -251,6 +251,9 @@ serve(async (req) => {
         </div>
         <p style="font-size:12px;color:#9AAABB;margin:0">Open littleloop to view payment options.</p>
       `);
+      const adminEmail = String(fam?.admin_email || "").trim().toLowerCase();
+      const admin = list.find((m: any) => String(m.email || "").trim().toLowerCase() === adminEmail);
+      if (admin && prefMap[admin.user_id]?.invoice_reminder === false) return reply({ sent: 0, note: "opted out" });
       if (fam?.admin_email) await sendEmail(fam.admin_email, `Payment reminder from ${sName} - ${amount}`, html).catch(console.error);
       return reply({ sent: 1 });
     }

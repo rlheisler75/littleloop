@@ -71,6 +71,18 @@ async function sendFcmPush(token: string, accessToken: string, p: { title: strin
   return { ok: res.status === 200, status: res.status, body: await res.text() };
 }
 
+// ── Which setting covers this push ───────────────────────────────────────────
+// push_preferences is keyed by kind ("new_message"), but send-notification's tags are one per
+// event ("msg-<id>") so the phone shows each one. A tag with no match here is its own key.
+const PREF_BY_PREFIX: [string, string][] = [
+  ['msg-', 'new_message'], ['post-', 'new_post'], ['invoice-paid-', 'invoice_paid'],
+  ['invoice-', 'new_invoice'], ['reminder-', 'invoice_reminder'], ['eta-', 'eta'],
+];
+const prefKey = (tag: unknown) => {
+  const s = String(tag || '');
+  return PREF_BY_PREFIX.find(([p]) => s.startsWith(p))?.[1] || s;
+};
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
@@ -98,7 +110,8 @@ serve(async (req) => {
     const { data: prefs } = await supabase.from('push_preferences').select('user_id,preferences').in('user_id', userIds);
     const prefMap: Record<string, Record<string, boolean>> = {};
     (prefs || []).forEach((p: any) => { prefMap[p.user_id] = p.preferences || {}; });
-    const eligibleIds = userIds.filter(id => !(tag && prefMap[id]?.[tag] === false));
+    const pref = prefKey(tag);
+    const eligibleIds = userIds.filter(id => !(pref && prefMap[id]?.[pref] === false));
     if (!eligibleIds.length) return json({ sent: 0, note: 'opted out' });
 
     const { data: subs, error } = await supabase.from('push_subscriptions').select('*').in('user_id', eligibleIds);
