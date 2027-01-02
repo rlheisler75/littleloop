@@ -4976,5 +4976,15 @@ const ES = {
   'Weekly tuition': 'Colegiatura semanal',
   'Paid in the sample. In the real app, this opens a secure payment page.': 'Pagado en el ejemplo. En la app real, esto abre una página de pago segura.',
   'Emma’s day': 'El día de Emma',
+  // homepage walkthrough video
+  'Watch': 'Video',
+  'See littleloop': 'Conozca littleloop',
+  'in about a minute.': 'en un minuto.',
+  'No sound needed: the captions tell the story.': 'No necesita sonido. Los textos del video están en inglés.',
+  'Rather tap through it yourself?': '¿Prefiere probarlo usted?',
+  'Sitter and parent sample →': 'Ejemplo de niñera y familia →',
+  'Daycare sample →': 'Ejemplo de guardería →',
+  'Video: a walk through littleloop in about a minute': 'Video: un recorrido por littleloop en un minuto',
+  'Play the video': 'Reproducir el video',
 };
 export default ES;

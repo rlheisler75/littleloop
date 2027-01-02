@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { SITTER_TIERS, DAYCARE_TIERS, FREE_CHILD_LIMIT, DAYCARE_TRIAL_DAYS } from './lib/plan';
 import LoopMark from './components/ui/LoopMark';
 import LangToggle from './components/ui/LangToggle';
+import WalkthroughVideo from './components/WalkthroughVideo';
 import { useT, getLang, tc } from './lib/i18n';
 import { LANDING_CSS } from './styles/landing';
 
@@ -240,6 +241,21 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
         </section>
 
         <Wave from="#E8F8F1" to="var(--cream)"/>
+
+        {/* WALKTHROUGH VIDEO */}
+        <section className="ll-section ll-watch" id="watch">
+          <div data-id="watch-label" className={reveal('watch-label')}>
+            <div className="ll-section-label">{t('Watch')}</div>
+            <h2 className="ll-section-title">{t('See littleloop')} <em>{t('in about a minute.')}</em></h2>
+            <p className="ll-section-desc">{t('No sound needed: the captions tell the story.')}</p>
+          </div>
+          <WalkthroughVideo/>
+          <div className="ll-watch-links">
+            <span>{t('Rather tap through it yourself?')}</span>
+            <a href="/sample">{t('Sitter and parent sample →')}</a>
+            <a href="/sample/daycare">{t('Daycare sample →')}</a>
+          </div>
+        </section>
 
         {/* PRICING */}
         <section className="ll-section ll-price" id="pricing">

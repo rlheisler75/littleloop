@@ -233,6 +233,17 @@ export const LANDING_CSS = `
         .ll-daycare-cta span { font-size: 14px; color: var(--muted); }
 
         /* PRICING SECTION */
+        .ll-watch { background: var(--cream); text-align: center; padding-bottom: 30px; }
+        .ll-watch .ll-section-desc { margin: 0 auto 28px; }
+        .ll-video { position: relative; max-width: 960px; margin: 0 auto; border-radius: 24px; overflow: hidden; background: #FDE9DF; box-shadow: 0 24px 60px rgba(43,45,107,.18); }
+        .ll-video.tall { max-width: 340px; }
+        .ll-video video { display: block; width: 100%; height: auto; }
+        .ll-video-play { position: absolute; inset: 0; width: 100%; border: none; cursor: pointer; background: rgba(43,45,107,.12); display: flex; align-items: center; justify-content: center; }
+        .ll-video-play svg { box-sizing: content-box; padding: 24px; border-radius: 50%; background: var(--terracotta, #E8553F); box-shadow: 0 10px 30px rgba(43,45,107,.35); transition: transform .2s ease; }
+        .ll-video-play:hover svg { transform: scale(1.07); }
+        .ll-video-play:focus-visible { outline: 4px solid #2B2D6B; outline-offset: -6px; }
+        .ll-watch-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin-top: 24px; font-size: 15px; color: var(--muted); }
+        .ll-watch-links a { color: var(--bark); font-weight: 800; }
         .ll-price { background: var(--cream); }
         .ll-price-toggle { display: inline-flex; padding: 5px; border-radius: 100px; background: #fff; box-shadow: 0 6px 20px rgba(43,45,107,.08); margin: 28px 0 30px; }
         .ll-price-toggle button { border: none; cursor: pointer; padding: 10px 22px; border-radius: 100px; font-family: 'Fredoka', sans-serif; font-size: 16px; font-weight: 600; background: transparent; color: var(--muted); }
