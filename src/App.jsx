@@ -29,7 +29,9 @@ rememberRef(); // keep ?ref= from a referral link until signup
 import LandingPage from './LandingPage';
 import DaycareLanding, { isDaycareLandingPath } from './DaycareLanding';
 import ComparePage, { isComparePath } from './ComparePage';
-import SampleDay, { isSamplePath } from './features/sample/SampleDay';
+import { samplePath } from './features/sample/SampleShell';
+import SampleDay from './features/sample/SampleDay';
+import SampleDaycare from './features/sample/SampleDaycare';
 import LegalPage, { legalPageFromPath } from './features/legal/LegalPage';
 
 export default function App() {
@@ -202,12 +204,14 @@ export default function App() {
     );
   }
 
-  // ── littleloop.xyz/sample: a pretend day to tap through, no account needed ────
-  if (isSamplePath() && !authPortal) return (
+  // ── littleloop.xyz/sample and /sample/daycare: a pretend day to tap through, no account needed ──
+  const sample = samplePath();
+  const Sample = sample === 'daycare' ? SampleDaycare : SampleDay;
+  if (sample && !authPortal) return (
     <>
-      <SampleDay
+      <Sample
         onStart={side => { if (session) window.location.href = '/'; else { setAuthMode('signup'); setAuthPortal(side); } }}
-        onClose={() => { window.location.href = '/'; }}
+        onClose={() => { window.location.href = sample === 'daycare' && !session ? '/daycares' : '/'; }}
       />
       <Analytics />
     </>

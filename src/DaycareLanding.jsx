@@ -120,6 +120,9 @@ export default function DaycareLanding({ onTrial, onLogin }) {
               <button className="ll-btn-primary" onClick={() => trial('hero')}>{t('Start your {n}-day free trial', { n: DAYCARE_TRIAL_DAYS })}</button>
               <button className="ll-btn-secondary" onClick={() => go('demo')}>{t('Book a 20-minute demo')}</button>
             </div>
+            <div style={{ marginTop: 22, fontSize: 17 }}>
+              <a href="/sample/daycare" style={{ color: 'var(--bark)', fontWeight: 800 }}>👀 {t('See a sample day, no sign-up →')}</a>
+            </div>
             <div className="ll-hero-chips">
               <span>✓ {t('No card for the trial')}</span>
               <span>🏫 {t('From ${n}/mo after', { n: DAYCARE_TIERS[0].monthly })}</span>

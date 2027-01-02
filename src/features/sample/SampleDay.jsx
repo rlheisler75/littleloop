@@ -4,17 +4,11 @@
 // The cards copy the look of the real ones (families, feed, invoices, messages): when one of
 // those changes, change it here too. Only show things the live app really does.
 import { useEffect, useRef, useState } from 'react';
-import Bg from '../../components/ui/Bg';
 import LoopMark from '../../components/ui/LoopMark';
-import LangToggle from '../../components/ui/LangToggle';
+import SampleShell, { sampleTitle as title } from './SampleShell';
 import SectionLabel from '../../components/ui/SectionLabel';
 import { POST_TYPES } from '../../lib/constants';
 import { useT, tc, dateLocale } from '../../lib/i18n';
-
-export function isSamplePath() {
-  const p = window.location.pathname.replace(/\/+$/, '').toLowerCase();
-  return p === '/sample' || p === '/demo';
-}
 
 const SITTER = 'Sam';
 const PARENT = 'Alex';
@@ -45,8 +39,6 @@ const MESSAGES = [
   { id: 'm2', from: 'sitter', at: '7:42 AM',  text: "Thanks for telling me. I'll watch for it." },
   { id: 'm3', from: 'parent', at: '12:55 PM', text: 'I love the rainbow! I can pick them up at 5:15 today.' },
 ];
-
-const title = { fontFamily: "'Fredoka',sans-serif", fontSize: 20, fontWeight: 600 };
 
 // A drawing, never a photo of a child
 function RainbowPainting({ label }) {
@@ -159,47 +151,10 @@ export default function SampleDay({ inApp = false, onStart, onClose }) {
   );
 
   return (
-    <>
-      <Bg/>
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-        {/* Always in view: this is a sample, and how to start for real */}
-        <div style={{ position: 'sticky', top: 0, zIndex: 20, background: '#2B2D6B', color: '#fff', padding: '10px 16px' }}>
-          <div style={{ maxWidth: 800, margin: '0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-            <div style={{ flex: '1 1 230px', fontSize: 13, lineHeight: 1.45 }}>
-              <strong>{t('Sample day')}</strong> · {t('These people are made up, and nothing you tap is saved.')}
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <button type="button" onClick={start} style={{ border: 'none', borderRadius: 100, padding: '9px 16px', background: '#FFD25E', color: '#22244D', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>{startLabel}</button>
-              <button type="button" onClick={onClose} style={{ border: '1px solid rgba(255,255,255,.5)', borderRadius: 100, padding: '8px 14px', background: 'transparent', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>{t('Close')}</button>
-            </div>
-          </div>
-        </div>
-
-        <div style={{ padding: '14px 16px', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', background: 'var(--nav-bg)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><LoopMark size={20}/><div className="logo-text" style={{ fontSize: 20 }}>littleloop</div></div>
-          {!inApp && <LangToggle/>}
-          <div role="group" aria-label={t('Choose a view')} style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 100, border: '1px solid var(--border)', background: 'var(--card-bg)', flex: '1 1 260px', maxWidth: 360 }}>
-            {[['sitter', '🧸', 'Sitter view'], ['parent', '🏠', 'Parent view']].map(([id, icon, label]) => (
-              <button key={id} type="button" aria-pressed={side === id} onClick={() => pickSide(id)}
-                style={{ flex: 1, border: 'none', borderRadius: 100, padding: '8px 10px', cursor: 'pointer', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap', background: side === id ? 'var(--accent)' : 'transparent', color: side === id ? 'var(--btn-text,#fff)' : 'var(--text-dim)' }}>
-                {icon} {t(label)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', background: 'var(--nav-bg)' }}>
-          {NAV.map(n => (
-            <button key={n.id} type="button" className={`nav-tab ${tab === n.id ? 'active' : ''}`} aria-current={tab === n.id ? 'page' : undefined} onClick={() => pickTab(n.id)}
-              style={{ background: 'none', borderTop: 'none', borderLeft: 'none', borderRight: 'none' }}>
-              <span style={{ fontSize: 18 }}>{n.icon}</span><span>{t(n.label)}</span>
-            </button>
-          ))}
-        </div>
-
-        <div style={{ flex: 1, padding: '16px 14px 40px', maxWidth: 800, width: '100%', margin: '0 auto' }}>
-          <div role="status" className={`al ${note ? 'al-s' : 'al-i'}`}>{note ? `✅ ${note}` : `👉 ${t(tips[side][tab])}`}</div>
-
+    <SampleShell inApp={inApp} startLabel={startLabel} onStart={start} onClose={onClose}
+      views={[['sitter', '🧸', 'Sitter view'], ['parent', '🏠', 'Parent view']]} side={side} onSide={pickSide}
+      nav={NAV} tab={tab} onTab={pickTab} tip={tips[side][tab]} note={note}
+      other={{ href: '/sample/daycare', label: t('Run a daycare? See the daycare sample →') }}>
           {tab === 'home' && sitter && (
             <>
               <div style={{ ...title, marginBottom: 16 }}>{t('Families')}</div>
@@ -344,8 +299,6 @@ export default function SampleDay({ inApp = false, onStart, onClose }) {
               </form>
             </div>
           )}
-        </div>
-      </div>
-    </>
+    </SampleShell>
   );
 }

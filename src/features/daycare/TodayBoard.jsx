@@ -18,7 +18,7 @@ import { useT, t, locale } from '../../lib/i18n';
 
 // Today: each classroom's children (checked in or not), who's in the room, and whether
 // the room is within its staff ratio. Counts only this daycare's own check-ins.
-export default function TodayBoard({ facilityId, me, myName, manager, userId, onGoTo }) {
+export default function TodayBoard({ facilityId, me, myName, manager, userId, onGoTo, onSample }) {
   useT();
   const [loading,  setLoading]  = useState(true);
   const [rooms,    setRooms]    = useState([]);
@@ -175,6 +175,15 @@ export default function TodayBoard({ facilityId, me, myName, manager, userId, on
       {manager && <CleaningLine facilityId={facilityId} onGoTo={onGoTo}/>}
       {manager && <ComplianceLine facilityId={facilityId} onGoTo={onGoTo}/>}
 
+      {!kids.length && manager && onSample && (
+        <div className="card" style={{ padding: 18, marginBottom: 16, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
+          <div style={{ flex: '1 1 220px' }}>
+            <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 19, fontWeight: 600, marginBottom: 4 }}>{t('See a full day first')}</div>
+            <div style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.5 }}>{t('Tap through a sample day as the daycare and as a parent. Nothing you do there is saved.')}</div>
+          </div>
+          <button className="bp" onClick={onSample}>{t('See a sample day')}</button>
+        </div>
+      )}
       {!kids.length && (
         <div className="al al-i">{t('No children enrolled yet.')} {manager && <button className="bg" style={{ marginLeft: 8, fontSize: 12, padding: '4px 10px' }} onClick={() => onGoTo('families')}>{t('Enroll a family')}</button>}</div>
       )}

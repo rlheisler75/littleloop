@@ -7,6 +7,7 @@ import ScrollRow from '../../components/ui/ScrollRow';
 import { NotificationCenter } from '../notifications/index';
 import FacilitySetup from './FacilitySetup';
 import TodayBoard from './TodayBoard';
+import SampleDaycare from '../sample/SampleDaycare';
 import DaycareFamilies from './DaycareFamilies';
 import DaycareFeed from './DaycareFeed';
 import ClassroomsTab from './ClassroomsTab';
@@ -70,6 +71,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
   useEffect(() => { setPlan(null); loadPlan(); }, [loadPlan]);
 
   // Unread team chats, for the tab badge (every 60 s while the page is visible)
+  const [showSample, setShowSample] = useState(false);   // the pretend day, offered until a child is enrolled
   const [chatUnread, setChatUnread] = useState(0);
   const loadChatUnread = useCallback(async () => {
     if (me?.facility_id) setChatUnread(await loadStaffUnread(me.facility_id));
@@ -88,6 +90,8 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
     <><Bg/><FacilitySetup session={session} onSignOut={onSignOut} onRecheck={load}
       onCreated={id => { setCurrent(id); setTab('today'); load(); }}/></>
   );
+
+  if (showSample) return <SampleDaycare inApp onClose={() => setShowSample(false)} onStart={() => { setShowSample(false); setTab('families'); }}/>;
 
   const facility  = me.facilities;
   const manager   = isManagerRole(me.role);
@@ -193,7 +197,7 @@ export default function DaycareDashboard({ session, onSignOut, switchTo = null }
               : <div className="es"><div className="ic">🏫</div><h3>{t("{name}'s free trial has ended", { name: facility.name })}</h3>
                   <p>{t('Your director or office needs to choose a plan before the daycare tools open again. Everything is saved.')}</p></div>
           ) : <>
-          {activeTab === 'today'      && <TodayBoard {...props} onGoTo={setTab}/>}
+          {activeTab === 'today'      && <TodayBoard {...props} onGoTo={setTab} onSample={() => setShowSample(true)}/>}
           {activeTab === 'clock'      && <TimeClockTab {...props}/>}
           {activeTab === 'daily'      && <DailyReportsTab {...props}/>}
           {activeTab === 'incidents'  && <IncidentsTab {...props}/>}
