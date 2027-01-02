@@ -17,6 +17,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import SitterFieldTripPanel from './components/FieldTrip/SitterFieldTripPanel';
 import SitterParentMap from './components/FieldTrip/SitterParentMap';
 import GettingStarted from './features/onboarding/GettingStarted';
+import SampleDay from './features/sample/SampleDay';
 import SwitchButtons from './components/ui/SwitchButtons';
 import { useT, t } from './lib/i18n';
 
@@ -37,6 +38,9 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null, h
   const [unread,        setUnread]        = useState({ messages: 0, feed: 0, requests: 0, eta: 0 });
   const [checkedInKids, setCheckedInKids] = useState([]);
   const [familyIds,     setFamilyIds]     = useState([]);
+  const [noFamilies,    setNoFamilies]    = useState(false);   // true once we know there are none yet
+  const [showSample,    setShowSample]    = useState(false);
+  const [inviteNow,     setInviteNow]     = useState(false);   // open the invite form after the sample
 
   const { status, isPro, isTrialing, isPastDue, trialDaysLeft, refresh: refreshSub } = useSubscription(session);
 
@@ -145,6 +149,7 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null, h
 
       const ids = (fsRows || []).map(r => r.family_id);
       setFamilyIds(ids);
+      setNoFamilies(!!fsRows && !ids.length);
       if (!ids.length) { setCheckedInKids([]); return; }
 
       // Get all children in those families
@@ -204,6 +209,11 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null, h
     </>
   );
 
+  if (showSample) return (
+    <SampleDay inApp onClose={() => setShowSample(false)}
+      onStart={() => { setShowSample(false); setTab('families'); setInviteNow(true); }}/>
+  );
+
   return (
     <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* Header */}
@@ -252,6 +262,15 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null, h
         )}
         {tab === 'families' && (
           <>
+            {noFamilies && (
+              <div className="card" style={{ padding: 18, marginBottom: 20, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
+                <div style={{ flex: '1 1 220px' }}>
+                  <div style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 19, fontWeight: 600, marginBottom: 4 }}>{t('See a full day first')}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.5 }}>{t('Tap through a sample day as the sitter and as the parent. Nothing you do there is saved.')}</div>
+                </div>
+                <button className="bp" onClick={() => setShowSample(true)}>{t('See a sample day')}</button>
+              </div>
+            )}
             <GettingStarted sitterId={sitterId} onGoTo={setTab} />
             <div style={{ marginBottom: 20 }}>
               <SitterFieldTripPanel
@@ -261,7 +280,7 @@ export default function SitterDashboard({ session, onSignOut, switchTo = null, h
               />
             </div>
             <SitterParentMap familyIds={familyIds} />
-            <FamiliesTab sitterId={sitterId} sitterName={name} isPro={status ? isPro : null} onUpgrade={() => setTab('billing')}/>
+            <FamiliesTab sitterId={sitterId} sitterName={name} isPro={status ? isPro : null} onUpgrade={() => setTab('billing')} inviteNow={inviteNow} onInviteShown={() => setInviteNow(false)}/>
           </>
         )}
         {tab === 'feed'     && <SitterFeedWrapper sitterId={sitterId} sitterName={name}/>}

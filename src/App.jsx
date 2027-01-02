@@ -29,6 +29,7 @@ rememberRef(); // keep ?ref= from a referral link until signup
 import LandingPage from './LandingPage';
 import DaycareLanding, { isDaycareLandingPath } from './DaycareLanding';
 import ComparePage, { isComparePath } from './ComparePage';
+import SampleDay, { isSamplePath } from './features/sample/SampleDay';
 import LegalPage, { legalPageFromPath } from './features/legal/LegalPage';
 
 export default function App() {
@@ -200,6 +201,17 @@ export default function App() {
       </>
     );
   }
+
+  // ── littleloop.xyz/sample: a pretend day to tap through, no account needed ────
+  if (isSamplePath() && !authPortal) return (
+    <>
+      <SampleDay
+        onStart={side => { if (session) window.location.href = '/'; else { setAuthMode('signup'); setAuthPortal(side); } }}
+        onClose={() => { window.location.href = '/'; }}
+      />
+      <Analytics />
+    </>
+  );
 
   // ── Public routes — show even when logged in ─────────────────────────────────
   if (sitterParam) return <><Bg/><PublicSitterProfile username={sitterParam} session={session}/><Analytics /></>;

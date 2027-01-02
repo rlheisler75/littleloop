@@ -226,13 +226,13 @@ export function SitterFamilyDetail({ family, children, sitterId, sitterName, onD
 
 // ─── Families Tab (sitter) ────────────────────────────────────────────────────
 
-export function FamiliesTab({ sitterId, sitterName, isPro = null, onUpgrade }) {
+export function FamiliesTab({ sitterId, sitterName, isPro = null, onUpgrade, inviteNow = false, onInviteShown }) {
   useT();
   const [families,   setFamilies]   = useState([]);
   const [plan,       setPlan]       = useState(null);   // my_sitter_plan(): children vs. limit
   const [kids,       setKids]       = useState({});
   const [selected,   setSelected]   = useState(null);
-  const [showInvite, setShowInvite] = useState(false);
+  const [showInvite, setShowInvite] = useState(inviteNow);   // true when coming from the sample day
   const [showLimit,  setShowLimit]  = useState(false);
   const [loading,    setLoading]    = useState(true);
 
@@ -252,6 +252,7 @@ export function FamiliesTab({ sitterId, sitterName, isPro = null, onUpgrade }) {
   }, [sitterId]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (inviteNow) onInviteShown?.(); }, []);
   useEffect(() => { if (families.length && !selected) setSelected(families[0].id); }, [families]);
 
   async function reloadKids(familyId) {

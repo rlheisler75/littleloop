@@ -87,6 +87,9 @@ export default function LandingPage({ onSitterSignup, onFamilySignup, onLogin, o
                 {t('I run a daycare')}
               </button>
             </div>
+            <div style={{ marginTop: 22, fontSize: 17 }}>
+              <a href="/sample" style={{ color: 'var(--bark)', fontWeight: 800 }}>👀 {t('See a sample day, no sign-up →')}</a>
+            </div>
             <div style={{ marginTop: 14, fontSize: 15, color: 'var(--muted)' }}>
               {t('A parent?')} <a onClick={onFamilySignup} style={{ color: 'var(--sage)', fontWeight: 700, cursor: 'pointer' }}>{t('Join free →')}</a>
             </div>
